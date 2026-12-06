@@ -5821,6 +5821,76 @@ public class Main extends Activity {
         }
     }
 
+    /**
+     * Tarjeta del reproductor con páginas para los temas cuya tarjeta propia es una franja baja (Faro, Carbono,
+     * Sport Cockpit, Aurora): página 1 el reproductor en vertical y páginas 2 a 4 las apps asignadas, con la barra
+     * de deslizar dentro de la tarjeta. Misma mecánica que la tarjeta alta del clásico y de Premium Cards.
+     */
+    private void buildPagedPlayerCard(ViewGroup host, float x, float y, float w, float hh) {
+        float m = 8;
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackground(new Faro.Card(LIGHT, 18 * s, m * s, s));
+        place(host, outer, x - m, y - m, w + 2 * m, hh + 2 * m);
+        buildPagedPlayerInner(outer, m, w, hh);
+    }
+
+    /** El contenido de la tarjeta con páginas, dentro del marco que ya dibujó el tema (interior de w×hh en (m,m)). */
+    private void buildPagedPlayerInner(ViewGroup outer, float m, float w, float hh) {
+        final FrameLayout card = new FrameLayout(this);
+        place(outer, card, m, m, w, hh);
+        CenterPager pager = new CenterPager(this, s);
+        pager.setEdgeOnly(28 * s);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(-1, -1);
+        plp.bottomMargin = Math.round(6 * s);   // la barra queda dentro de la tarjeta
+        card.addView(pager, plp);
+        FrameLayout page = new FrameLayout(this);
+        pager.addPage(page);
+        float p = 18, bar = 48, ctl = 52, tl = 30, tit = 26 * FONT, art = 18 * FONT, src = 16 * FONT;
+        float ctlY = hh - bar - 12 - ctl;
+        float tlY = ctlY - tl - 10;
+        float srcY = tlY - src - 6;
+        float titY = srcY - tit - 2;
+        float a = Math.max(48, Math.min(w - 2 * p, titY - p - 12));
+        float aY = p + Math.max(0, (titY - p - 12 - a) / 2);
+        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt.setTile(LIGHT ? 0x12000000 : 0x1CFFFFFF);
+        place(page, playerArt, (w - a) / 2, aY, a, a);
+        trackTv = tv("Nada sonando", 21, TEXT, true);
+        trackTv.setGravity(Gravity.CENTER_HORIZONTAL);
+        place(page, trackTv, p, titY, w - 2 * p, tit);
+        artistTv = tv("Radio, Bluetooth o USB", 14, MUTED, false);
+        artistTv.setGravity(Gravity.CENTER_HORIZONTAL);
+        place(page, artistTv, p, titY + tit + 2, w - 2 * p, 18);
+        sourceTv = tv("", 11, RED, true);
+        sourceTv.setGravity(Gravity.CENTER_HORIZONTAL);
+        place(page, sourceTv, p, srcY, w - 2 * p, src);
+        faroBar = new Faro.Timeline(this, s, Faro.track(LIGHT), TEXT);
+        place(page, faroBar, p - 4, tlY, w - 2 * p + 8, 18);
+        timePosTv = tv("", 12, MUTED, false);
+        timePosTv.setGravity(Gravity.CENTER_HORIZONTAL);
+        place(page, timePosTv, p, tlY - 16, w - 2 * p, 14);
+        FrameLayout prev = faroIconBtn(Faro.I_PREV, 48, 26, 0), next = faroIconBtn(Faro.I_NEXT, 48, 26, 0);
+        FrameLayout play = new FrameLayout(this);
+        playIc = new ImageView(this);
+        playIc.setImageBitmap(asset("ic/play_arrow.png"));
+        playIc.setColorFilter(TEXT);
+        FrameLayout.LayoutParams plpi = new FrameLayout.LayoutParams((int) (34 * s), (int) (34 * s));
+        plpi.gravity = Gravity.CENTER;
+        play.addView(playIc, plpi);
+        play.setBackground(round(Prem.soft(LIGHT), 26));
+        float cx = w / 2;
+        place(page, prev, cx - 26 - 62, ctlY, 48, ctl);
+        place(page, play, cx - 26, ctlY - 2, 52, 56);
+        place(page, next, cx + 26 + 14, ctlY, 48, ctl);
+        prev.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        play.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        next.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT));
+        card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+        card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
+        renderTrack();
+        buildCardPages(pager, CardPages.apps(prefs), CardPages.count(prefs));
+    }
+
     /** Reproductor horizontal: anterior, reproducir y siguiente; carátula; canción y artista; la línea de tiempo. */
     private void buildFaroPlayer(float x, float y, float w, float hh) {
         final FrameLayout card = faroCard(x, y, w, hh);
@@ -8483,6 +8553,9 @@ public class Main extends Activity {
     // piezas de Faro (tarjeta, velocímetro, buscador del mapa, línea de tiempo, clima) con los colores de Carbono.
 
     private float cbTopH, cbDockX, cbDockY, cbDockW, cbDockH, cbVX, cbVY, cbVW, cbVH, cbOvY, cbOvH, cbPlX, cbPlW, cbWxX, cbWxW;
+    /** Reproductor con páginas: deja de ser la franja de abajo y pasa a ser una tarjeta alta sobre el mapa. */
+    private boolean cbPaged;
+    private float cbPlY, cbPlH, cbWxY, cbWxH;
     private FrameLayout carbMaintBox;
     /** Caja del tamaño del mapa donde flotan el reproductor y el clima de Carbono (solo mientras se arma). */
     private FrameLayout carbOv;
@@ -8573,6 +8646,7 @@ public class Main extends Activity {
             float gap = 10, rowW = mapW - 24;
             cbPlX = mapX + 12; cbPlW = !wx ? rowW : !showPlayer ? 0 : (rowW - gap) * 0.58f;
             cbWxX = cbPlX + (cbPlW > 0 ? cbPlW + gap : 0); cbWxW = wx ? mapX + 12 + rowW - cbWxX : 0;
+            carbPagedRow(rowW, gap, wx);
         } else {
             premPillH = noDock ? 0 : 62;
             // 2.42 (#91, carros con el volante a la derecha): la píldora de apps puede ir al borde derecho
@@ -8589,6 +8663,7 @@ public class Main extends Activity {
             float gap = 10, rowW = mapW - 24;
             cbPlX = mapX + 12; cbPlW = !wx ? rowW : !showPlayer ? 0 : (rowW - gap) * 0.6f;
             cbWxX = cbPlX + (cbPlW > 0 ? cbPlW + gap : 0); cbWxW = wx ? mapX + 12 + rowW - cbWxX : 0;
+            carbPagedRow(rowW, gap, wx);
         }
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
@@ -8600,6 +8675,24 @@ public class Main extends Activity {
             clL = mapX - cbVX; clR = 0; clBaseL = 0; clBaseR = 0;
             mapX = cbVX; mapW = mapRight - cbVX;
         }
+    }
+
+    /**
+     * Con apps asignadas el reproductor de Carbono deja de ser la franja baja sobre el mapa y pasa a ser una tarjeta
+     * alta con páginas (la misma del clásico y de Faro): a la izquierda del área del reproductor, pegada al borde de
+     * abajo del mapa; el clima se queda a su derecha con su alto de siempre. La flechita de esconder desaparece: la
+     * tarjeta con páginas ya ocupa el alto del mapa y no hay nada que descubrir.
+     */
+    private void carbPagedRow(float rowW, float gap, boolean wx) {
+        cbPaged = showPlayer && CardPages.any(prefs) && mapH >= 392;
+        cbPlY = cbOvY; cbPlH = cbOvH; cbWxY = cbOvY; cbWxH = cbOvH;
+        if (!cbPaged) return;
+        cbPlH = Math.min(430, mapH - 24);
+        cbPlY = mapY + mapH - 12 - cbPlH;
+        cbPlW = Math.min(340, rowW * 0.52f);
+        cbWxX = cbPlX + cbPlW + gap;
+        cbWxW = wx ? mapX + 12 + rowW - cbWxX : 0;
+        cbWxY = cbPlY + cbPlH - cbOvH; cbWxH = cbOvH;
     }
 
     private float cbOvX, cbOvW;
@@ -8639,14 +8732,15 @@ public class Main extends Activity {
         carbOv = new FrameLayout(this);
         place(board, carbOv, cbOvX, mapY, cbOvW, mapH);
         carbOvViews.clear();
-        if (cbPlW > 0) buildCarbPlayer(cbPlX, cbOvY, cbPlW, cbOvH);
+        if (cbPlW > 0) buildCarbPlayer(cbPlX, cbPlY, cbPlW, cbPlH);
         else { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
-        if (cbWxW > 0) buildCarbWeather(cbWxX, cbOvY, cbWxW, cbOvH);
+        if (cbWxW > 0) buildCarbWeather(cbWxX, cbWxY, cbWxW, cbWxH);
         else { faroWxIc = null; panelWx = null; }
-        if (cbOvH > 0) buildCarbOvHandle();
+        if (cbOvH > 0 && !cbPaged) buildCarbOvHandle();
+        else if (liveMap != null && cbPaged) liveMap.setBottomCover((cbPlH + 12) * s);
         carbOvLive = carbOv;
         carbOv = null;
-        if (carbOvLive != null && ((centerPager != null && centerPager.page() == 1) || (liveMap != null && liveMap.isExploring()))) {
+        if (carbOvLive != null && ((!cbPaged && centerPager != null && centerPager.page() == 1) || (liveMap != null && liveMap.isExploring()))) {
             carbOvLive.setAlpha(0f);
             carbOvLive.setVisibility(View.INVISIBLE);
         }
@@ -8954,6 +9048,10 @@ public class Main extends Activity {
      * siguiente con la línea de tiempo abajo. Deslizar a los lados cambia de canción; presión larga = diagnóstico.
      */
     private void buildCarbPlayer(float x, float y, float w, float hh) {
+        if (cbPaged) {
+            buildPagedPlayerCard(carbOv, x - cbOvX, y - mapY, w, hh);
+            return;
+        }
         final FrameLayout card = carbOvCard(x, y, w, hh);
         float p = 12, as = Math.min(56, hh * 0.46f);
         playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
