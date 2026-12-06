@@ -27,6 +27,15 @@ android {
     }
 
     signingConfigs {
+        // Clave pública de pruebas de AOSP: solo para la edición «platform» (AI Boxes con ROM firmada con esa clave).
+        aospPlatform {
+            storeFile file('keystore/aosp_platform.p12')
+            storePassword 'android'
+            keyAlias 'platform'
+            keyPassword 'android'
+            enableV1Signing true
+            enableV2Signing true
+        }
         if (ksPath) {
             release {
                 storeFile file(ksPath)
@@ -43,6 +52,14 @@ android {
         release {
             minifyEnabled false
             if (ksPath) signingConfig signingConfigs.release
+        }
+        // Edición de sistema para AI Boxes y pantallas con firma AOSP testkey: usa android.uid.system para mostrar
+        // Google Maps y otras apps dentro de la tarjeta del inicio sin configuración extra (src/platform).
+        platform {
+            initWith release
+            versionNameSuffix '-platform'
+            signingConfig signingConfigs.aospPlatform
+            matchingFallbacks = ['release']
         }
         // Versión de prueba: se instala junto a la normal (otro paquete y otro nombre). En GitHub Actions se firma
         // con la misma llave que la normal para que cada prueba nueva se instale encima de la anterior.
