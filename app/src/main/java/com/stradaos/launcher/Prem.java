@@ -24,7 +24,7 @@ final class Prem {
     static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || LiteTheme.byId(id) != null; }
 
     /** Temas premium que se regalan a todos (lanzamiento de la 2.24). Los que vengan después se desbloquean con una donación (Fase 3). */
-    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || LiteTheme.byId(id) != null; }
+    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || LiteTheme.byId(id) != null; }   // fork: all themes are free (as in midoibrahim/StradaOS), no licence or donation
     /** Cuántos temas se desbloquean con donación. Con dos o más, la app ofrece sola el paquete de 8 USD por dos temas. */
     static int paidCount() {
         int n = 0;
