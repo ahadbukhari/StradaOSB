@@ -9079,8 +9079,7 @@ public class Main extends Activity {
     /** Temas premium (2.42): en cuadrícula, 2 por fila (3 con la vista vertical, que es alta), una miniatura por tema. */
     private void premiumGallery(LinearLayout body, boolean portrait) {
         TextView note = tv(Canal.PLAY ? "Aurora y Cobalto son gratis. Los demás se compran una sola vez en Google Play. Todas las funciones de StradaOS siguen siendo gratis."
-            : Prem.bundle() ? "Aurora y Cobalto son gratis. Los demás se desbloquean con una donación de 5 USD, o 8 USD por dos temas. Todas las funciones de StradaOS siguen siendo gratis."
-            : "Aurora y Cobalto son gratis. Los demás se desbloquean con una donación. Todas las funciones de StradaOS siguen siendo gratis.", 12, MUTED, false);
+            : "Aurora, Cobalto and the StradaOSB themes (Nocturne, Bukhari, TTheme, HTheme, ATheme) are free. The rest are the original StradaOS premium themes, unlocked with a donation to that project. All StradaOS features remain free.", 12, MUTED, false);
         multiLine(note);
         note.setPadding((int) (6 * s), 0, (int) (6 * s), (int) (10 * s));
         body.addView(note);
@@ -12813,6 +12812,31 @@ public class Main extends Activity {
             cell.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { applyFreeTheme(t); }
             });
+        }
+        // StradaOSB's own themes (LiteTheme): free, so they also live here, below the layouts
+        TextView ownHead = tv("StradaOSB themes", 13, TEXT, true);
+        ownHead.setPadding((int) (6 * s), (int) (12 * s), (int) (6 * s), (int) (8 * s));
+        body.addView(ownHead);
+        int ownPerRow = portrait ? 3 : 2;
+        LinearLayout ownRow = null;
+        for (int k = 0; k < LiteTheme.ALL.length; k++) {
+            if (k % ownPerRow == 0) {
+                ownRow = new LinearLayout(this);
+                ownRow.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams orlp = new LinearLayout.LayoutParams(-1, -2);
+                orlp.bottomMargin = (int) (12 * s);
+                body.addView(ownRow, orlp);
+            }
+            LinearLayout.LayoutParams oclp = new LinearLayout.LayoutParams(0, -1, 1f);
+            if (k % ownPerRow != ownPerRow - 1) oclp.rightMargin = (int) (12 * s);
+            ownRow.addView(premiumCell(portrait, LiteTheme.ALL[k].id()), oclp);
+        }
+        // fill the last row with empty cells so the cards keep their width
+        int ownRest = LiteTheme.ALL.length % ownPerRow;
+        if (ownRest > 0 && ownRow != null) for (int k = ownRest; k < ownPerRow; k++) {
+            LinearLayout.LayoutParams oclp = new LinearLayout.LayoutParams(0, -1, 1f);
+            if (k != ownPerRow - 1) oclp.rightMargin = (int) (12 * s);
+            ownRow.addView(new View(this), oclp);
         }
     }
 
