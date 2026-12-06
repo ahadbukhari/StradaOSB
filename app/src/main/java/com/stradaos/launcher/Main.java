@@ -8882,8 +8882,21 @@ public class Main extends Activity {
         });
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+        if (SDK >= 21 && musicTabsOn()) {
+            // Tabbed music widget (Bluetooth / default app / added apps) replaces the single player. The old pieces stay
+            // in the card, hidden, so renderTrack() and the rest of the pipeline keep their views.
+            for (int i = 0; i < card.getChildCount(); i++) card.getChildAt(i).setVisibility(View.GONE);
+            card.setOnTouchListener(null);
+            card.setOnClickListener(null);
+            card.setOnLongClickListener(null);
+            card.setClickable(false);
+            place(card, new MusicTabs(this, s, TEXT, MUTED, RED, Prem.soft(LIGHT)), 0, 0, w, hh);
+        }
         renderTrack();
     }
+
+    /** Music widget with tabs: on by default with StradaOSB's own themes, off elsewhere unless turned on in Settings → Music. */
+    private boolean musicTabsOn() { return prefs.getBoolean("music_tabs", Prem.lite() != null); }
 
     private void buildPremCar(float x, float y, float w, float hh) {
         FrameLayout card = new FrameLayout(this);
@@ -14261,6 +14274,12 @@ public class Main extends Activity {
         LinearLayout ma = section(body, "App de música");
         row(ma, "App de música preferida", "Se abre al tocar el reproductor del inicio", autoLabel("music_app", MUSIC_PKGS, "Toca para elegir"),
             new Runnable() { public void run() { pickFor("music_app", "Música"); } });
+        if (SDK >= 21) toggle(ma, "Music widget with tabs", "Bluetooth, your default player and any apps you add with +. Each tab controls its app without opening it. Shown on themes that use Aurora's layout.",
+            musicTabsOn(), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("music_tabs", i == 1).apply();
+                rebuild();
+                showSettings(settingsCat);
+            }});
         LinearLayout c = section(body, "Pista en reproducción");
         // Play pide que la accesibilidad sea solo para personas con discapacidad: en esa versión no va (manifiesto de Play)
         if (!Canal.PLAY) row(c, "Carátula de Android Auto", "Lee la notificación de Open Headunit (accesibilidad)", NotifArt.running ? "Activada" : "Desactivada",
