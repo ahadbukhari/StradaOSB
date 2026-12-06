@@ -1,6 +1,6 @@
 {
-  "version": "2.46.2",
-  "notes": "# StradaOSB 2.46.2\n\n- New music widget with tabs: Bluetooth, your default player and any app you add with +. Each tab controls its app without opening it.\n- ATheme now uses Cobalto's layout.\n- Turn the widget on or off in Settings > Music.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.46.2",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.46.2/StradaOSB-2.46.2.apk"
+  "version": "2.47.0",
+  "notes": "# StradaOSB 2.47.0\n\n- Card pages: Carbono, Faro, Aurora and Sport Cockpit now get a tall player card you can swipe between pages, with apps shown inside it. Assign page apps to turn it on; without them the themes look as before.\n- Side rails: collapsible side columns in Classic, Carbono and wide Aurora.\n- App panels: show Google Maps and other apps inside the map card.\n- All premium themes are unlocked.\n- English is now the default language, with English fallback for untranslated text.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.0",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.0/StradaOSB-2.47.0.apk"
 }
