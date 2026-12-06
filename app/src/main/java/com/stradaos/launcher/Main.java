@@ -12967,7 +12967,7 @@ public class Main extends Activity {
     private String themeOff(String opt) {
         String id = themeId();
         if (id == null) return null;
-        boolean au = Aurora.ID.equals(id) || LiteTheme.byId(id) != null, cob = Cobalto.ID.equals(id), fa = Faro.ID.equals(id), cb = Carbono.ID.equals(id),
+        boolean au = Aurora.ID.equals(id) || (LiteTheme.byId(id) != null && !LiteTheme.byId(id).usesCobalto()), cob = Cobalto.ID.equals(id) || (LiteTheme.byId(id) != null && LiteTheme.byId(id).usesCobalto()), fa = Faro.ID.equals(id), cb = Carbono.ID.equals(id),
             cd = Cards.ID.equals(id), ck = Cockpit.ID.equals(id), mg = Mirage.ID.equals(id);
         String r = null;
         if (mg) {

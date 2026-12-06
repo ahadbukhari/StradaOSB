@@ -25,6 +25,9 @@ abstract class LiteTheme {
         return null;
     }
 
+    /** True if this theme uses Cobalto's three-column layout instead of Aurora's (a free upstream layout). */
+    boolean usesCobalto() { return false; }
+
     abstract String id();
     abstract String name();
     abstract String desc();
@@ -118,6 +121,7 @@ abstract class LiteTheme {
             float top = h * 0.05f, th = u * 0.07f;
             rr(c, pad, top, pad + cw * 0.34f, top + th, th * 0.3f, a(text, 0.92f));
             rr(c, pad, top + th * 1.35f, pad + cw * 0.22f, top + th * 1.75f, th * 0.2f, a(t.hot(light), 0.95f));
+            if (t.usesCobalto()) { cobaltoBody(c, pad, top, th, cw, gap, crad, pillY, u); drawDock(c, w, cw, pillY, pillH); drawSelected(c, w, h, rad); return; }
             // two cards on top and the map below
             float cy = top + th * 2.3f, ch = h * (portrait ? 0.14f : 0.2f), cwid = (cw - gap) / 2;
             card(c, pad, cy, pad + cwid, cy + ch, crad);
@@ -130,7 +134,32 @@ abstract class LiteTheme {
             p.setStrokeWidth(Math.max(2f, u * 0.024f));
             p.setColor(a(t.cool(light), 0.9f));
             c.drawLine(pad + cw * 0.2f, pillY - gap - u * 0.02f, pad + cw * 0.75f, my + u * 0.02f, p);
-            // dock pill
+            drawDock(c, w, cw, pillY, pillH);
+            drawSelected(c, w, h, rad);
+        }
+
+        /** Cobalto-style arrangement: the map fills the top, with the vehicle and player cards below it. */
+        private void cobaltoBody(Canvas c, float pad, float top, float th, float cw, float gap, float crad, float pillY, float u) {
+            float mapB = top + (pillY - top) * 0.58f;
+            rr(c, pad, top, pad + cw, mapB, crad, t.mapCard(light));
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(2f, u * 0.024f));
+            p.setColor(a(t.cool(light), 0.9f));
+            c.drawLine(pad + cw * 0.2f, mapB - u * 0.03f, pad + cw * 0.75f, top + u * 0.03f, p);
+            // clock over the map
+            rr(c, pad + cw * 0.04f, top + th * 0.4f, pad + cw * 0.34f, top + th * 1.3f, th * 0.3f, a(t.text(light), 0.92f));
+            rr(c, pad + cw * 0.04f, top + th * 1.6f, pad + cw * 0.2f, top + th * 2.0f, th * 0.2f, a(t.hot(light), 0.95f));
+            // two cards under the map: vehicle (left) and player with a round cover (right)
+            float cy = mapB + gap, cwid = (cw - gap) / 2, ch = pillY - gap - cy;
+            card(c, pad, cy, pad + cwid, cy + ch, crad);
+            card(c, pad + cwid + gap, cy, pad + cw, cy + ch, crad);
+            rr(c, pad + cwid * 0.12f, cy + ch * 0.25f, pad + cwid * 0.6f, cy + ch * 0.42f, ch * 0.06f, a(t.text(light), 0.85f));
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(a(t.cool(light), 0.95f));
+            c.drawCircle(pad + cwid + gap + cwid * 0.5f, cy + ch * 0.45f, Math.min(cwid, ch) * 0.26f, p);
+        }
+
+        private void drawDock(Canvas c, int w, float cw, float pillY, float pillH) {
             float pw = cw * (portrait ? 0.78f : 0.52f), px = (w - pw) / 2;
             rr(c, px, pillY, px + pw, pillY + pillH, pillH / 2, t.pill(light));
             p.setStyle(Paint.Style.STROKE);
@@ -141,13 +170,15 @@ abstract class LiteTheme {
             p.setStyle(Paint.Style.FILL);
             p.setColor(a(t.pillIcon(light), 0.9f));
             for (int i = 0; i < 7; i++) c.drawCircle(px + pw * (i + 0.5f) / 7f, pillY + pillH / 2, pillH * 0.16f, p);
-            if (selected) {
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(2.5f * s);
-                p.setColor(Main.RED);
-                r.set(1.25f * s, 1.25f * s, w - 1.25f * s, h - 1.25f * s);
-                c.drawRoundRect(r, rad, rad, p);
-            }
+        }
+
+        private void drawSelected(Canvas c, int w, int h, float rad) {
+            if (!selected) return;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(2.5f * s);
+            p.setColor(Main.RED);
+            r.set(1.25f * s, 1.25f * s, w - 1.25f * s, h - 1.25f * s);
+            c.drawRoundRect(r, rad, rad, p);
         }
     }
 }

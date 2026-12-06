@@ -15,10 +15,13 @@ final class ATheme extends LiteTheme {
     static final int ICE = 0xFF7FC8F8;
     static final int COPPER = 0xFFE29A63;
 
+    // Cobalto's three-column layout (free upstream layout) with this theme's own colors
+    @Override boolean usesCobalto() { return true; }
+
     String id() { return ID; }
     String name() { return "ATheme"; }
     String desc() {
-        return "Brushed steel: graphite with fine horizontal brushing, a soft specular sheen and ice-blue edge lights (bright silver in light mode). Same layout as Aurora, including the map-only button.";
+        return "Brushed steel: graphite with fine horizontal brushing, a soft specular sheen and ice-blue edge lights (bright silver in light mode). Uses the Cobalto layout: the map fades into the player, with the vehicle card and speedometer beside it.";
     }
 
     int base(boolean light) { return light ? 0xFFDFE4E8 : 0xFF0E1114; }

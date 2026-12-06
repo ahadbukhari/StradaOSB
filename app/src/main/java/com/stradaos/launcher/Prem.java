@@ -36,7 +36,8 @@ final class Prem {
     static boolean bundle() { return forceBundle || paidCount() >= 2; }
     /** The current theme if it is one of StradaOSB's own (reuses Aurora's layout), else null. */
     static LiteTheme lite() { return LiteTheme.byId(style); }
-    static boolean cob() { return Cobalto.ID.equals(style); }
+    /** Cobalto's layout: Cobalto itself, or a StradaOSB theme built on it (see LiteTheme.usesCobalto). */
+    static boolean cob() { return Cobalto.ID.equals(style) || (lite() != null && lite().usesCobalto()); }
     static boolean faro() { return Faro.ID.equals(style); }
     static boolean carb() { return Carbono.ID.equals(style); }
     static boolean cards() { return Cards.ID.equals(style); }
@@ -46,7 +47,7 @@ final class Prem {
     /** Faro, Carbono, Premium Cards y Sport Cockpit comparten el mapa limpio y las piezas de las tarjetas. */
     static boolean faroFam() { return faro() || carb() || cards() || cockpit(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
-    static boolean mapOnlyOk() { return Aurora.ID.equals(style) || lite() != null; }
+    static boolean mapOnlyOk() { return Aurora.ID.equals(style) || (lite() != null && !lite().usesCobalto()); }
 
     static String name(String id) { return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
     static String desc(String id) {
