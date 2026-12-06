@@ -1,6 +1,6 @@
 {
-  "version": "2.46.1",
-  "notes": "# StradaOSB 2.46.1\n\n- The five StradaOSB themes (Nocturne, Bukhari, TTheme, HTheme, ATheme) now also appear in the Free themes tab.\n- The premium gallery note no longer says these themes need a donation.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.46.1",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.46.1/StradaOSB-2.46.1.apk"
+  "version": "2.46.2",
+  "notes": "# StradaOSB 2.46.2\n\n- New music widget with tabs: Bluetooth, your default player and any app you add with +. Each tab controls its app without opening it.\n- ATheme now uses Cobalto's layout.\n- Turn the widget on or off in Settings > Music.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.46.2",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.46.2/StradaOSB-2.46.2.apk"
 }
