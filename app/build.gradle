@@ -16,14 +16,14 @@ android {
     compileSdk play ? 36 : 35
 
     defaultConfig {
-        applicationId 'com.stradaos.launcher'
+        applicationId 'com.stradaosb.launcher'
         // Android 4.1+: el objetivo del proyecto es revivir pantallas de carro antiguas.
         minSdk play ? 23 : 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas (Play exige 36).
         targetSdk play ? 36 : 28
         versionCode 83
         versionName '2.46.0'
-        manifestPlaceholders = [appLabel: 'StradaOS']
+        manifestPlaceholders = [appLabel: 'StradaOSB']
     }
 
     signingConfigs {
@@ -49,7 +49,7 @@ android {
         debug {
             applicationIdSuffix '.debug'
             versionNameSuffix '-prueba'
-            manifestPlaceholders = [appLabel: play ? 'StradaOS Play Prueba' : 'StradaOS Prueba']
+            manifestPlaceholders = [appLabel: play ? 'StradaOSB Play Prueba' : 'StradaOSB Prueba']
             if (ksPath) signingConfig signingConfigs.release
         }
     }
@@ -82,7 +82,7 @@ android {
 
     applicationVariants.configureEach { variant ->
         variant.outputs.configureEach {
-            outputFileName = play ? "StradaOS-Play-${variant.versionName}.apk" : "StradaOS-${variant.versionName}.apk"
+            outputFileName = play ? "StradaOSB-Play-${variant.versionName}.apk" : "StradaOSB-${variant.versionName}.apk"
         }
     }
 }

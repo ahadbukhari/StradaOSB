@@ -10,13 +10,21 @@ import android.graphics.Canvas;
 final class Prem {
     private Prem() { }
 
-    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID};
+    static final String[] IDS = ids();
+    /** Upstream's themes plus StradaOSB's own (see LiteTheme). */
+    private static String[] ids() {
+        String[] base = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID};
+        String[] all = new String[base.length + LiteTheme.ALL.length];
+        System.arraycopy(base, 0, all, 0, base.length);
+        for (int i = 0; i < LiteTheme.ALL.length; i++) all[base.length + i] = LiteTheme.ALL[i].id();
+        return all;
+    }
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id); }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || LiteTheme.byId(id) != null; }
 
     /** Temas premium que se regalan a todos (lanzamiento de la 2.24). Los que vengan después se desbloquean con una donación (Fase 3). */
-    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id); }
+    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || LiteTheme.byId(id) != null; }
     /** Cuántos temas se desbloquean con donación. Con dos o más, la app ofrece sola el paquete de 8 USD por dos temas. */
     static int paidCount() {
         int n = 0;
@@ -26,6 +34,8 @@ final class Prem {
     /** Solo para las pruebas en el emulador (gancho «paquete:1»): ver el paquete antes de que exista el segundo tema. */
     static boolean forceBundle;
     static boolean bundle() { return forceBundle || paidCount() >= 2; }
+    /** The current theme if it is one of StradaOSB's own (reuses Aurora's layout), else null. */
+    static LiteTheme lite() { return LiteTheme.byId(style); }
     static boolean cob() { return Cobalto.ID.equals(style); }
     static boolean faro() { return Faro.ID.equals(style); }
     static boolean carb() { return Carbono.ID.equals(style); }
@@ -36,10 +46,11 @@ final class Prem {
     /** Faro, Carbono, Premium Cards y Sport Cockpit comparten el mapa limpio y las piezas de las tarjetas. */
     static boolean faroFam() { return faro() || carb() || cards() || cockpit(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
-    static boolean mapOnlyOk() { return Aurora.ID.equals(style); }
+    static boolean mapOnlyOk() { return Aurora.ID.equals(style) || lite() != null; }
 
-    static String name(String id) { return Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
+    static String name(String id) { return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
     static String desc(String id) {
+        if (LiteTheme.byId(id) != null) return LiteTheme.byId(id).desc();
         if (Mirage.ID.equals(id))
             return "Tarjetas de vidrio sobre el fondo de pantalla que elijas (9 incluidos o una imagen tuya). La ventana del celular de StradaOS Link va a un costado y, sin celular, muestra el mapa en vivo. La hora, el clima, el velocímetro en sus tres estilos y el reproductor con la carátula detrás del vidrio. Toca sostenido un espacio libre del fondo para cambiarlo.";
         if (Cockpit.ID.equals(id))
@@ -55,14 +66,14 @@ final class Prem {
             : "Fondo con un arco de color difuminado y granulado, tarjetas translúcidas, la hora en grande con música, vehículo y clima arriba, el mapa a lo ancho y una barra tipo píldora. El botón «Solo mapa» agranda el mapa.";
     }
 
-    static int base(boolean l) { return mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
-    static int glass(boolean l) { return faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
-    static int glassEdge(boolean l) { return faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
-    static int pill(boolean l) { return faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
-    static int pillEdge(boolean l) { return faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
-    static int pillIcon(boolean l) { return faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
-    static int soft(boolean l) { return faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
-    static float mapAlpha(boolean l) { return faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
+    static int base(boolean l) { return lite() != null ? lite().base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
+    static int glass(boolean l) { return lite() != null ? lite().glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
+    static int glassEdge(boolean l) { return lite() != null ? lite().glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
+    static int pill(boolean l) { return lite() != null ? lite().pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
+    static int pillEdge(boolean l) { return lite() != null ? lite().pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
+    static int pillIcon(boolean l) { return lite() != null ? lite().pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
+    static int soft(boolean l) { return lite() != null ? lite().soft(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
+    static float mapAlpha(boolean l) { return lite() != null ? lite().mapAlpha(l) : faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
 
     private static Bitmap cache;
     private static String cacheKey;
@@ -90,13 +101,15 @@ final class Prem {
             return b;
         }
         Canvas c = new Canvas(b);
-        if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
+        if (lite() != null) lite().paint(c, bw, bh, light, accent);
+        else if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
         else if (cards()) Cards.paint(c, bw, bh, light, accent);
         else if (carb()) Carbono.paint(c, bw, bh, light, accent);
         else if (faro()) Faro.paint(c, bw, bh, light, accent);
         else if (cob()) Cobalto.paint(c, bw, bh, light, accent);
         else Aurora.paint(c, bw, bh, light, accent);
-        if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
+        if (lite() != null) Aurora.grain(b, lite().grain(light));
+        else if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
         else if (cards()) Aurora.grain(b, Cards.grain(light));
         else if (carb()) Carbono.texture(b, light);
         else if (faro()) Aurora.grain(b, Faro.grain(light)); else Aurora.grain(b, light);

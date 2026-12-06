@@ -15,14 +15,14 @@ import org.json.JSONObject;
  */
 public class Updates {
 
-    public static final String OWNER = "lordnordic-debug";
-    public static final String REPO = "StradaOS";
+    public static final String OWNER = "ahadbukhari";   // this fork checks its own GitHub releases for updates
+    public static final String REPO = "StradaOSB";
     public static final String REPO_URL = "https://github.com/" + OWNER + "/" + REPO;
     public static final String RELEASES_URL = REPO_URL + "/releases/latest";
     /** Página oficial (GitHub Pages). Con el repositorio, las únicas fuentes oficiales de StradaOS. */
     public static final String SITE_URL = "https://" + OWNER + ".github.io/" + REPO + "/";
     /** Ficha de StradaOS en Google Play (mismo paquete que la de GitHub). */
-    public static final String PLAY_URL = "https://play.google.com/store/apps/details?id=com.stradaos.launcher";
+    public static final String PLAY_URL = "https://play.google.com/store/apps/details?id=com.stradaosb.launcher";
 
     /**
      * 2.41: aviso contra estafas en la ventana de «Nueva versión» (stradaos.com se hizo pasar por el sitio oficial y
@@ -167,7 +167,7 @@ public class Updates {
     /** Página y APK de la versión, siempre en github.com/lordnordic-debug/StradaOS. */
     static void links(Release r) {
         r.pageUrl = REPO_URL + "/releases/tag/v" + r.version;
-        r.apkUrl = APK_PREFIX + r.version + "/StradaOS-" + r.version + ".apk";
+        r.apkUrl = APK_PREFIX + r.version + "/StradaOSB-" + r.version + ".apk";
     }
 
     static boolean trustedDonate(String u) {
