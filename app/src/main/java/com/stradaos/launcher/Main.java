@@ -5056,6 +5056,30 @@ public class Main extends Activity {
         mapH = Math.max(120, dockTop - (noDock ? 16 : 12) - mapY);
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
+        if (premWide) {
+            // 2.42: la columna izquierda de Aurora ancho se esconde; el mapa ocupa todo el ancho por debajo y la columna es un inset
+            clActive = true;
+            clL = premColW + 12; clR = 0;
+            mapX = 16; mapW = premW() - 32;
+            insL = clL; clBaseL = clL; clBaseR = 0;
+        }
+    }
+
+    /** Aurora ancho: la columna izquierda (hora, música, vehículo y clima) se esconde hacia la izquierda. */
+    private void buildAuroraRail() {
+        if (clL <= 0 || premHeadViews.isEmpty()) return;
+        View[] cols = premHeadViews.toArray(new View[0]);
+        for (View v : cols) v.bringToFront();
+        ClassicColumn host = new ClassicColumn(1, cols, -(premColW + 24) * s);
+        clRailL = new SideRail(prefs, "split_aurora_l", null, s, 1, host);
+        clRailL.setInsets(clL, 0);
+        clRailL.animMs = dur(280);
+        clRailL.place(clRailL.saved());
+        clNowL = clRailL.now();
+        host.tx(clRailL.state() == SideRail.HIDDEN ? host.hide : 0f);
+        clStripL = newRailStrip(mapX, mapY, mapH);
+        clRailL.bindStrip(clStripL);
+        applyClassicInsets(true);
     }
 
     private void buildPremium() {
@@ -5071,6 +5095,7 @@ public class Main extends Activity {
         if (mapOnly) premiumDetached();
         else if (Prem.cob()) buildCobalto();
         else buildPremiumHeader();
+        if (clActive && premWide && !mapOnly) buildAuroraRail();
         if (!noDock) buildPremiumDock();
         setGps(false, 0);
     }
