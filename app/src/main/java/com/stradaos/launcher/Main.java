@@ -8471,7 +8471,7 @@ public class Main extends Activity {
         float m = 8;
         FrameLayout outer = new FrameLayout(this);
         outer.setBackground(new Faro.Card(LIGHT, 18 * s, m * s, s));
-        place(carbOv, outer, x - mapX - m, y - mapY - m, w + 2 * m, hh + 2 * m);
+        place(carbOv, outer, x - cbOvX - m, y - mapY - m, w + 2 * m, hh + 2 * m);
         FrameLayout inner = new FrameLayout(this);
         place(outer, inner, m, m, w, hh);
         carbOvViews.add(outer);
@@ -8490,7 +8490,7 @@ public class Main extends Activity {
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams((int) (18 * s), (int) (18 * s));
         clp.gravity = Gravity.CENTER;
         handle.addView(chev, clp);
-        place(carbOv, handle, (mapW - 64) / 2, cbOvY - mapY - 32, 64, 24);
+        place(carbOv, handle, (cbOvW - 64) / 2, cbOvY - mapY - 32, 64, 24);
         final float shift = (cbOvH + 14) * s;
         final List<View> moving = new ArrayList<View>(carbOvViews);
         moving.add(handle);
@@ -8567,6 +8567,32 @@ public class Main extends Activity {
         }
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
+        cbOvX = mapX; cbOvW = mapW;   // la caja del reproductor y el clima se arma con el mapa «abierto»
+        if (!vertical && cbVW > 0) {
+            // 2.42: la tarjeta del vehículo se esconde; el mapa ocupa desde su borde y ella es un inset (ancho + holgura)
+            clActive = true; clCarb = true;
+            float mapRight = mapX + mapW;   // respeta la píldora de apps a la derecha
+            clL = mapX - cbVX; clR = 0; clBaseL = 0; clBaseR = 0;
+            mapX = cbVX; mapW = mapRight - cbVX;
+        }
+    }
+
+    private float cbOvX, cbOvW;
+
+    /** Carbono: la tarjeta del vehículo pasa a poder esconderse hacia la izquierda y el mapa llena el espacio. */
+    private void buildCarbonoRail() {
+        if (!clCarb || cbVehOuter == null || clL <= 0) return;
+        cbVehOuter.bringToFront();
+        ClassicColumn host = new ClassicColumn(1, cbVehOuter, -(cbVX + cbVW + 16) * s);
+        clRailL = new SideRail(prefs, "split_carbono_l", null, s, 1, host);
+        clRailL.setInsets(clL, 0);
+        clRailL.animMs = dur(280);
+        clRailL.place(clRailL.saved());
+        clNowL = clRailL.now();
+        cbVehOuter.setTranslationX(clRailL.state() == SideRail.HIDDEN ? host.hide : 0f);
+        clStripL = newRailStrip(mapX, mapY, mapH);
+        clRailL.bindStrip(clStripL);
+        applyClassicInsets(true);
     }
 
     private void buildCarbono() {
@@ -8586,7 +8612,7 @@ public class Main extends Activity {
         // el reproductor y el clima flotan sobre el mapa dentro de una caja del tamaño del mapa: al esconderlos bajan y
         // quedan recortados por su borde (la caja no toma toques: el mapa sigue respondiendo)
         carbOv = new FrameLayout(this);
-        place(board, carbOv, mapX, mapY, mapW, mapH);
+        place(board, carbOv, cbOvX, mapY, cbOvW, mapH);
         carbOvViews.clear();
         if (cbPlW > 0) buildCarbPlayer(cbPlX, cbOvY, cbPlW, cbOvH);
         else { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
@@ -8599,6 +8625,7 @@ public class Main extends Activity {
             carbOvLive.setAlpha(0f);
             carbOvLive.setVisibility(View.INVISIBLE);
         }
+        buildCarbonoRail();
         if (!noDock) buildCarbDock();
         updateOilBadge();
     }
@@ -8712,6 +8739,7 @@ public class Main extends Activity {
     private void buildCarbVehicle() {
         float w = cbVW, hh = cbVH, in = 16;
         FrameLayout card = faroCard(cbVX, cbVY, w, hh);
+        cbVehOuter = (View) card.getParent();
         carTv = tv(prefs.getString("car_name", "Mi vehículo"), 13, MUTED, true);   // no se muestra
         chipTv = null;
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
