@@ -504,8 +504,13 @@ public class Main extends Activity {
         if (appPanel != null) { appPanel.release(); appPanel = null; }
         removeWelcome();
         try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
-        try { getContentResolver().unregisterContentObserver(brightObs); } catch (Throwable ignored) { }
-        try { getContentResolver().unregisterContentObserver(lightsObs); } catch (Throwable ignored) { }
+        // fuera del hilo de la pantalla: en Android 17 (S23) quitar el observador llegó a esperar 12 s al sistema
+        final android.content.ContentResolver cres = getContentResolver();
+        final android.database.ContentObserver o1 = brightObs, o2 = lightsObs;
+        new Thread(new Runnable() { public void run() {
+            try { if (o1 != null) cres.unregisterContentObserver(o1); } catch (Throwable ignored) { }
+            try { if (o2 != null) cres.unregisterContentObserver(o2); } catch (Throwable ignored) { }
+        }}, "StradaObsOff").start();
         h.removeCallbacks(themeRecheck);
         stopFyt();
         try { unregisterReceiver(screenReceiver); } catch (Throwable ignored) { }
@@ -788,6 +793,9 @@ public class Main extends Activity {
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
+                // 2.47: avisos de «Abrir StradaOS al encender» (Android 10+) y de «Volver a StradaOS al tocar Inicio»
+                else if ("aviso-superponer".equals(v)) askOverlay();
+                else if ("aviso-inicio".equals(v)) askGuardAccess();
                 // 2.38 (#79): lista de apps para exportar, y exportar todas a la memoria de la pantalla
                 else if ("exportar-bt".equals(v)) btExport0();
                 else if ("exportar-bt-todas".equals(v)) {
@@ -1189,6 +1197,10 @@ public class Main extends Activity {
                 else if (Canal.PLAY && "saf-videos".equals(v)) pickVideoTree(false);
                 else if (Canal.PLAY && "saf-mapa".equals(v)) pickMapDocument();
                 else if (Canal.PLAY && "saf-foto".equals(v)) browseImages();
+                // P6: carpeta de videos (quitar una carpeta elegida), Android Auto sin app y diagnóstico
+                else if ("carpeta-videos".equals(v)) pickVideoDir();
+                else if ("abrir-aa".equals(v)) openAndroidAuto();
+                else if (Canal.PLAY && "diag-exportar".equals(v)) runDiag();
                 else if ("mapa-diag".equals(v)) showMapDiag();
                 else if (v.startsWith("mapa-nombres:")) {
                     // registro (StradaMapas) con el nombre que la lista de descargas le da a cada archivo de una carpeta
@@ -11653,6 +11665,8 @@ public class Main extends Activity {
             h.postDelayed(new Runnable() { public void run() { if (bt != null) bt.refresh(); } }, 700);
             return true;
         }
+        // 2.47: pantallas TW / Topway (com.tw.bt): por el servicio de comandos del equipo
+        if (Tw.present && Tw.command(this, code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0)) return true;
         if (!clwBt) return false; // sin la app de Clinkway (issue #30)
         String a = code == KeyEvent.KEYCODE_MEDIA_NEXT ? "com.clw.btmusic.next"
                 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? "com.clw.btmusic.previous" : "com.clw.btmusic.togglepause";
@@ -12001,6 +12015,7 @@ public class Main extends Activity {
                     + "\nSonido de música en el sistema: " + (((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive() ? "sí" : "no")
                     + "\nSesiones multimedia: " + MediaWatcher.report())
                 + "\n\n" + Hcn.report()
+                + "\n" + Tw.report()
                 + "\nBluetooth del sistema (AVRCP): " + (NowPlaying.avrcpAt == 0 ? "ningún aviso"
                     : NowPlaying.avrcpCount + " avisos, el último hace " + ((SystemClock.elapsedRealtime() - NowPlaying.avrcpAt) / 1000)
                     + " s: " + NowPlaying.avrcpLast)
@@ -12141,6 +12156,32 @@ public class Main extends Activity {
         String msg = I18n.t("Se guardó en:") + "\n" + where + "\n" + r.apps + " apps · " + mb(size) + "\n\n"
             + I18n.t("Adjunta ese archivo .zip en tu reporte de GitHub (o en el mensaje donde te lo pidieron). Si pesa más de 25 MB, súbelo a Google Drive y comparte el enlace.");
         new TB(Main.this, dlg()).raw().setTitle(I18n.t("Exportación lista")).setMessage(msg).setPositiveButton("OK", null).show();
+    }
+
+    /** «Mostrar sobre otras apps» para abrirse solo al encender (Android 10+, versión de GitHub). */
+    private void askOverlay() {
+        new TB(this, dlg()).setTitle("Abrir StradaOS al encender")
+            .setMessage("Desde Android 10, una app solo puede abrirse sola al encender si tiene el permiso «Mostrar sobre otras apps». StradaOS lo usa únicamente para eso.\n\nEn la ventana que se abre, busca StradaOS y actívalo.")
+            .setPositiveButton("Abrir el ajuste", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                try {
+                    startActivity(new Intent("android.settings.action.MANAGE_OVERLAY_PERMISSION", Uri.parse("package:" + getPackageName()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Throwable e) {
+                    try { startActivity(new Intent("android.settings.action.MANAGE_OVERLAY_PERMISSION").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Throwable e2) { toast("Esta pantalla no tiene ese ajuste"); }
+                }
+            }})
+            .setNegativeButton("Ahora no", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { showSettings(settingsCat); } })
+            .show();
+    }
+
+    /** La vuelta a StradaOS usa el servicio de Accesibilidad de StradaOS (el mismo de la carátula de Open Headunit). */
+    private void askGuardAccess() {
+        new TB(this, dlg()).setTitle("Volver a StradaOS al tocar Inicio")
+            .setMessage("Algunas pantallas abren su menú de fábrica al encender o al tocar Inicio aunque StradaOS sea el launcher. Con esto, StradaOS vuelve solo cuando aparece ese menú.\n\nPara verlo, Android pide activar la Accesibilidad de StradaOS («Carátula de Android Auto»). No lee lo que escribes ni guarda ni envía nada. Para entrar al menú de fábrica: Ajustes → Sistema → Abrir el launcher de fábrica.")
+            .setPositiveButton("Abrir Accesibilidad", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { openAccessibility(); } })
+            .setNegativeButton("Ahora no", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { showSettings(settingsCat); } })
+            .show();
     }
 
     private void openAccessibility() {
@@ -12610,7 +12651,7 @@ public class Main extends Activity {
     private void pickPhoto() {
         new TB(this, dlg())
             .setTitle("¿De dónde sacamos la foto?")
-            .setMessage("Consejo: usa una foto del carro de lado o de frente con fondo liso (blanco, gris o cielo). El fondo se quita solo.")
+            .setMessage("Consejo: usa una foto del carro de lado o de frente. Se usa tal cual, así que se ve mejor recortada (PNG sin fondo) o con un fondo liso.")
             .setPositiveButton("Memoria / USB", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) { browseImages(); }
             })
@@ -15045,20 +15086,25 @@ public class Main extends Activity {
         toast("Buscando videos…");
         new Thread(new Runnable() { public void run() {
             final java.util.List<File> found = VideoCard.find("");
+            // versión Play en Android 11+: las carpetas elegidas (para «Quitar una carpeta…»; se pregunta al proveedor aquí, fuera de la pantalla)
+            final java.util.List<DocFile> trees = Canal.PLAY && Store.saf() ? Store.trees() : new java.util.ArrayList<DocFile>();
             h.post(new Runnable() { public void run() {
                 if (isFinishing()) return;
                 final java.util.LinkedHashMap<String, Integer> dirs = new java.util.LinkedHashMap<String, Integer>();
                 for (File f : found) { String d = f.getParent(); dirs.put(d, dirs.containsKey(d) ? dirs.get(d) + 1 : 1); }
                 final java.util.List<String> keys = new java.util.ArrayList<String>(dirs.keySet());
                 final boolean saf = Canal.PLAY && Store.saf();
-                String[] items = new String[keys.size() + (saf ? 2 : 1)];
+                final boolean canRemove = saf && !trees.isEmpty();
+                String[] items = new String[keys.size() + (saf ? 2 : 1) + (canRemove ? 1 : 0)];
                 items[0] = I18n.t("Todas") + "  ·  " + found.size() + " " + I18n.t("videos");
                 for (int i = 0; i < keys.size(); i++) items[i + 1] = saf ? Store.pretty(keys.get(i)) + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos")
                     : new File(keys.get(i)).getName() + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos") + "\n" + keys.get(i);
-                if (saf) items[items.length - 1] = I18n.t("Agregar carpeta…");
+                if (saf) items[keys.size() + 1] = I18n.t("Agregar carpeta…");
+                if (canRemove) items[keys.size() + 2] = I18n.t("Quitar una carpeta…");
                 new TB(Main.this, dlg()).setTitle("Carpeta de videos")
                     .setItems(items, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                         if (saf && w == keys.size() + 1) { pickVideoTree(false); return; }
+                        if (canRemove && w == keys.size() + 2) { removeVideoTree(trees); return; }
                         prefs.edit().putString("video_dir", w == 0 ? "" : keys.get(w - 1)).putBoolean("video_flat", false).putString("video_last", "").apply();
                         rebuild();
                         if (settingsView != null) showSettings(settingsCat);
@@ -15158,6 +15204,35 @@ public class Main extends Activity {
         videoTreeFromPicker = fromPicker;
         try { startActivityForResult(Store.openTree(), REQ_VIDEO_TREE); }
         catch (Throwable e) { toast("No se pudo abrir el selector de archivos"); }
+    }
+
+    /**
+     * Versión Play en Android 11+: quitar una carpeta elegida con el selector. Se suelta el permiso (Android deja de
+     * dársela a StradaOS); los videos no se borran. Si la carpeta de videos de ahora era esa, vuelve a «Todas».
+     */
+    private void removeVideoTree(final java.util.List<DocFile> trees) {
+        String[] names = new String[trees.size()];
+        for (int i = 0; i < trees.size(); i++) names[i] = trees.get(i).getName();
+        new TB(this, dlg()).setTitle("Quitar una carpeta…")
+            .setItems(names, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                final DocFile t = trees.get(w);
+                new TB(Main.this, dlg()).setTitle(t.getName())
+                    .setMessage("StradaOS dejará de ver los videos de esta carpeta. Los videos no se borran.")
+                    .setPositiveButton("Quitar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d2, int w2) {
+                        String key = DocFile.key(t.tree);
+                        Store.release(t.tree);
+                        String dir = prefs.getString("video_dir", ""), last = prefs.getString("video_last", "");
+                        SharedPreferences.Editor e = prefs.edit();
+                        if (key.equals(DocFile.keyOf(dir))) e.putString("video_dir", "").putBoolean("video_flat", false);
+                        if (key.equals(DocFile.keyOf(last))) e.putString("video_last", "");
+                        e.apply();
+                        VideoPicker.forget();
+                        rebuild();
+                        if (settingsView != null) showSettings(settingsCat);
+                    }})
+                    .setNegativeButton("Cancelar", null).show();
+            }})
+            .setNegativeButton("Cancelar", null).show();
     }
 
     private void videoTreePicked(Uri u) {
@@ -15322,7 +15397,7 @@ public class Main extends Activity {
         row(bk, "Guardar una copia", "Ajustes, mantenimientos, kilometraje y la foto del vehículo en un archivo, en la pantalla o en una USB. Nada se sube a internet",
             lastBk > 0 ? I18n.sdf("d MMM, HH:mm").format(new Date(lastBk)) : null, new Runnable() { public void run() { backupSave(); } });
         row(bk, "Restaurar una copia", "Recupera todo después de restablecer la pantalla, o pásalo a otra pantalla", null, new Runnable() { public void run() { backupRestore(); } });
-        toggle(bk, "Copia automática", "Cada vez que cambias algo se actualiza una copia en la pantalla y en la USB que esté conectada", prefs.getBoolean("backup_auto", false), new IntCb() { public void on(int i) {
+        toggle(bk, "Copia automática", Canal.PLAY && Store.saf() ? "Cada vez que cambias algo se actualiza una copia en la carpeta Download/StradaOS" : "Cada vez que cambias algo se actualiza una copia en la pantalla y en la USB que esté conectada", prefs.getBoolean("backup_auto", false), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("backup_auto", i == 1).apply();
             if (i == 1) { h.removeCallbacks(autoBackup); h.postDelayed(autoBackup, 500); }
             showSettings(settingsCat);
@@ -15332,9 +15407,28 @@ public class Main extends Activity {
         row(hm, "Launcher predeterminado", "La que aparece al encender y al tocar Inicio", def ? "StradaOS ✓" : "Otra · toca para cambiar", new Runnable() { public void run() {
             if (isDefaultHome()) homeHelp(); else makeDefaultHome();
         }});
-        toggle(hm, "Abrir StradaOS al encender", "Para pantallas que siempre arrancan en su menú de fábrica (Android 4 a 9)", prefs.getBoolean("boot_open", false), new IntCb() { public void on(int i) {
-            prefs.edit().putBoolean("boot_open", i == 1).apply(); showSettings(settingsCat);
-        }});
+        // 2.47 (Keishan_k, A18 con Android 13): desde Android 10, abrirse solo necesita «Mostrar sobre otras apps»
+        final boolean needOverlay = !Canal.PLAY && SDK >= 29 && !Modern.canOverlay(this);
+        toggle(hm, "Abrir StradaOS al encender", !Canal.PLAY && SDK >= 29
+                ? (prefs.getBoolean("boot_open", false) && needOverlay ? "Falta el permiso «Mostrar sobre otras apps»: toca para darlo"
+                    : "Para pantallas que siempre arrancan en su menú de fábrica. En Android 10 o más pide «Mostrar sobre otras apps»")
+                : SDK >= 29 ? "Para pantallas que siempre arrancan en su menú de fábrica (Android 4 a 9)"
+                : "Para pantallas que siempre arrancan en su menú de fábrica",
+            prefs.getBoolean("boot_open", false), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("boot_open", i == 1).apply();
+                if (i == 1 && needOverlay) askOverlay(); else showSettings(settingsCat);
+            }});
+        if (!Canal.PLAY) {
+            final boolean gOn = prefs.getBoolean("home_guard", false);
+            toggle(hm, "Volver a StradaOS al tocar Inicio", gOn && !NotifArt.running
+                    ? "Falta activar la Accesibilidad de StradaOS: toca para abrirla"
+                    : "Para pantallas que vuelven a su menú de fábrica aunque StradaOS sea el launcher. Usa la Accesibilidad de StradaOS",
+                gOn, new IntCb() { public void on(int i) {
+                    prefs.edit().putBoolean("home_guard", i == 1).apply();
+                    NotifArt.refresh();
+                    if (i == 1 && !NotifArt.running) askGuardAccess(); else showSettings(settingsCat);
+                }});
+        }
         // 2.21 (rvilonen-spec, #15): abrir una app al encender (la radio, para que empiece a sonar) y volver al inicio
         String bootApp = prefs.getString("boot_app", "");
         row(hm, "Abrir una app al encender", "StradaOS la abre un momento al arrancar (por ejemplo la radio, para que empiece a sonar) y vuelve al inicio",
@@ -15397,7 +15491,7 @@ public class Main extends Activity {
         LinearLayout k = section(body, "Compatibilidad");
         row(k, "Qué funciona en esta pantalla", "Cada función, desde qué Android sirve y su estado aquí", null, new Runnable() { public void run() { showCompat(); } });
         LinearLayout d = section(body, "Soporte");
-        row(d, "Exportar diagnóstico", "Guarda información de las apps de audio en la memoria interna", null, new Runnable() { public void run() { runDiag(); } });
+        row(d, "Exportar diagnóstico", Canal.PLAY ? "Guarda información de las apps de audio en la carpeta Download" : "Guarda información de las apps de audio en la memoria interna", null, new Runnable() { public void run() { runDiag(); } });
     }
 
     // ───────────────────────── copia de seguridad (2.21) ─────────────────────────
@@ -16324,6 +16418,10 @@ public class Main extends Activity {
         });
     }
 
+    // 2.47: con «Volver a StradaOS al tocar Inicio», abrir el launcher de fábrica desde StradaOS sí se respeta
+    @Override public void startActivity(Intent intent) { NotifArt.noteLaunch(intent); super.startActivity(intent); }
+    @Override public void startActivity(Intent intent, Bundle options) { NotifArt.noteLaunch(intent); super.startActivity(intent, options); }
+
     private boolean launchPkg(String pkg) {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return false;
@@ -16440,6 +16538,8 @@ public class Main extends Activity {
      */
     private void disableSelf(ResolveInfo home) {
         PackageManager pm = getPackageManager();
+        prefs.edit().putBoolean("home_guard", false).putBoolean("boot_open", false).apply();
+        NotifArt.refresh();
         try { pm.clearPackagePreferredActivities(getPackageName()); } catch (Throwable ignored) { }
         goHome(home);
         for (Class<?> c : new Class<?>[]{BootReceiver.class, FakeHome.class, Main.class}) {
@@ -16577,15 +16677,34 @@ public class Main extends Activity {
             return;
         }
         if (c.size() == 1 && launchPkg(c.get(0))) return;
+        // versión Play en Android 11+: Android no deja buscar APK en la memoria; se manda a la página de la app
+        if (Canal.PLAY && Store.saf()) { hurHowTo(); return; }
         File apk = findApkOnUsb("revived");
         if (apk != null && compatible(apk)) {
             installFile(apk, "Open Headunit");
             return;
         }
+        if (Canal.PLAY) { hurHowTo(); return; }
         new TB(this, dlg())
             .setTitle("Android Auto")
             .setMessage("Esta pantalla no trae Android Auto integrado.\n\nInstala la app gratuita «Open Headunit» (github.com/andreknieriem/headunit-revived): copia su APK en la memoria USB o en Download y vuelve a tocar el botón. Luego conecta el celular por cable USB.")
             .setPositiveButton("Entendido", null)
+            .setNeutralButton("Elegir app", new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { pickFor("aa", "Android Auto"); }
+            }).show();
+    }
+
+    static final String HUR_URL = "https://github.com/andreknieriem/headunit-revived";
+
+    /** Versión Play: cómo conseguir Open Headunit (Play no deja que StradaOS instale otras apps). */
+    private void hurHowTo() {
+        new TB(this, dlg())
+            .setTitle("Android Auto")
+            .setMessage("Esta pantalla no trae Android Auto integrado.\n\nInstala la app «Open Headunit»: está en Google Play y también gratis en su página de GitHub. Luego conecta el celular por cable USB.")
+            .setPositiveButton("Ver la página", new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { linkDialog("Open Headunit", "Descárgala e instálala en esta pantalla.", HUR_URL); }
+            })
+            .setNegativeButton("Entendido", null)
             .setNeutralButton("Elegir app", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) { pickFor("aa", "Android Auto"); }
             }).show();
@@ -16640,7 +16759,8 @@ public class Main extends Activity {
                 "com.opera.browser", PKG_WEB}) {
             if (launchPkg(p)) return;
         }
-        File apk = findApkOnUsb("firefox", "navegador", "browser", "opera");
+        // versión Play en Android 11+: Android no deja buscar APK en la memoria (se sigue con el navegador de fábrica)
+        File apk = Canal.PLAY && Store.saf() ? null : findApkOnUsb("firefox", "navegador", "browser", "opera");
         if (apk != null && compatible(apk)) {
             installFile(apk, "el navegador");
             return;
@@ -17899,7 +18019,8 @@ public class Main extends Activity {
                     new Runnable() { public void run() { d.showCode(code); } });
             }
             if (Obd.mil) row(c, "Luz del motor encendida", "El computador del motor confirmó una falla", null, null);
-            if (!Obd.dtcs.isEmpty()) {
+            // 2.47 (Reddit): también con códigos solo pendientes; el modo 04 borra los confirmados y los pendientes
+            if (!codes.isEmpty() || Obd.mil) {
                 LinearLayout b = section(body, "Borrar");
                 row(b, "Borrar códigos", "Con el motor apagado y el contacto puesto. Anota los códigos antes: no se puede deshacer", null,
                     new Runnable() { public void run() { d.confirmClear(); } });
