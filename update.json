@@ -1,6 +1,6 @@
 {
-  "version": "2.47.0",
-  "notes": "# StradaOSB 2.47.0\n\n- Card pages: Carbono, Faro, Aurora and Sport Cockpit now get a tall player card you can swipe between pages, with apps shown inside it. Assign page apps to turn it on; without them the themes look as before.\n- Side rails: collapsible side columns in Classic, Carbono and wide Aurora.\n- App panels: show Google Maps and other apps inside the map card.\n- All premium themes are unlocked.\n- English is now the default language, with English fallback for untranslated text.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.0",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.0/StradaOSB-2.47.0.apk"
+  "version": "2.47.1",
+  "notes": "# StradaOSB 2.47.1\n\n- Adds track information and playback controls for TW / Topway head units that use the factory Bluetooth app.\n- Guides Android 10+ users through the permission needed to open StradaOSB at startup, and adds a setting to return to StradaOSB when the factory launcher appears.\n- Translates full OBD-II scan reports and lets you clear pending codes.\n- Retries the spoken welcome on head units that take longer to load the voice engine.\n\nInstall the StradaOSB APK on the head unit and StradaOS Link on your Android phone.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.1",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.1/StradaOSB-2.47.1.apk"
 }
