@@ -2,6 +2,7 @@ package com.stradaos.launcher;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
@@ -141,12 +142,14 @@ final class Cards {
         private final float s;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
+        private final Bitmap priusCar;
 
         Thumb(Context c, float s, boolean portrait, boolean light) {
             super(c);
             this.s = s;
             this.portrait = portrait;
             this.light = light;
+            this.priusCar = CarPhoto.loadPrius(c);
         }
 
         @Override protected void onMeasure(int wSpec, int hSpec) {
@@ -262,6 +265,12 @@ final class Cards {
             p.setColor(acc);
             c.drawPath(route, p);
             c.restore();
+            if (priusCar != null) {
+                float carH = Math.min(hh * 0.20f, w * 0.14f);
+                float carW = carH * 0.667f;
+                PriusTheme.drawCarFit(c, priusCar, x + w * 0.57f - carW / 2, y + hh * 0.50f - carH / 2,
+                    x + w * 0.57f + carW / 2, y + hh * 0.50f + carH / 2, p);
+            }
             p.setStyle(Paint.Style.FILL);
             rr(c, x + w * 0.08f, y + hh * 0.06f, x + w * 0.55f, y + hh * 0.06f + u() * 0.03f, u() * 0.01f, Aurora.a(light ? 0xFF15171B : 0xFFF2F3F5, 0.8f));
         }

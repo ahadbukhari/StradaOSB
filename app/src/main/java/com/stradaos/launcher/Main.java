@@ -102,6 +102,7 @@ public class Main extends Activity {
     private SharedPreferences prefs;
     private final Handler h = new Handler();
     private final List<ResolveInfo> apps = new ArrayList<ResolveInfo>();
+    private boolean appsLoaded;
     private final HashMap<String, Bitmap> iconCache = new HashMap<String, Bitmap>();
 
     private FrameLayout root;
@@ -211,6 +212,8 @@ public class Main extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        if ("ritmo2".equals(prefs.getString("premium_theme", null)))
+            prefs.edit().putString("premium_theme", PriusTheme.ID).apply();
         I18n.init(this, prefs);
         Mirage.init(this, prefs);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
@@ -230,12 +233,15 @@ public class Main extends Activity {
 
         root = new FrameLayout(this) {
             private float swipeDownY, swipeDownX;
-            private boolean swipeDrawerAtDown, swipeFromBottom, swipeCaptured;
+            private boolean swipeDrawerAtDown, swipeFromBottom, swipeCaptured, settingsDriveLockAtDown;
             private final int swipeSlop = android.view.ViewConfiguration.get(Main.this).getScaledTouchSlop();
 
             @Override public boolean onInterceptTouchEvent(MotionEvent e) {
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_DOWN) {
+                    settingsDriveLockAtDown = settingsView != null && prefs.getBoolean("lock_settings_moving", false)
+                        && movingForUiLock();
+                    if (settingsDriveLockAtDown) return true;
                     swipeDownX = e.getX(); swipeDownY = e.getY();
                     swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true); swipeCaptured = false;
                     swipeFromBottom = drawer == null && prefs.getBoolean("drawer_swipe", true) && settingsView == null && idleView == null
@@ -256,6 +262,13 @@ public class Main extends Activity {
             }
 
             @Override public boolean onTouchEvent(MotionEvent e) {
+                if (settingsDriveLockAtDown) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        toast("Ajustes bloqueados mientras el vehículo está en movimiento");
+                        settingsDriveLockAtDown = false;
+                    } else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) settingsDriveLockAtDown = false;
+                    return true;
+                }
                 if (!swipeCaptured) return super.onTouchEvent(e);
                 int action = e.getActionMasked();
                 if (action == MotionEvent.ACTION_UP) {
@@ -1516,7 +1529,9 @@ public class Main extends Activity {
 
     private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
+            appsLoaded = false;
             loadApps();
+            if (drawer != null) { closeDrawer(); openDrawer(); }
             refreshStates();
         }
     };
@@ -2066,9 +2081,7 @@ public class Main extends Activity {
         }
         View gear = circleIcon("settings", 40, 22, CIRCLE);
         place(board, gear, ox + 964 + ex, 12, 40, 40);
-        gear.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openSettings(); }
-        });
+        settingsButton(gear);
         greetTv.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openSettings(); }
         });
@@ -3286,6 +3299,12 @@ public class Main extends Activity {
         float v = lastOk && now - lastFix < 5000 ? lastKmh : Float.NaN;
         if (Obd.SPEED.has() && now - Obd.SPEED.at < 5000) v = Float.isNaN(v) ? Obd.SPEED.value : Math.max(v, Obd.SPEED.value);
         return v;
+    }
+
+    /** Keeps settings from opening while a real GPS or OBD speed is above a low crawl. */
+    private boolean movingForUiLock() {
+        float kmh = currentKmh();
+        return !Float.isNaN(kmh) && kmh >= 8f;
     }
 
     /**
@@ -5577,6 +5596,7 @@ public class Main extends Activity {
     private FrameLayout faroMaintBox;
     private float faroMaintW, faroMaintH, faroHoursW;
     private Faro.Icon faroPillIc;
+    private TextView priusDoorStatus, priusLightStatus, priusSpeedStatus;
     /** Modo del último inicio armado con Faro (null = ninguno todavía): para encender o apagar los faros. */
     private static Boolean faroLastLight;
 
@@ -5611,9 +5631,9 @@ public class Main extends Activity {
             faroCarX = faroColX; faroCarY = faroColY; faroCarW = faroColW; faroCarH = faroColH;
         } else {
             // la columna llega hasta el borde de abajo: la barra de apps va solo debajo del reproductor
-            faroColX = 12; faroColY = top; faroColW = 292 + Math.min(64, ex / 6f); faroColH = boardH - top;
+            faroColX = 12; faroColY = top; faroColW = (Prem.prius() ? 336 : 292) + Math.min(64, ex / 6f); faroColH = boardH - top;
             float rx0 = faroColX + faroColW + 12;
-            faroRW = 324 + Math.min(48, ex / 8f);
+            faroRW = (Prem.prius() ? 270 : 324) + Math.min(48, ex / 8f);
             faroRX = W0 - 12 - faroRW;
             faroTopX = rx0;
             mapX = rx0; mapY = top + topH + 4; mapW = faroRX - 12 - rx0;
@@ -5643,6 +5663,7 @@ public class Main extends Activity {
     }
 
     private void buildFaro() {
+        if (Prem.prius()) { buildPrius(); return; }
         premHeadViews.clear();
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; faroPillIc = null;
         buildFaroTop();
@@ -5664,6 +5685,55 @@ public class Main extends Activity {
         else { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
         if (!noDock) buildFaroDock();
         updateOilBadge();
+    }
+
+    /** Prius cockpit: live map and music stay central, with the white vehicle and honest CAN status always visible. */
+    private void buildPrius() {
+        premHeadViews.clear();
+        faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; faroPillIc = null;
+        priusDoorStatus = priusLightStatus = priusSpeedStatus = null;
+        buildFaroTop();
+        if (LIGHT) {
+            View sh = new View(this);
+            sh.setBackground(new Faro.Card(true, 20 * s, 8 * s, s));
+            place(board, sh, mapX - 8, mapY - 8, mapW + 16, mapH + 16);
+        }
+        buildAaCard();
+        buildFaroColumn();
+        if (faroWxH > 0) buildPriusSignals(faroRX, faroWxY, faroRW, faroWxH);
+        buildFaroMaint(faroRX, faroMtY, faroRW, faroMtH);
+        if (showPlayer) {
+            if (faroPaged) buildPagedPlayerCard(board, faroPlX, faroPlY, faroPlW, faroPlH);
+            else buildFaroPlayer(faroPlX, faroPlY, faroPlW, faroPlH);
+        } else { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
+        if (!noDock) buildFaroDock();
+        renderPriusSignals();
+        updateOilBadge();
+    }
+
+    private void buildPriusSignals(float x, float y, float w, float hh) {
+        FrameLayout card = faroCard(x, y, w, hh);
+        place(card, tv("PRIUS 2016 · VEHICLE STATUS", 12, TEXT, true), 14, 10, w - 28, 18);
+        float rowH = Math.max(20, Math.min(32, (hh - 36) / 3));
+        priusSpeedStatus = tv("Speed · waiting", 13, TEXT, true);
+        priusDoorStatus = tv("Doors · CAN unavailable", 12, MUTED, false);
+        priusLightStatus = tv("Lights · CAN unavailable", 12, MUTED, false);
+        place(card, priusSpeedStatus, 14, 32, w - 28, rowH);
+        place(card, priusDoorStatus, 14, 32 + rowH, w - 28, rowH);
+        place(card, priusLightStatus, 14, 32 + rowH * 2, w - 28, rowH);
+    }
+
+    private void renderPriusSignals() {
+        if (priusDoorStatus == null) return;
+        float obd = obdKmh();
+        boolean fromObd = !Float.isNaN(obd);
+        boolean gpsOk = lastOk;
+        float kmh = fromObd ? obd : lastKmh;
+        String source = fromObd ? "OBD" : gpsOk ? "GPS" : null;
+        priusSpeedStatus.setText(source == null ? "Speed · no data" : "Speed · "
+            + Math.round(useMph() ? kmh * 0.621371f : kmh) + (useMph() ? " mph · " : " km/h · ") + source);
+        int lights = Fyt.lights(this);
+        priusLightStatus.setText(lights < 0 ? "Lights · CAN unavailable" : "Lights · " + I18n.t(lights == 1 ? "Encendidas" : "Apagadas"));
     }
 
     /** Tarjeta translúcida de Faro. Devuelve el marco interior (w×hh) donde van las vistas. */
@@ -5740,7 +5810,7 @@ public class Main extends Activity {
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (32 * s), (int) (32 * s));
         glp.leftMargin = (int) (8 * s);
         right.addView(gear, glp);
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         place(board, right, x + w * 0.4f, 9, w * 0.6f, 32);
     }
 
@@ -5754,10 +5824,21 @@ public class Main extends Activity {
         // el carro (y su sombra) llega hasta abajo: en horizontal, hasta el borde de la pantalla
         float carY = labelY + labelH + 2, carH = Math.max(60, carSpeed ? y + hh - carY : Math.min(carMax, y + hh - carY));
         String col = Faro.car(prefs.getString("faro_car", "silver"));
-        Faro.Car car = new Faro.Car(this, col, LIGHT);
-        place(board, car, x, carY, w, carH);
-        car.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_VEHICLE); } });
-        car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { chooseFaroCar(); return true; } });
+        boolean priusProfile = "toyota_prius_2016".equals(prefs.getString("vehicle_profile", "generic"));
+        Bitmap selectedPhoto = Prem.prius() ? CarPhoto.loadPrius(this) : priusProfile ? CarPhoto.load(this) : null;
+        if ((Prem.prius() || priusProfile) && selectedPhoto != null) {
+            ImageView car = new ImageView(this);
+            car.setImageBitmap(selectedPhoto);
+            car.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            place(board, car, x, carY, w, carH);
+            car.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_VEHICLE); } });
+            car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { photoMenu(); return true; }});
+        } else {
+            Faro.Car car = new Faro.Car(this, col, LIGHT);
+            place(board, car, x, carY, w, carH);
+            car.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_VEHICLE); } });
+            car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { chooseFaroCar(); return true; } });
+        }
         // faros: encendidos en oscuro; al pasar de claro a oscuro se encienden y de oscuro a claro se apagan
         android.graphics.RectF cr = Faro.carRect(w * s, carH * s);
         float lampY = carY + (cr.top + cr.height() * Faro.LAMP_Y) / s;
@@ -5766,7 +5847,7 @@ public class Main extends Activity {
         Boolean prev = faroLastLight;
         faroLastLight = LIGHT;
         boolean fadeOut = LIGHT && prev != null && !prev;
-        if ((!LIGHT || fadeOut) && bH > 40) {
+        if (!Prem.prius() && !priusProfile && (!LIGHT || fadeOut) && bH > 40) {
             float poolY = carSpeed ? gy + D * 0.80f - bTop : (lampY - bTop) * 0.25f;
             final Faro.Beams beams = new Faro.Beams(this, s, new float[]{lxL * s, (lampY - bTop) * s, lxR * s, (lampY - bTop) * s},
                 (carSpeed ? gy + D * 0.5f - bTop : 0) * s, w / 2 * s, poolY * s, w * 0.42f * s);
@@ -6487,7 +6568,7 @@ public class Main extends Activity {
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s));
         glp.leftMargin = (int) (10 * s);
         right.addView(gear, glp);
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         premTopRow = right;
         float rx = vertical ? x + w * 0.5f : x + w / 2 + 88;
         place(board, right, rx, y, xr - rx, cdTopH);
@@ -7494,7 +7575,7 @@ public class Main extends Activity {
         gear.addView(gi, glp);
         gear.setContentDescription(I18n.t("Ajustes"));
         icons.addView(gear, new LinearLayout.LayoutParams((int) (36 * s), (int) (32 * s)));
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         float iw = (prefs.getBoolean("status_icons", true) ? 72 : 0) + (noDock ? 34 : 0) + 36;
         // la hora tan grande como quepa (sin el tamaño de letra de Apariencia: ya llena la tarjeta)
         float dateH = 18, wxH = withWx ? 22 : 0;
@@ -8277,7 +8358,7 @@ public class Main extends Activity {
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s));
         glp.leftMargin = (int) (10 * s);
         right.addView(gear, glp);
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         premTopRow = right;
         place(board, right, x + w * 0.6f, y, w * 0.4f, ckTopH);
     }
@@ -9052,7 +9133,7 @@ public class Main extends Activity {
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s));
         glp.leftMargin = (int) (10 * s);
         right.addView(gear, glp);
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         place(board, right, x + w * 0.36f, y, w * 0.64f, cbTopH);
     }
 
@@ -9094,12 +9175,21 @@ public class Main extends Activity {
             carCx = w / 2;
             stack = false;
         }
-        Carbono.Car car = new Carbono.Car(this, col, LIGHT);
         float vw = cw * (1 + 2 * Carbono.SH_X * 0.75f), vh = chF * (1 + 2 * Carbono.SH_Y * 0.75f);
         float top = -chF * CUT;
+        Bitmap priusPhoto = Prem.prius() ? CarPhoto.loadPrius(this) : CarPhoto.load(this);
+        View car;
+        if (priusPhoto != null) {
+            ImageView photo = new ImageView(this);
+            photo.setImageBitmap(priusPhoto);
+            photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            car = photo;
+        } else car = new Carbono.Car(this, col, LIGHT);
         place(card, car, carCx - vw / 2, top - (vh - chF) / 2, vw, vh);
         car.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_VEHICLE); } });
-        car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { chooseCarbCar(); return true; } });
+        car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            if (priusPhoto != null) photoMenu(); else chooseCarbCar(); return true;
+        }});
         // velocímetro digital: «Velocidad» (y el GPS/OBD) y el número grande con su unidad
         if (carSpeed) {
             LinearLayout lab = new LinearLayout(this);
@@ -9536,7 +9626,7 @@ public class Main extends Activity {
         View gear = circleIcon("settings", 40, 22, 0);
         gear.setBackground(glass(20));
         place(board, gear, bx, 12, 40, 40);
-        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        settingsButton(gear);
         if (!Prem.cob()) {
             bx -= 50;
             FrameLayout tg = new FrameLayout(this);
@@ -9951,7 +10041,9 @@ public class Main extends Activity {
     }
 
     private View premiumThumb(String id, boolean portrait, boolean light, boolean sel) {
+        if (PriusTheme.ID.equals(id)) { PriusTheme.Thumb t = new PriusTheme.Thumb(this, s, light); t.selected = sel; return t; }
         if (Cobalto.ID.equals(id)) { Cobalto.Thumb t = new Cobalto.Thumb(this, s, portrait, light); t.selected = sel; return t; }
+        // Los temas de vehículo comparten la imagen cenital del Prius 2016 en sus miniaturas.
         if (Faro.ID.equals(id)) { Faro.Thumb t = new Faro.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Carbono.ID.equals(id)) { Carbono.Thumb t = new Carbono.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Cards.ID.equals(id)) { Cards.Thumb t = new Cards.Thumb(this, s, portrait, light); t.selected = sel; return t; }
@@ -11692,6 +11784,7 @@ public class Main extends Activity {
             if (idleGauge != null) idleGauge.setSpeed(kmh < 2 ? 0 : iv, ok);
         }
         if (ppanel != null) ppanel.setSpeed(kmh < 2 ? 0 : conv, ok);
+        renderPriusSignals();
         if (speedTv == null) return;
         float v = conv;
         speedTv.setText(ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--");
@@ -12442,6 +12535,18 @@ public class Main extends Activity {
 
     // ───────────────────────── configuración ─────────────────────────
 
+    /** Tap opens settings; long press switches day/night without adding a permanent control to the dashboard. */
+    private void settingsButton(View button) {
+        button.setContentDescription("Ajustes · mantén pulsado para cambiar el modo día/noche");
+        button.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        button.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+            prefs.edit().putString("theme", LIGHT ? "dark" : "light").apply();
+            applyThemeNow(); applyAccent(); rebuild();
+            toast(LIGHT ? "Modo claro" : "Modo oscuro");
+            return true;
+        }});
+    }
+
     private void openSettings() { showSettings(C_VEHICLE); }
 
     private void usbHelp() {
@@ -12619,6 +12724,7 @@ public class Main extends Activity {
                 public void onClick(DialogInterface d, int w) {
                     ask("user_name", "¿Cómo te llamas?", "", new Runnable() { public void run() {
                     ask("car_name", "Nombre del vehículo (ej.: Mazda 2, Spark GT)", "Mi vehículo", new Runnable() { public void run() {
+                    wizardVehicleProfile(new Runnable() { public void run() {
                     ask("car_tag", "Etiqueta corta (versión o placa). Déjalo vacío si no quieres", "", new Runnable() { public void run() {
                     chooseAccent(new Runnable() { public void run() {
                     chooseFontSize(new Runnable() { public void run() {
@@ -12632,11 +12738,56 @@ public class Main extends Activity {
                     }});
                     }});
                     }});
+                    }});
                 }
             })
             .setNegativeButton("Después", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) { prefs.edit().putBoolean("setup_done", true).apply(); }
             })
+            .show();
+    }
+
+    /** First-run vehicle profile, unit, and speed-source choices; editable later under Tu vehículo. */
+    private void wizardVehicleProfile(final Runnable next) {
+        final String[] vehicles = {"Genérico", "Toyota Prius (2016)"};
+        int selected = "toyota_prius_2016".equals(prefs.getString("vehicle_profile", "generic")) ? 1 : 0;
+        new TB(this, dlg()).raw().setTitle("Tu vehículo")
+            .setMessage("Elige un perfil para mostrar la imagen y los datos disponibles.")
+            .setSingleChoiceItems(vehicles, selected, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
+                d.dismiss();
+                prefs.edit().putString("vehicle_profile", which == 1 ? "toyota_prius_2016" : "generic").apply();
+                wizardSpeedUnits(next);
+            }})
+            .setNegativeButton("Después", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { wizardSpeedUnits(next); }})
+            .show();
+    }
+
+    private void wizardSpeedUnits(final Runnable next) {
+        final String[] units = {"Automático", "km/h", "mph"};
+        String unit = prefs.getString("speed_unit", "auto");
+        int selected = "kmh".equals(unit) ? 1 : "mph".equals(unit) ? 2 : 0;
+        new TB(this, dlg()).raw().setTitle("Unidades de velocidad")
+            .setSingleChoiceItems(units, selected, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
+                d.dismiss();
+                prefs.edit().putString("speed_unit", which == 1 ? "kmh" : which == 2 ? "mph" : "auto").apply();
+                wizardSpeedSource(next);
+            }})
+            .setNegativeButton("Después", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { wizardSpeedSource(next); }})
+            .show();
+    }
+
+    private void wizardSpeedSource(final Runnable next) {
+        final String[] sources = {"Automática (OBD-II y GPS)", "GPS del equipo", "Escáner OBD-II"};
+        String source = prefs.getString("speed_source", "auto");
+        int selected = "gps".equals(source) ? 1 : "obd".equals(source) ? 2 : 0;
+        new TB(this, dlg()).raw().setTitle("Fuente de velocidad")
+            .setMessage("Automática usa el escáner si está conectado y recurre al GPS cuando no hay lectura OBD.")
+            .setSingleChoiceItems(sources, selected, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int which) {
+                d.dismiss();
+                prefs.edit().putString("speed_source", which == 1 ? "gps" : which == 2 ? "obd" : "auto").apply();
+                next.run();
+            }})
+            .setNegativeButton("Después", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { next.run(); }})
             .show();
     }
 
@@ -12756,8 +12907,10 @@ public class Main extends Activity {
     private static final int REQ_PHOTO = 41;
 
     private void photoMenu() {
+        final boolean custom = CarPhoto.hasCustom(this);
         final boolean has = CarPhoto.load(this) != null;
-        String[] opts = has ? new String[]{"Elegir otra foto", "Quitar la foto"} : new String[]{"Elegir foto"};
+        String[] opts = custom ? new String[]{"Elegir otra foto", "Quitar la foto"}
+            : has ? new String[]{"Elegir otra foto"} : new String[]{"Elegir foto"};
         new TB(this, dlg())
             .setTitle("Foto del vehículo")
             .setItems(opts, new DialogInterface.OnClickListener() {
@@ -13249,6 +13402,7 @@ public class Main extends Activity {
     }
 
     private void updateCarData() {
+        renderPriusSignals();
         if (carDataTv == null) return;
         String t = carDataText();
         carDataTv.setText(t);
@@ -14170,7 +14324,7 @@ public class Main extends Activity {
         row(c, "Nombre del vehículo", null, prefs.getString("car_name", "Mi vehículo"), edit("car_name", "Nombre del vehículo", "Mi vehículo"));
         final String[] vehicles = {"Genérico", "Toyota Prius (2016)"};
         String vehicleProfile = prefs.getString("vehicle_profile", "generic");
-        choice(c, "Perfil del vehículo", "Selecciona el modelo para identificarlo en StradaOS",
+        choice(c, "Perfil del vehículo", "El Prius usa una imagen blanca vista desde arriba en los temas compatibles",
             vehicles, "toyota_prius_2016".equals(vehicleProfile) ? 1 : 0, new IntCb() { public void on(int i) {
                 prefs.edit().putString("vehicle_profile", i == 1 ? "toyota_prius_2016" : "generic").apply();
                 rebuild(); showSettings(settingsCat);
@@ -14185,11 +14339,14 @@ public class Main extends Activity {
             String speedStatus = !Float.isNaN(obd) ? "OBD · " + Math.round(currentSpeed) + (useMph() ? " mph" : " km/h")
                 : gpsSelected && lastOk ? "GPS · " + Math.round(currentSpeed) + (useMph() ? " mph" : " km/h") : "Esperando GPS u OBD";
             row(signals, "Velocidad", "La pantalla de inicio usa OBD cuando está conectado; si no, usa GPS", speedStatus, null);
-            row(signals, "Puertas", "El ROM incluye señales CAN genéricas, pero no se ha confirmado la lectura para el Prius 2016", "Sin datos CAN", null);
-            row(signals, "Luces exteriores", "No se ha confirmado una señal compatible con este equipo y el Prius 2016", "Sin datos CAN", null);
+            row(signals, "Puertas", "Requiere una interfaz CAN compatible con el Prius. Un adaptador ELM327 estándar no informa cada puerta", "Sin datos CAN", null);
+            row(signals, "Luces exteriores", "Requiere una interfaz CAN compatible con el Prius; la lectura depende de la caja CAN de la pantalla", "Sin datos CAN", null);
         }
         LinearLayout f = section(body, "Foto");
-        row(f, "Foto del vehículo", "Se usa tal cual; si quieres, le puedes quitar el fondo", CarPhoto.load(this) != null ? "Configurada" : "Sin foto",
+        String photoStatus = CarPhoto.hasCustom(this) ? "Foto personalizada"
+            : "toyota_prius_2016".equals(vehicleProfile) ? "Prius 2016 blanco integrado"
+            : "Sin foto";
+        row(f, "Foto del vehículo", "La foto personalizada reemplaza la imagen incluida del Prius", photoStatus,
             new Runnable() { public void run() { photoMenu(); } });
         LinearLayout un = section(body, "Unidades");
         String su = prefs.getString("speed_unit", "auto");
@@ -14820,6 +14977,7 @@ public class Main extends Activity {
         LinearLayout dw = section(body, "Cajón de apps");
         toggle(dw, "Mostrar apps del sistema", "Incluye las apps de fábrica instaladas en el equipo", prefs.getBoolean("drawer_system_apps", true), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("drawer_system_apps", i == 1).apply();
+            appsLoaded = false;
             showSettings(settingsCat);
         }});
         toggle(dw, "Abrir con gestos", "Desliza hacia arriba desde el borde inferior; desliza hacia abajo para cerrar", prefs.getBoolean("drawer_swipe", true), new IntCb() { public void on(int i) {
@@ -15548,6 +15706,11 @@ public class Main extends Activity {
     }
 
     private void catSystem(LinearLayout body) {
+        LinearLayout drive = section(body, "Conducción");
+        toggle(drive, "Bloquear ajustes en movimiento", "Evita cambios accidentales cuando el GPS o el escáner OBD-II detecta más de 8 km/h. El inicio y los controles de música siguen disponibles",
+            prefs.getBoolean("lock_settings_moving", false), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("lock_settings_moving", i == 1).apply(); showSettings(settingsCat);
+            }});
         LinearLayout lg = section(body, "Idioma");
         String lpref = I18n.pref(prefs);
         int li = java.util.Arrays.asList(I18n.CODES).indexOf(lpref);
@@ -16421,6 +16584,7 @@ public class Main extends Activity {
     // ───────────────────────── apps ─────────────────────────
 
     private void loadApps() {
+        if (appsLoaded) return;
         apps.clear();
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_LAUNCHER);
@@ -16439,6 +16603,7 @@ public class Main extends Activity {
                 return labels.get(a).compareToIgnoreCase(labels.get(b));
             }
         });
+        appsLoaded = true;
     }
 
     private boolean installed(String pkg) {
@@ -17132,10 +17297,13 @@ public class Main extends Activity {
 
         // Apps ocultas (issue #6): no se muestran aquí, pero siguen instaladas y se pueden elegir para los botones.
         final java.util.HashSet<String> hidden = hiddenApps();
-        final List<ResolveInfo> shown = new ArrayList<ResolveInfo>();
-        for (ResolveInfo r : apps) if (!hidden.contains(compKey(r))) shown.add(r);
-        int nHidden = apps.size() - shown.size();
-        sortApps(shown);
+        final List<ResolveInfo> allShown = new ArrayList<ResolveInfo>();
+        for (ResolveInfo r : apps) if (!hidden.contains(compKey(r))) allShown.add(r);
+        int nHidden = apps.size() - allShown.size();
+        sortApps(allShown);
+        final HashMap<ResolveInfo, String> searchLabels = new HashMap<ResolveInfo, String>();
+        for (ResolveInfo r : allShown) searchLabels.put(r, String.valueOf(r.loadLabel(getPackageManager())).toLowerCase(I18n.loc));
+        final List<ResolveInfo> shown = new ArrayList<ResolveInfo>(allShown);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -17192,12 +17360,30 @@ public class Main extends Activity {
             public void onClick(View v) { closeDrawer(); }
         });
 
+        final android.widget.EditText search = field();
+        search.setSingleLine(true);
+        search.setTextSize(TypedValue.COMPLEX_UNIT_PX, 15 * s * FONT);
+        search.setHint(I18n.t("Buscar apps"));
+        search.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        search.setFocusable(false);
+        search.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            search.setFocusableInTouchMode(true);
+            search.setFocusable(true);
+            search.requestFocus();
+        }});
+        FrameLayout.LayoutParams searchLp = new FrameLayout.LayoutParams((int) (340 * s), (int) (48 * s));
+        searchLp.leftMargin = (int) (16 * s);
+        searchLp.topMargin = (int) (66 * s);
+        drawer.addView(search, searchLp);
+
+        final ResolveInfo[] moving = new ResolveInfo[1];
         final PackageManager pm = getPackageManager();
         GridView grid = new GridView(this);
         grid.setNumColumns(vertical ? 4 : 6);
         grid.setVerticalSpacing((int) (18 * s));
         grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        grid.setAdapter(new BaseAdapter() {
+        final BaseAdapter adapter = new BaseAdapter() {
             public int getCount() { return shown.size(); }
             public Object getItem(int p) { return shown.get(p); }
             public long getItemId(int p) { return p; }
@@ -17230,8 +17416,26 @@ public class Main extends Activity {
                 lb.setText(r.loadLabel(pm));
                 return cell;
             }
+        };
+        grid.setAdapter(adapter);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int start, int count, int after) { }
+            public void onTextChanged(CharSequence c, int start, int before, int count) {
+                String query = c.toString().trim().toLowerCase(I18n.loc);
+                shown.clear();
+                if (moving[0] != null) {
+                    shown.addAll(allShown);
+                    adapter.notifyDataSetChanged();
+                    return;
+                }
+                for (ResolveInfo app : allShown) {
+                    String label = searchLabels.get(app);
+                    if (query.length() == 0 || label.contains(query)) shown.add(app);
+                }
+                adapter.notifyDataSetChanged();
+            }
+            public void afterTextChanged(android.text.Editable e) { }
         });
-        final ResolveInfo[] moving = new ResolveInfo[1];
         final TextView titleTv = title;
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
@@ -17258,6 +17462,7 @@ public class Main extends Activity {
                         public void onClick(DialogInterface d, int w) {
                             if (w == 4) { editIcon(r); return; }
                             if (w == 3) {
+                                search.setText("");
                                 moving[0] = r;
                                 titleTv.setText(I18n.t("Toca el lugar donde quieres poner «" + r.loadLabel(pm) + "»"));
                                 titleTv.setTextColor(RED);
@@ -17291,7 +17496,7 @@ public class Main extends Activity {
             }
         });
         FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(-1, -1);
-        glp.topMargin = (int) (76 * s);
+        glp.topMargin = (int) (122 * s);
         glp.leftMargin = (int) (16 * s);
         glp.rightMargin = (int) (16 * s);
         drawer.addView(grid, glp);
