@@ -1,6 +1,6 @@
 {
-  "version": "2.47.2",
-  "notes": "# StradaOSB 2.47.2\n\n- Added an optional Compact home layout for the landscape Classic theme. A shorter shortcut bar gives the map and cards more vertical space.\n- Four large shortcuts default to Navigation, Bluetooth, Radio, and Android Auto. Long-press a shortcut to assign an installed app or a launcher action.\n- Enable it in **Settings → Home screen → Compact home**.\n\nInstall the StradaOSB APK on the head unit and StradaOS Link on your Android phone.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.2",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.2/StradaOSB-2.47.2.apk"
+  "version": "2.47.3",
+  "notes": "# StradaOSB 2.47.3\n\n- Open the app drawer by swiping up from the bottom edge and close it by swiping down. The gesture can be disabled in **Settings → Shortcuts & Apps → App Drawer**.\n- Choose automatic, GPS, or OBD-II as the speed source. The app drawer can include or hide system apps.\n- Added a Toyota Prius (2016) profile with speed source status. Door and exterior-light CAN readings are marked unavailable until the TS7 signal mapping is confirmed.\n- Browser and file-manager shortcuts now try common open-source apps first.\n\n**Install:** Download `StradaOSB-2.47.3.apk`, copy it to the head unit, and install it. `StradaOS-Link.apk` is for the Android phone.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.3",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.3/StradaOSB-2.47.3.apk"
 }
