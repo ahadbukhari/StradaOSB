@@ -99,6 +99,8 @@ public class Main extends Activity {
     private final HashMap<String, Bitmap> iconCache = new HashMap<String, Bitmap>();
 
     private FrameLayout root;
+    private boolean compactHome;
+    private static final String[] COMPACT_SHORTCUTS = {"nav", "bt", "radio", "aa"};
     private FrameLayout board;
     private FrameLayout drawer;
     private float s = 1f;
@@ -1552,6 +1554,12 @@ public class Main extends Activity {
         }
         String lmode = prefs.getString("layout_mode", "auto");
         vertical = "vertical".equals(lmode) ? canVertical(W, H) : !"horizontal".equals(lmode) && H >= W * 1.05f;
+        compactHome = !premium && !vertical && W > H && prefs.getBoolean("compact_home", false);
+        if (compactHome) {
+            sideDock = false;
+            compactDock = false;
+            noDock = false;
+        }
         if (vertical) sideDock = false;   // en vertical la barra va abajo (la lateral le quitaría ancho al mapa)
         if (premium) sideDock = false;
         // Vertical bajo (2.22, Jorge Morales: Tesla con barra de clima, ~768×880): menos de 900 de alto en el lienzo de
@@ -1573,7 +1581,7 @@ public class Main extends Activity {
         boardH = dh;
         ox = sideDock && railLeft ? RAIL + 8 : 0;   // la barra lateral, por defecto del lado del reproductor (el del conductor)
         // compacta (2.17, Druids07): más baja que antes (500), con menos espacio arriba y abajo
-        dockTop = sideDock ? dh : noDock ? 600 : compactDock ? 512 : 456;
+        dockTop = sideDock ? dh : noDock ? 600 : compactHome ? 506 : compactDock ? 512 : 456;
         cardH = sideDock ? dh - 80 : dockTop - 76;
         mapY = rowY = 64;
         mapH = cardH;
@@ -1623,7 +1631,8 @@ public class Main extends Activity {
             buildAaCard();
             buildAudioCard();
             if (clActive) buildClassicRails();
-            if (!noDock) buildDock();
+            if (compactHome) buildCompactShortcuts();
+            else if (!noDock) buildDock();
         }
         if (!showMap) updateNavHud();
         // vertical con solo la tarjeta del vehículo: flota encima del mapa
@@ -1997,15 +2006,16 @@ public class Main extends Activity {
         right.addView(greetTv);
         // sin la tarjeta del vehículo, la velocidad y el aceite ocupan la barra de arriba: el saludo se oculta
         if (!showCar || vertical) greetTv.setVisibility(View.GONE);
-        place(board, right, ox + 400 + ex - (noDock ? 50 : 0), 14, 552, 32);
+        place(board, right, ox + 400 + ex - (noDock || compactHome ? 50 : 0), 14, 552, 32);
         // #81 (shaharyarz): la fecha y la velocidad van alineadas por la base del texto de la hora; el clima y el saludo
         // iban centrados en su caja y quedaban ~6 px más altos. Se bajan a la misma línea (con la métrica real de la
         // fuente, así cuadra también con los textos más grandes). Wi-Fi, Bluetooth y el engranaje no se mueven.
         float leftBase = 10 * s - timeTv.getPaint().getFontMetrics().ascent;
         alignToBase(weatherBox, weatherTv, 20 * s, 14 * s, 32 * s, leftBase);
         alignToBase(greetTv, greetTv, 0, 14 * s, 32 * s, leftBase);
-        if (noDock) {
+        if (noDock || compactHome) {
             View appsBtn = circleIcon("apps", 40, 22, CIRCLE);
+            appsBtn.setContentDescription(I18n.t("Apps"));
             place(board, appsBtn, ox + 914 + ex, 12, 40, 40);
             appsBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openDrawer(); } });
         }
@@ -4724,6 +4734,69 @@ public class Main extends Activity {
         } catch (Throwable e) {
             try { return getPackageManager().getApplicationIcon(ComponentName.unflattenFromString(component).getPackageName()); }
             catch (Throwable e2) { return null; }
+        }
+    }
+
+    private String compactTarget(int slot) {
+        return prefs.getString("compact_shortcut_" + slot, "fn:" + COMPACT_SHORTCUTS[slot]);
+    }
+
+    private String compactLabel(String target) {
+        return target.startsWith("app:") ? labelOf(target.substring(4)) : I18n.t(dockFn(target.substring(3))[1]);
+    }
+
+    private void pickCompactShortcut(final int slot) {
+        List<String[]> functions = new ArrayList<String[]>();
+        for (String[] fn : DOCK_FNS) functions.add(new String[]{"fn:" + fn[0], fn[1], fn[2]});
+        pickApp("Acceso directo", functions, null, true, new TargetCb() { public void on(String target) {
+            prefs.edit().putString("compact_shortcut_" + slot, target).apply();
+            rebuild();
+        }});
+    }
+
+    private void buildCompactShortcuts() {
+        float cellWidth = (992 + ex) / COMPACT_SHORTCUTS.length;
+        for (int i = 0; i < COMPACT_SHORTCUTS.length; i++) {
+            final int slot = i;
+            final String target = compactTarget(i);
+            final boolean app = target.startsWith("app:");
+            LinearLayout tile = new LinearLayout(this);
+            tile.setGravity(Gravity.CENTER_VERTICAL);
+            tile.setBackground(round(CIRCLE, 16));
+            tile.setFocusable(true);
+            tile.setPadding((int) (16 * s), 0, (int) (12 * s), 0);
+
+            Drawable drawable = app ? appIcon(target.substring(4)) : null;
+            View symbol;
+            if (drawable != null) {
+                ImageView image = new ImageView(this);
+                image.setImageDrawable(drawable);
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                symbol = image;
+            } else {
+                symbol = icon(app ? "apps" : dockFn(target.substring(3))[2], 28);
+            }
+            tile.addView(symbol, new LinearLayout.LayoutParams((int) (32 * s), (int) (32 * s)));
+            TextView label = tv(compactLabel(target), 19, TEXT, true);
+            label.setSingleLine();
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setPadding((int) (12 * s), 0, 0, 0);
+            tile.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            tile.setContentDescription(label.getText());
+            tile.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (!app) {
+                    runFn(target.substring(3));
+                    return;
+                }
+                ComponentName component = ComponentName.unflattenFromString(target.substring(4));
+                if (component == null || !launchComponent(component)) pickCompactShortcut(slot);
+                else markUsed(component.getPackageName());
+            }});
+            tile.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
+                pickCompactShortcut(slot);
+                return true;
+            }});
+            place(board, tile, 16 + i * cellWidth, dockTop + 12, cellWidth - 8, 68);
         }
     }
 
@@ -14332,6 +14405,20 @@ public class Main extends Activity {
      *  completa, a Sistema; los ajustes propios del tema, a Personalización. */
     private void catHome(LinearLayout body) {
         themeBanner(body);
+        LinearLayout compact = section(body, "Inicio compacto");
+        boolean compactEnabled = prefs.getBoolean("compact_home", false);
+        toggle(compact, "Inicio compacto", "Cuatro accesos grandes y más espacio para las tarjetas en el tema Clásico horizontal",
+            compactEnabled, new IntCb() { public void on(int enabled) {
+                prefs.edit().putBoolean("compact_home", enabled == 1).apply();
+                rebuild();
+            }});
+        if (compactEnabled) {
+            for (int i = 0; i < COMPACT_SHORTCUTS.length; i++) {
+                final int slot = i;
+                row(compact, I18n.t("Acceso {}").replace("{}", String.valueOf(i + 1)), null,
+                    compactLabel(compactTarget(i)), new Runnable() { public void run() { pickCompactShortcut(slot); } });
+            }
+        }
         LinearLayout pagesSec = section(body, "Tarjeta del reproductor");
         row(pagesSec, "Páginas de la tarjeta",
             "El reproductor es la página 1. Añade hasta 3 apps que se abren al pasar la tarjeta y siguen vivas detrás.",
@@ -14572,6 +14659,12 @@ public class Main extends Activity {
 
     /** Barra de apps: cómo se ve la barra, qué abre cada botón y el cajón. */
     private void catDock(LinearLayout body) {
+        if (compactHome) {
+            LinearLayout compact = section(body, "Inicio compacto");
+            row(compact, "Accesos del inicio compacto", null, null,
+                new Runnable() { public void run() { showSettings(C_HOME); } });
+            return;
+        }
         themeBanner(body);
         final String tid = themeId();
         LinearLayout lay = section(body, "Diseño de la barra");
