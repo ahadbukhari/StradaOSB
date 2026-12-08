@@ -78,7 +78,13 @@ public class Main extends Activity {
     static int RED_DARK = 0xFF2A1416;
 
     static final String PKG_HUR = "com.andrerinas.headunitrevived";
-    static final String PKG_WEB = "org.bromite.bromite";
+    private static final String[] BROWSER_PACKAGES = {
+        "de.baumann.browser", "org.mozilla.fennec_fdroid", "org.mozilla.firefox", "org.bromite.bromite",
+        "com.android.browser", "com.opera.mini.native", "com.opera.browser"
+    };
+    private static final String[] FILE_MANAGER_PACKAGES = {
+        "me.zhanghai.android.files", "com.amaze.filemanager", "com.android.documentsui", "com.google.android.documentsui"
+    };
     static final String ASSET_HUR = "apps/headunit-revived.apk";
 
     static final Locale ES = new Locale("es", "CO");
@@ -223,6 +229,44 @@ public class Main extends Activity {
         }
 
         root = new FrameLayout(this) {
+            private float swipeDownY, swipeDownX;
+            private boolean swipeDrawerAtDown, swipeFromBottom, swipeCaptured;
+            private final int swipeSlop = android.view.ViewConfiguration.get(Main.this).getScaledTouchSlop();
+
+            @Override public boolean onInterceptTouchEvent(MotionEvent e) {
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    swipeDownX = e.getX(); swipeDownY = e.getY();
+                    swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true); swipeCaptured = false;
+                    swipeFromBottom = drawer == null && prefs.getBoolean("drawer_swipe", true) && settingsView == null && idleView == null
+                        && vpanel == null && (ppanel == null || !ppanel.isOpen())
+                        && swipeDownY >= getHeight() - Math.max(swipeSlop * 2, 76 * uiS);
+                    return false;
+                }
+                if (action == MotionEvent.ACTION_MOVE && !swipeCaptured && (swipeDrawerAtDown || swipeFromBottom)) {
+                    float dx = e.getX() - swipeDownX, dy = e.getY() - swipeDownY;
+                    float threshold = Math.max(swipeSlop * 2, 48 * uiS);
+                    if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.2f
+                            && (swipeDrawerAtDown ? dy > 0 : dy < 0)) {
+                        swipeCaptured = true;
+                        return true;
+                    }
+                }
+                return swipeCaptured;
+            }
+
+            @Override public boolean onTouchEvent(MotionEvent e) {
+                if (!swipeCaptured) return super.onTouchEvent(e);
+                int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_UP) {
+                    if (swipeDrawerAtDown) closeDrawer(); else openDrawer();
+                }
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    swipeCaptured = false; swipeFromBottom = false; swipeDrawerAtDown = false;
+                }
+                return true;
+            }
+
             @Override
             protected void onSizeChanged(int w, int hh, int ow, int oh) {
                 super.onSizeChanged(w, hh, ow, oh);
@@ -236,6 +280,7 @@ public class Main extends Activity {
             }
         };
         root.setBackgroundColor(BG);
+        root.setClickable(true);   // recibe el gesto después de que el inicio o el cajón ceden el deslizamiento
         setContentView(root);
         // Versión Play (targetSdk 36): desde Android 15 la ventana va siempre de borde a borde; el inicio no se mete
         // debajo de la barra de navegación (si no se ocultó) ni del recorte de la cámara
@@ -11602,6 +11647,7 @@ public class Main extends Activity {
      * Devuelve km/h o NaN.
      */
     private float obdKmh() {
+        if ("gps".equals(prefs.getString("speed_source", "auto"))) return Float.NaN;
         if (!obdOn() || !prefs.getBoolean("obd_speed", true) || Obd.status != Obd.LIVE || !Obd.SPEED.has()) return Float.NaN;
         if (SystemClock.elapsedRealtime() - Obd.SPEED.at > 3000) return Float.NaN;
         if (obdDemoAddr()) return Float.NaN;
@@ -11635,7 +11681,8 @@ public class Main extends Activity {
         float ob = obdKmh();
         boolean fromObd = !Float.isNaN(ob);
         speedFromObd = fromObd;
-        boolean ok = fromObd || lastOk;
+        boolean obdOnly = "obd".equals(prefs.getString("speed_source", "auto"));
+        boolean ok = fromObd || (!obdOnly && lastOk);
         float kmh = fromObd ? ob : lastKmh;
         float conv = useMph() ? kmh * 0.621371f : kmh;
         if (!fromObd) conv = speedFix(conv);      // la corrección del velocímetro es para el GPS
@@ -11665,7 +11712,7 @@ public class Main extends Activity {
         }
         if (topSpeedTv != null) topSpeedTv.setText((ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--") + " " + (useMph() ? "mph" : "km/h"));
         int gs = ok ? 0 : gpsState();
-        gpsTv.setText(fromObd ? "OBD" : ok ? "GPS" : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
+        gpsTv.setText(fromObd || obdOnly ? "OBD" : ok ? "GPS" : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
         gpsDot.setBackground(round(ok ? 0xFF3DDC84 : MUTED, 4));
         updateMapTag();
     }
@@ -14121,7 +14168,26 @@ public class Main extends Activity {
         LinearLayout c = section(body, "Datos");
         row(c, "Tu nombre", "Aparece en el saludo de la pantalla de inicio", prefs.getString("user_name", ""), edit("user_name", "Tu nombre", ""));
         row(c, "Nombre del vehículo", null, prefs.getString("car_name", "Mi vehículo"), edit("car_name", "Nombre del vehículo", "Mi vehículo"));
+        final String[] vehicles = {"Genérico", "Toyota Prius (2016)"};
+        String vehicleProfile = prefs.getString("vehicle_profile", "generic");
+        choice(c, "Perfil del vehículo", "Selecciona el modelo para identificarlo en StradaOS",
+            vehicles, "toyota_prius_2016".equals(vehicleProfile) ? 1 : 0, new IntCb() { public void on(int i) {
+                prefs.edit().putString("vehicle_profile", i == 1 ? "toyota_prius_2016" : "generic").apply();
+                rebuild(); showSettings(settingsCat);
+            }});
         row(c, "Etiqueta", "Versión o placa. Déjala vacía para ocultarla", prefs.getString("car_tag", ""), edit("car_tag", "Etiqueta (vacío para ocultarla)", ""));
+        if ("toyota_prius_2016".equals(vehicleProfile)) {
+            LinearLayout signals = section(body, "Señales del Prius");
+            float obd = obdKmh();
+            float currentKmh = !Float.isNaN(obd) ? obd : lastKmh;
+            float currentSpeed = useMph() ? currentKmh * 0.621371f : currentKmh;
+            boolean gpsSelected = !"obd".equals(prefs.getString("speed_source", "auto"));
+            String speedStatus = !Float.isNaN(obd) ? "OBD · " + Math.round(currentSpeed) + (useMph() ? " mph" : " km/h")
+                : gpsSelected && lastOk ? "GPS · " + Math.round(currentSpeed) + (useMph() ? " mph" : " km/h") : "Esperando GPS u OBD";
+            row(signals, "Velocidad", "La pantalla de inicio usa OBD cuando está conectado; si no, usa GPS", speedStatus, null);
+            row(signals, "Puertas", "El ROM incluye señales CAN genéricas, pero no se ha confirmado la lectura para el Prius 2016", "Sin datos CAN", null);
+            row(signals, "Luces exteriores", "No se ha confirmado una señal compatible con este equipo y el Prius 2016", "Sin datos CAN", null);
+        }
         LinearLayout f = section(body, "Foto");
         row(f, "Foto del vehículo", "Se usa tal cual; si quieres, le puedes quitar el fondo", CarPhoto.load(this) != null ? "Configurada" : "Sin foto",
             new Runnable() { public void run() { photoMenu(); } });
@@ -14130,6 +14196,13 @@ public class Main extends Activity {
         segmented(un, "Velocidad", "Automático: mph en EE. UU. y Reino Unido", new String[]{"Auto", "km/h", "mph"}, "kmh".equals(su) ? 1 : "mph".equals(su) ? 2 : 0,
             new IntCb() { public void on(int i) {
                 prefs.edit().putString("speed_unit", i == 1 ? "kmh" : i == 2 ? "mph" : "auto").apply(); rebuild(); showSettings(settingsCat);
+            }});
+        final String[] speedSources = {"Automática (OBD y GPS)", "GPS", "Escáner OBD-II"};
+        String speedSource = prefs.getString("speed_source", "auto");
+        choice(un, "Fuente de velocidad", "Automática: usa el escáner OBD-II del vehículo y, si no hay lectura, el GPS del equipo",
+            speedSources, "gps".equals(speedSource) ? 1 : "obd".equals(speedSource) ? 2 : 0, new IntCb() { public void on(int i) {
+                prefs.edit().putString("speed_source", i == 1 ? "gps" : i == 2 ? "obd" : "auto").apply();
+                showSpeed(); showSettings(settingsCat);
             }});
         // #87 (RGalindo2004): unidad del tablero para el aceite y los mantenimientos, aparte de la velocidad
         String mu = prefs.getString("maint_unit", "same");
@@ -14745,6 +14818,13 @@ public class Main extends Activity {
         }
         row(fa, "Música Bluetooth", "La app que hace sonar el Bluetooth (se usa para pasar el sonido)", shortcutLabel("btaudio"), new Runnable() { public void run() { pickFor("btaudio", "Música Bluetooth"); } });
         LinearLayout dw = section(body, "Cajón de apps");
+        toggle(dw, "Mostrar apps del sistema", "Incluye las apps de fábrica instaladas en el equipo", prefs.getBoolean("drawer_system_apps", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("drawer_system_apps", i == 1).apply();
+            showSettings(settingsCat);
+        }});
+        toggle(dw, "Abrir con gestos", "Desliza hacia arriba desde el borde inferior; desliza hacia abajo para cerrar", prefs.getBoolean("drawer_swipe", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("drawer_swipe", i == 1).apply(); showSettings(settingsCat);
+        }});
         int nh = hiddenApps().size();
         row(dw, "Apps ocultas", "No se ven en el cajón, pero siguen instaladas y se pueden poner en los botones", nh == 0 ? I18n.t("Ninguna") : String.valueOf(nh),
             new Runnable() { public void run() { manageHidden(new Runnable() { public void run() { if (settingsView != null) showSettings(settingsCat); } }); } });
@@ -16345,8 +16425,12 @@ public class Main extends Activity {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.addCategory(Intent.CATEGORY_LAUNCHER);
         final PackageManager pm = getPackageManager();
+        boolean systemApps = prefs.getBoolean("drawer_system_apps", true);
         for (ResolveInfo r : pm.queryIntentActivities(i, 0)) {
-            if (!getPackageName().equals(r.activityInfo.packageName)) apps.add(r);
+            int flags = r.activityInfo.applicationInfo.flags;
+            boolean isSystem = (flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                || (flags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+            if (!getPackageName().equals(r.activityInfo.packageName) && (systemApps || !isSystem)) apps.add(r);
         }
         final HashMap<ResolveInfo, String> labels = new HashMap<ResolveInfo, String>();
         for (ResolveInfo r : apps) labels.put(r, String.valueOf(r.loadLabel(pm)));
@@ -16718,6 +16802,9 @@ public class Main extends Activity {
             openSystemSettings();
             return;
         }
+        if ("files".equals(key)) {
+            for (String pkg : FILE_MANAGER_PACKAGES) if (launchPkg(pkg)) return;
+        }
         ResolveInfo r = find(SLOTS[idx][2], SLOTS[idx][3]);
         if (r != null) {
             launch(r);
@@ -16733,8 +16820,14 @@ public class Main extends Activity {
         List<String[]> extra = new ArrayList<String[]>();
         extra.add(new String[]{"auto", "↺  Automático (por defecto)", "restart_alt"});
         if ("nav_app".equals(key)) extra.add(new String[]{"internal", "★  En el mapa de StradaOS (integrada)", "navigation"});
+        if ("web".equals(key) && !(Canal.PLAY && Store.saf()))
+            extra.add(new String[]{"install", "Instalar navegador desde un APK", "folder"});
         String[] pin = "nav_app".equals(key) ? NAV_PKGS : "music_app".equals(key) ? MUSIC_PKGS : null;
         pickApp("¿Qué app abre «" + name + "»?", extra, pin, true, new TargetCb() { public void on(String target) {
+            if ("install".equals(target)) {
+                installBrowserFromStorage();
+                return;
+            }
             if ("auto".equals(target)) {
                 prefs.edit().remove(key).apply();
                 toast("Restablecido");
@@ -16848,25 +16941,25 @@ public class Main extends Activity {
 
     private void openBrowser() {
         if (launchSaved("web")) return;
-        for (String p : new String[]{"org.mozilla.firefox", "org.mozilla.fennec_fdroid", "com.opera.mini.native",
-                "com.opera.browser", PKG_WEB}) {
-            if (launchPkg(p)) return;
-        }
-        // versión Play en Android 11+: Android no deja buscar APK en la memoria (se sigue con el navegador de fábrica)
-        File apk = Canal.PLAY && Store.saf() ? null : findApkOnUsb("firefox", "navegador", "browser", "opera");
-        if (apk != null && compatible(apk)) {
-            installFile(apk, "el navegador");
-            return;
-        }
-        if (apk != null) toast("«" + apk.getName() + "» necesita un Android más nuevo que el de esta pantalla. Abro el navegador de fábrica.");
-        if (launchPkg("com.android.browser")) return;
+        for (String pkg : BROWSER_PACKAGES) if (launchPkg(pkg)) return;
         ResolveInfo r = find("navegador|browser|internet", "browser");
         if (r != null) { launch(r); return; }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("http://www.google.com"))
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Exception e) {
-            toast("No encontré un navegador. Déjalo presionado para elegir uno.");
+            pickFor("web", "Navegador");
+        }
+    }
+
+    private void installBrowserFromStorage() {
+        File apk = findApkOnUsb("firefox", "fennec", "navegador", "browser", "opera");
+        if (apk == null) {
+            toast("No encontré un APK de navegador en Descargas ni en la memoria USB.");
+        } else if (!compatible(apk)) {
+            toast(I18n.t("«{}» necesita un Android más nuevo que el de esta pantalla.").replace("{}", apk.getName()));
+        } else {
+            installFile(apk, "el navegador");
         }
     }
 

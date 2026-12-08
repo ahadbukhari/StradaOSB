@@ -125,6 +125,26 @@ Mapa y clima	Map & weather
 Sistema	System
 Acerca de	About
 Datos	Details
+Fuente de velocidad	Speed source
+Automática (OBD y GPS)	Automatic (OBD and GPS)
+Escáner OBD-II	OBD-II scanner
+Automática: usa el escáner OBD-II del vehículo y, si no hay lectura, el GPS del equipo	Automatic: use the vehicle's OBD-II scanner and fall back to the head unit's GPS when there is no reading
+Mostrar apps del sistema	Show system apps
+Incluye las apps de fábrica instaladas en el equipo	Include factory apps installed on the head unit
+Abrir con gestos	Open with gestures
+Desliza hacia arriba desde el borde inferior; desliza hacia abajo para cerrar	Swipe up from the bottom edge to open; swipe down to close
+Perfil del vehículo	Vehicle profile
+Selecciona el modelo para identificarlo en StradaOS	Select the model to identify it in StradaOS
+Genérico	Generic
+Toyota Prius (2016)	Toyota Prius (2016)
+Señales del Prius	Prius signals
+La pantalla de inicio usa OBD cuando está conectado; si no, usa GPS	The home screen uses OBD when connected; otherwise it uses GPS
+Puertas	Doors
+El ROM incluye señales CAN genéricas, pero no se ha confirmado la lectura para el Prius 2016	The ROM includes generic CAN signals, but Prius 2016 readings are not confirmed
+Sin datos CAN	No CAN data
+Luces exteriores	Exterior lights
+No se ha confirmado una señal compatible con este equipo y el Prius 2016	A compatible signal for this head unit and Prius 2016 has not been confirmed
+Esperando GPS u OBD	Waiting for GPS or OBD
 Tu nombre	Your name
 Aparece en el saludo de la pantalla de inicio	Shown in the home screen greeting
 Nombre del vehículo	Vehicle name
@@ -2324,3 +2344,7 @@ Inicio compacto	Compact home
 Cuatro accesos grandes y más espacio para las tarjetas en el tema Clásico horizontal	Four large shortcuts and more room for the cards in landscape Classic
 Acceso {}	Shortcut {}
 Accesos del inicio compacto	Compact home shortcuts
+
+Instalar navegador desde un APK	Install browser from an APK
+No encontré un APK de navegador en Descargas ni en la memoria USB.	No browser APK found in Downloads or on the USB drive.
+«{}» necesita un Android más nuevo que el de esta pantalla.	“{}” requires a newer Android version.
