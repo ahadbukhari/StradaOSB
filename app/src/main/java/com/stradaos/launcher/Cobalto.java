@@ -28,9 +28,12 @@ final class Cobalto {
 
     static int base(boolean light) { return light ? 0xFFE6ECF6 : 0xFF060B18; }
     // tarjetas: vidrio azul con el borde de arriba un poco más claro (degradado vertical)
-    static int glassTop(boolean light) { return light ? 0xD9FFFFFF : 0x6E2D4C88; }
-    static int glassBottom(boolean light) { return light ? 0x99E4ECFA : 0x4A0F1E44; }
-    static int glassEdge(boolean light) { return light ? 0xE6FFFFFF : 0x4D6E9BFF; }
+    // a StradaOSB theme that uses this layout (see LiteTheme.usesCobalto) supplies its own glass colors
+    private static LiteTheme own() { LiteTheme t = Prem.lite(); return t != null && t.usesCobalto() ? t : null; }
+    private static int scaleAlpha(int c, float k) { return (c & 0x00FFFFFF) | (Math.min(255, (int) ((c >>> 24) * k)) << 24); }
+    static int glassTop(boolean light) { LiteTheme t = own(); return t != null ? scaleAlpha(t.glass(light), 1.5f) : light ? 0xD9FFFFFF : 0x6E2D4C88; }
+    static int glassBottom(boolean light) { LiteTheme t = own(); return t != null ? scaleAlpha(t.glass(light), 0.8f) : light ? 0x99E4ECFA : 0x4A0F1E44; }
+    static int glassEdge(boolean light) { LiteTheme t = own(); return t != null ? t.glassEdge(light) : light ? 0xE6FFFFFF : 0x4D6E9BFF; }
     static int pill(boolean light) { return light ? 0x4D8FA3C7 : 0xE60A1328; }
     static int pillEdge(boolean light) { return light ? 0xB3FFFFFF : 0x4D6E9BFF; }
     static int pillIcon(boolean light) { return light ? 0xFF1C2740 : 0xFFE4ECFF; }

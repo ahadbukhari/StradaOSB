@@ -339,6 +339,15 @@ if part 2; then
   adb logcat -d -s StradaBt 2>/dev/null | grep "Al encender" > $OUT/al-encender.txt
   step encender-limpiar pref:boot_app= 3
   step encender-play-off pref:boot_play= 3
+  # ── 2.47: «Abrir StradaOS al encender» (Android 10+ pide «Mostrar sobre otras apps») y «Volver a StradaOS al tocar
+  # Inicio» (Accesibilidad): interruptores encendidos en Ajustes → Sistema y sus dos avisos ──
+  step encender-abrir pref:boot_open=true 3
+  step encender-volver pref:home_guard=true 3
+  step ajustes-sistema-volver ajustes:9 4
+  step aviso-superponer aviso-superponer 3 1
+  step aviso-inicio aviso-inicio 3 1
+  step encender-abrir-off pref:boot_open= 3
+  step encender-volver-off pref:home_guard= 3
   # ── 2.38 (#80, #48): bienvenida. Ajustes → Sistema con los interruptores, la animación quieta en varios instantes
   # (la luz de atrás en sus dos pasadas, el final abriéndose y todo iluminado) y la animación completa (al final se quita)
   step bienvenida-nombre pref:user_name=Andres 2
@@ -365,6 +374,11 @@ if part 2; then
   step musica-hcn-off "hcn-sim:,stop,0,0" 3
   step musica-aa-off aa-simular:0 3
   step diag-final diag-reproductor 5 1
+  # ── 2.47: pantallas TW / Topway (com.tw.bt): la canción llega por com.unisound…SEND_ID3_INFO (si avanza el tiempo, suena) ──
+  for s in 10000 11000 12000; do adb shell am broadcast -a com.unisound.intent.action.SEND_ID3_INFO --es musicTitle Cancion_TW --es musicArtist StradaOS_TW --ei musicProgress $s --ei musicDuration 200000 >/dev/null 2>&1; sleep 1; done
+  step musica-tw diag-reproductor 5 1
+  adb shell am broadcast -a com.unisound.intent.action.SEND_ID3_INFO --ei musicProgress 0 >/dev/null 2>&1; sleep 1
+  step musica-tw-fin diag-reproductor 5 1
   # ── 2.36 (#76): carátula por internet: ajuste, prueba paso a paso (con red real del emulador) y búsqueda con una pista ──
   step caratulas-on pref:cover_online=true 3
   step ajustes-musica-caratulas ajustes:8 4
@@ -613,6 +627,21 @@ if part 3; then
     adb shell run-as $PKG cat files/fallos.txt 2>/dev/null | grep -E "PRUEBA copia|SAF" >> $OUT/saf-archivos.txt
     step saf-copia-restaurar copia-restaurar 5 1
     step saf-centro-mapa centro:mapa 4
+    # P6: quitar la carpeta elegida (Ajustes → Carpeta de videos → «Quitar una carpeta…»): sin carpetas, abre el selector
+    step saf-carpeta carpeta-videos 9
+    ui_tap "quitar una carpeta…"; sleep 3; shot "$(printf %03d $N)-saf-quitar-lista"
+    ui_tap "movies"; sleep 3; shot "$(printf %03d $N)-saf-quitar-confirmar"
+    ui_tap "quitar"; sleep 5; shot "$(printf %03d $N)-saf-quitada"
+    step saf-carpeta-sin carpeta-videos 6
+    adb shell input keyevent 4; sleep 3
+    # P6: Android Auto sin app (Play 11+: no busca el APK; manda a la página de Open Headunit) y diagnóstico sin APK
+    step saf-aa "pref:conn_app=" 2
+    step saf-aa-dialogo abrir-aa 4
+    ui_tap "ver la página"; sleep 3; shot "$(printf %03d $N)-saf-aa-pagina"
+    adb shell input keyevent 4; sleep 2
+    step saf-diag diag-exportar 25
+    adb shell ls -l /sdcard/Download/StradaDiag/ > $OUT/saf-diag.txt 2>&1
+    adb shell input keyevent 4; sleep 2
   fi
 fi
 # el asistente va al final: su primer paso (idioma) no se cierra con «atrás» y taparía los pasos siguientes
