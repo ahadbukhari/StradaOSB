@@ -1,6 +1,6 @@
 {
-  "version": "2.47.3",
-  "notes": "# StradaOSB 2.47.3\n\n- Open the app drawer by swiping up from the bottom edge and close it by swiping down. The gesture can be disabled in **Settings → Shortcuts & Apps → App Drawer**.\n- Choose automatic, GPS, or OBD-II as the speed source. The app drawer can include or hide system apps.\n- Added a Toyota Prius (2016) profile with speed source status. Door and exterior-light CAN readings are marked unavailable until the TS7 signal mapping is confirmed.\n- Browser and file-manager shortcuts now try common open-source apps first.\n\n**Install:** Download `StradaOSB-2.47.3.apk`, copy it to the head unit, and install it. `StradaOS-Link.apk` is for the Android phone.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.3",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.3/StradaOSB-2.47.3.apk"
+  "version": "2.47.4",
+  "notes": "# StradaOSB 2.47.4\n\n- Added a Prius 2016 theme with a white top-down Prius, speed status, map, music, weather, and maintenance.\n- Reused the Prius image in Faro, Carbono, Premium Cards, and Cobalto vehicle previews.\n- Added app drawer search and refreshes the drawer when installed apps change.\n- Added an optional settings lock while moving and quick light/dark switching by long-pressing Settings.\n- Door and exterior-light readings remain unavailable until supplied by a compatible CAN interface.\n\n**Signing key changed:** Save a settings backup, uninstall the existing StradaOSB app, then install this APK. Uninstalling clears the old app data. Future releases signed with the new key will install normally.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.4",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.4/StradaOSB-2.47.4.apk"
 }

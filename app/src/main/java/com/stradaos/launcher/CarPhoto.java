@@ -15,6 +15,8 @@ import java.io.InputStream;
 public class CarPhoto {
 
     static final String FILE = "car_custom.png";
+    private static final String PRIUS_PROFILE = "toyota_prius_2016";
+    private static Bitmap builtInPrius;
     static final int MAX = 900;          // lado máximo al procesar (memoria/CPU de pantallas antiguas)
 
     public interface Opener { InputStream open() throws Exception; }
@@ -294,9 +296,39 @@ public class CarPhoto {
 
     public static Bitmap load(Context ctx) {
         File f = new File(ctx.getFilesDir(), FILE);
-        if (!f.exists()) return null;
-        try { return BitmapFactory.decodeFile(f.getAbsolutePath()); } catch (Throwable e) { return null; }
+        if (f.exists()) {
+            try {
+                Bitmap custom = BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (custom != null) return custom;
+            } catch (Throwable ignored) { }
+        }
+        if (!PRIUS_PROFILE.equals(ctx.getSharedPreferences("launcher", Context.MODE_PRIVATE).getString("vehicle_profile", "generic"))) return null;
+        return loadBuiltInPrius(ctx);
     }
+
+    /** Built-in Prius art for the Prius theme, independent of the selected generic/profile setting. */
+    public static Bitmap loadPrius(Context ctx) {
+        File f = new File(ctx.getFilesDir(), FILE);
+        if (f.isFile()) {
+            try {
+                Bitmap custom = BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (custom != null) return custom;
+            } catch (Throwable ignored) { }
+        }
+        return loadBuiltInPrius(ctx);
+    }
+
+    private static Bitmap loadBuiltInPrius(Context ctx) {
+        if (builtInPrius != null && !builtInPrius.isRecycled()) return builtInPrius;
+        try {
+            InputStream in = ctx.getAssets().open("vehicle/prius_2016_white.png");
+            builtInPrius = BitmapFactory.decodeStream(in);
+            in.close();
+            return builtInPrius;
+        } catch (Throwable e) { return null; }
+    }
+
+    public static boolean hasCustom(Context ctx) { return new File(ctx.getFilesDir(), FILE).isFile(); }
 
     public static void delete(Context ctx) {
         new File(ctx.getFilesDir(), FILE).delete();

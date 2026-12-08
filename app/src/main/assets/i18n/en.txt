@@ -1,5 +1,6 @@
 # StradaOS · traducción en. Formato: español<TAB>traducción. Ver I18n.java.
 Radio	Radio
+Buscar apps	Search apps
 Cámara	Camera
 Archivos	Files
 Ajustes	Settings

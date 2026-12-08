@@ -664,13 +664,14 @@ final class Faro {
         private final float s;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-        private Bitmap bg, car;
+        private Bitmap bg, car, priusCar;
 
         Thumb(Context c, float s, boolean portrait, boolean light) {
             super(c);
             this.s = s;
             this.portrait = portrait;
             this.light = light;
+            this.priusCar = CarPhoto.loadPrius(c);
         }
 
         @Override protected void onMeasure(int wSpec, int hSpec) {
@@ -786,7 +787,8 @@ final class Faro {
             int cw = Math.max(1, Math.round(cr.width())), chh = Math.max(1, Math.round(cr.height()));
             if (car == null || car.getWidth() != cw || car.getHeight() != chh)
                 car = carBitmap(getContext(), "silver", cw, chh, !light);
-            if (car != null) c.drawBitmap(car, x + cr.left, ct + cr.top, null);
+            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, x + cr.left, ct + cr.top, x + cr.right, ct + cr.bottom, p);
+            else if (car != null) c.drawBitmap(car, x + cr.left, ct + cr.top, null);
         }
 
         private void map(Canvas c, float l, float t, float rt, float b, float crad, float u) {

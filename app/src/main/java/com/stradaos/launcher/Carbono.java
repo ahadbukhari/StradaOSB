@@ -300,13 +300,14 @@ final class Carbono {
         private final float s;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-        private Bitmap bg, car;
+        private Bitmap bg, car, priusCar;
 
         Thumb(Context c, float s, boolean portrait, boolean light) {
             super(c);
             this.s = s;
             this.portrait = portrait;
             this.light = light;
+            this.priusCar = CarPhoto.loadPrius(c);
         }
 
         @Override protected void onMeasure(int wSpec, int hSpec) {
@@ -416,7 +417,8 @@ final class Carbono {
             }
             int bw = Math.max(1, Math.round(cw)), bh = Math.max(1, Math.round(ch));
             if (car == null || car.getWidth() != bw || car.getHeight() != bh) car = carBitmap(getContext(), "silver", bw, bh);
-            if (car != null) c.drawBitmap(car, cx - cw / 2, y - ch * 0.2f, null);
+            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, cx - cw / 2, y - ch * 0.2f, cx + cw / 2, y + ch * 0.8f, p);
+            else if (car != null) c.drawBitmap(car, cx - cw / 2, y - ch * 0.2f, null);
             c.restore();
             float th = hh * 0.14f;
             rr(c, sx, sy, sx + w * 0.16f, sy + th * 0.16f, th * 0.05f, Aurora.a(muted, 0.8f));

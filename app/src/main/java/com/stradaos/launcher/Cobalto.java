@@ -226,13 +226,14 @@ final class Cobalto {
         private final float s;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
-        private Bitmap bg;
+        private Bitmap bg, priusCar;
 
         Thumb(Context c, float s, boolean portrait, boolean light) {
             super(c);
             this.s = s;
             this.portrait = portrait;
             this.light = light;
+            this.priusCar = CarPhoto.loadPrius(c);
         }
 
         @Override protected void onMeasure(int wSpec, int hSpec) {
@@ -385,17 +386,19 @@ final class Cobalto {
             c.drawArc(r, 140, 260, false, p);
             p.setColor(Main.RED);
             c.drawArc(r, 140, 90, false, p);
-            // auto
-            p.setStyle(Paint.Style.FILL);
-            float cy0 = y + hh * 0.56f, cw0 = w * 0.78f;
-            p.setColor(Aurora.a(light ? 0xFF7C88A0 : 0xFFAAB6CC, 0.9f));
-            r.set(cx - cw0 / 2, cy0, cx + cw0 / 2, cy0 + hh * 0.07f);
-            c.drawRoundRect(r, hh * 0.035f, hh * 0.035f, p);
-            r.set(cx - cw0 * 0.15f, cy0 - hh * 0.05f, cx + cw0 * 0.22f, cy0 + hh * 0.01f);
-            c.drawRoundRect(r, hh * 0.03f, hh * 0.03f, p);
-            p.setColor(0xFF0B0F18);
-            c.drawCircle(cx - cw0 * 0.3f, cy0 + hh * 0.075f, hh * 0.03f, p);
-            c.drawCircle(cx + cw0 * 0.3f, cy0 + hh * 0.075f, hh * 0.03f, p);
+            float cy0 = y + hh * 0.46f, cw0 = w * 0.78f;
+            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, cx - cw0 / 2, cy0, cx + cw0 / 2, y + hh * 0.82f, p);
+            else {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(Aurora.a(light ? 0xFF7C88A0 : 0xFFAAB6CC, 0.9f));
+                r.set(cx - cw0 / 2, cy0 + hh * 0.1f, cx + cw0 / 2, cy0 + hh * 0.17f);
+                c.drawRoundRect(r, hh * 0.035f, hh * 0.035f, p);
+                r.set(cx - cw0 * 0.15f, cy0 + hh * 0.05f, cx + cw0 * 0.22f, cy0 + hh * 0.11f);
+                c.drawRoundRect(r, hh * 0.03f, hh * 0.03f, p);
+                p.setColor(0xFF0B0F18);
+                c.drawCircle(cx - cw0 * 0.3f, cy0 + hh * 0.175f, hh * 0.03f, p);
+                c.drawCircle(cx + cw0 * 0.3f, cy0 + hh * 0.175f, hh * 0.03f, p);
+            }
             rr(c, x + w * 0.08f, y + hh * 0.80f, x + w * 0.92f, y + hh * 0.92f, hh * 0.05f, soft(light));
             rr(c, x + w * 0.12f, y + hh * 0.885f, x + w * 0.6f, y + hh * 0.9f, hh * 0.01f, 0xFF2DBE6C);
         }
