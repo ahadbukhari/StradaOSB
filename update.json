@@ -1,6 +1,6 @@
 {
-  "version": "2.47.1",
-  "notes": "# StradaOSB 2.47.1\n\n- Adds track information and playback controls for TW / Topway head units that use the factory Bluetooth app.\n- Guides Android 10+ users through the permission needed to open StradaOSB at startup, and adds a setting to return to StradaOSB when the factory launcher appears.\n- Translates full OBD-II scan reports and lets you clear pending codes.\n- Retries the spoken welcome on head units that take longer to load the voice engine.\n\nInstall the StradaOSB APK on the head unit and StradaOS Link on your Android phone.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.1",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.1/StradaOSB-2.47.1.apk"
+  "version": "2.47.2",
+  "notes": "# StradaOSB 2.47.2\n\n- Added an optional Compact home layout for the landscape Classic theme. A shorter shortcut bar gives the map and cards more vertical space.\n- Four large shortcuts default to Navigation, Bluetooth, Radio, and Android Auto. Long-press a shortcut to assign an installed app or a launcher action.\n- Enable it in **Settings → Home screen → Compact home**.\n\nInstall the StradaOSB APK on the head unit and StradaOS Link on your Android phone.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.2",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.2/StradaOSB-2.47.2.apk"
 }

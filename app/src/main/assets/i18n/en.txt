@@ -2319,3 +2319,8 @@ Inicio: apareció {} y se volvió a StradaOS	Home: {} appeared and StradaOS came
 luz encendida	light on
 luz apagada	light off
 1 código	1 code
+
+Inicio compacto	Compact home
+Cuatro accesos grandes y más espacio para las tarjetas en el tema Clásico horizontal	Four large shortcuts and more room for the cards in landscape Classic
+Acceso {}	Shortcut {}
+Accesos del inicio compacto	Compact home shortcuts
