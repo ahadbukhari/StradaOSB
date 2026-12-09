@@ -82,7 +82,7 @@ final class Prem {
     private static String cacheKey;
 
     /** Fondo del tema en uso a media resolución, con grano; se guarda hasta que cambie el tamaño, el modo o el tema. */
-    static Bitmap background(int w, int h, boolean light, int accent) {
+    static Bitmap background(android.content.Context context, int w, int h, boolean light, int accent) {
         if (mirage() && Mirage.app != null) {
             // Mirage Glass: el fondo elegido casi a resolución completa (es lo que más se ve) y su copia desenfocada
             String mk = style + ":" + w + "x" + h + ":" + light + ":" + Mirage.key();
@@ -93,7 +93,8 @@ final class Prem {
             return mb;
         }
         int bw = Math.max(64, w / 2), bh = Math.max(64, h / 2);
-        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent;
+        int wallpaper = prius() ? PriusTheme.wallpaperIndex(context.getSharedPreferences("launcher", 0)) : 0;
+        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + ":" + wallpaper;
         if (cache != null && !cache.isRecycled() && key.equals(cacheKey)) return cache;
         Bitmap b;
         try {
@@ -108,6 +109,7 @@ final class Prem {
         else if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
         else if (cards()) Cards.paint(c, bw, bh, light, accent);
         else if (carb()) Carbono.paint(c, bw, bh, light, accent);
+        else if (prius()) PriusTheme.paintWallpaper(context, c, bw, bh, light, wallpaper);
         else if (faro()) Faro.paint(c, bw, bh, light, accent);
         else if (cob()) Cobalto.paint(c, bw, bh, light, accent);
         else Aurora.paint(c, bw, bh, light, accent);
@@ -115,6 +117,7 @@ final class Prem {
         else if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
         else if (cards()) Aurora.grain(b, Cards.grain(light));
         else if (carb()) Carbono.texture(b, light);
+        else if (prius()) { /* The photograph already has texture. */ }
         else if (faro()) Aurora.grain(b, Faro.grain(light)); else Aurora.grain(b, light);
         cache = b;
         cacheKey = key;

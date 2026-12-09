@@ -21,9 +21,9 @@ android {
         minSdk play ? 23 : 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas (Play exige 36).
         targetSdk play ? 36 : 28
-        versionCode 90
-        versionName '2.47.4'
-        manifestPlaceholders = [appLabel: 'StradaOSB']
+        versionCode 91
+        versionName '2.47.5'
+        manifestPlaceholders = [appLabel: 'B Launcher']
     }
 
     signingConfigs {
@@ -66,7 +66,7 @@ android {
         debug {
             applicationIdSuffix '.debug'
             versionNameSuffix '-prueba'
-            manifestPlaceholders = [appLabel: play ? 'StradaOSB Play Prueba' : 'StradaOSB Prueba']
+            manifestPlaceholders = [appLabel: play ? 'B Launcher Play Preview' : 'B Launcher Preview']
             if (ksPath) signingConfig signingConfigs.release
         }
     }

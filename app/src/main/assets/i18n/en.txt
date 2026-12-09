@@ -411,19 +411,19 @@ Mapa en vivo apagado	Live map off
 Rendimiento	Performance
 Apágalo si la pantalla va lenta: queda un mapa de adorno y el velocímetro sigue funcionando	Turn it off if the screen is slow: a decorative map stays and the speedometer keeps working
 StradaOS aún no es tu pantalla de inicio	StradaOS isn't your home screen yet
-Por eso al encender el carro o al tocar Inicio aparece el menú de fábrica.\n\nToca «Fijar ahora», elige StradaOS y luego «Siempre».	That's why the factory menu shows up when you start the car or tap Home.\n\nTap “Set now”, choose StradaOS and then “Always”.
+Por eso al encender el carro o al tocar Inicio aparece el menú de fábrica.\n\nToca «Fijar ahora», elige StradaOS y luego «Siempre».	That's why the factory menu shows up when you start the car or tap Home.\n\nTap “Set now”, choose B Launcher and then “Always”.
 Fijar ahora	Set now
 Ahora no	Not now
 No volver a preguntar	Don't ask again
 Elige StradaOS y toca «Siempre»	Choose StradaOS and tap “Always”
 Listo: StradaOS es tu pantalla de inicio	Done: StradaOS is your home screen
 Fijar StradaOS a mano	Set StradaOS manually
-Algunas pantallas no muestran la lista para elegir. Prueba así:\n\n1. Toca el botón Inicio (la casita) de la pantalla. Si pregunta qué app usar, elige StradaOS → Siempre.\n2. Si no pregunta: en los ajustes de la pantalla busca Aplicaciones → Aplicaciones predeterminadas → Pantalla de inicio (o «App de inicio») y elige StradaOS.\n3. Con Android 10 o más nuevo, no lo elijas desde el modo fábrica de la pantalla («Launcher», «Interfaz» o «UI»): en algunas marcas eso deja las demás apps sin poder abrirse. En Android 4 a 9 sí puedes usar esa opción.\n\nSi tu pantalla siempre vuelve a su menú de fábrica al encender, activa «Abrir StradaOS al encender» en Ajustes → Sistema.	Some screens don't show the list to choose from. Try this:\n\n1. Tap the screen's Home button (the house). If it asks which app to use, choose StradaOS → Always.\n2. If it doesn't ask: in the screen's settings look for Apps → Default apps → Home app and choose StradaOS.\n3. On Android 10 or newer, don't choose it from the screen's factory mode (“Launcher”, “Interface” or “UI”): on some brands that leaves other apps unable to open. On Android 4 to 9 you can use that option.\n\nIf your screen always goes back to its factory menu when it starts, turn on “Open StradaOS at startup” in Settings → System.
+Algunas pantallas no muestran la lista para elegir. Prueba así:\n\n1. Toca el botón Inicio (la casita) de la pantalla. Si pregunta qué app usar, elige StradaOS → Siempre.\n2. Si no pregunta: en los ajustes de la pantalla busca Aplicaciones → Aplicaciones predeterminadas → Pantalla de inicio (o «App de inicio») y elige StradaOS.\n3. Con Android 10 o más nuevo, no lo elijas desde el modo fábrica de la pantalla («Launcher», «Interfaz» o «UI»): en algunas marcas eso deja las demás apps sin poder abrirse. En Android 4 a 9 sí puedes usar esa opción.\n\nSi tu pantalla siempre vuelve a su menú de fábrica al encender, activa «Abrir StradaOS al encender» en Ajustes → Sistema.	Some screens don't show the list to choose from. Try this:\n\n1. Tap the screen's Home button (the house). If it asks which app to use, choose B Launcher → Always.\n2. If it doesn't ask: in the screen's settings look for Apps → Default apps → Home app and choose B Launcher.\n3. On Android 10 or newer, don't choose it from the screen's factory mode (“Launcher”, “Interface” or “UI”): on some brands that leaves other apps unable to open. On Android 4 to 9 you can use that option.\n\nIf your screen always goes back to its factory menu when it starts, turn on “Open B Launcher at startup” in Settings → System.
 Pantalla de inicio	Home screen
 La que aparece al encender y al tocar Inicio	The one that shows at startup and when you tap Home
 StradaOS ✓	StradaOS ✓
 Otra · toca para cambiar	Another · tap to change
-Abrir StradaOS al encender	Open StradaOS at startup
+Abrir StradaOS al encender	Open B Launcher at startup
 Para pantallas que siempre arrancan en su menú de fábrica (Android 4 a 9)	For screens that always start on their factory menu (Android 4 to 9)
 ¿La música Bluetooth se corta o no aparece?	Bluetooth music cuts out or doesn't show?
 Qué hacer en cada caso	What to do in each case
@@ -2318,7 +2318,7 @@ caja automática	automatic transmission
 Falta el permiso «Mostrar sobre otras apps»: toca para darlo	Missing the “Display over other apps” permission: tap to allow it
 Para pantallas que siempre arrancan en su menú de fábrica. En Android 10 o más pide «Mostrar sobre otras apps»	For screens that always start on their factory menu. On Android 10 or newer it asks for “Display over other apps”
 Para pantallas que siempre arrancan en su menú de fábrica	For screens that always start on their factory menu
-Volver a StradaOS al tocar Inicio	Return to StradaOS on Home
+Volver a StradaOS al tocar Inicio	Return to B Launcher on Home
 Falta activar la Accesibilidad de StradaOS: toca para abrirla	StradaOS Accessibility isn't on yet: tap to open it
 Para pantallas que vuelven a su menú de fábrica aunque StradaOS sea el launcher. Usa la Accesibilidad de StradaOS	For screens that go back to their factory menu even when StradaOS is the launcher. Uses StradaOS Accessibility
 Desde Android 10, una app solo puede abrirse sola al encender si tiene el permiso «Mostrar sobre otras apps». StradaOS lo usa únicamente para eso.\n\nEn la ventana que se abre, busca StradaOS y actívalo.	Since Android 10, an app can only open by itself at startup if it has the “Display over other apps” permission. StradaOS uses it only for that.\n\nIn the window that opens, find StradaOS and turn it on.
