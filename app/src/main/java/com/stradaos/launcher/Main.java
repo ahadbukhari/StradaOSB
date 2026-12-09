@@ -560,6 +560,7 @@ public class Main extends Activity {
     @Override
     protected void onDestroy() {
         priusFolderRequest++;
+        if (priusFolderScan != null) priusFolderScan.interrupt();
         if (priusFolderMusic != null) priusFolderMusic.stop();
         if (Canal.PLAY) Pay.end();
         releaseCardPages();
@@ -1572,7 +1573,7 @@ public class Main extends Activity {
         sideDock = "side".equals(dm);
         compactDock = "compact".equals(dm);
         noDock = "none".equals(dm);   // 2.19 (MIGSGx #12): sin barra; el botón Apps va arriba junto al engranaje
-        dockCount = Math.max(4, Math.min(10, prefs.getInt("dock_count", PriusTheme.ID.equals(prefs.getString("premium_theme", null)) ? 9 : 7)));
+        dockCount = Math.max(4, Math.min(10, prefs.getInt("dock_count", PriusTheme.matches(prefs.getString("premium_theme", null)) ? 9 : 7)));
         int fs = prefs.getInt("font_size", 1);
         FONT = fs == 0 ? 0.9f : fs == 2 ? 1.12f : fs == 3 ? 1.25f : 1f;
         playerLeft = "left".equals(prefs.getString("player_side", "right"));
@@ -5643,7 +5644,7 @@ public class Main extends Activity {
     }
 
     private String mapHeadingKey() {
-        return PriusTheme.ID.equals(prefs.getString("premium_theme", null)) ? "prius_map_heading" : "map_heading";
+        return PriusTheme.matches(prefs.getString("premium_theme", null)) ? "prius_map_heading" : "map_heading";
     }
 
     private void faroMetrics() {
@@ -5656,7 +5657,7 @@ public class Main extends Activity {
         // Con apps asignadas el reproductor deja de ser la franja baja de abajo y pasa a ser una tarjeta con páginas:
         // en horizontal toma la columna izquierda (el carro sube a la columna derecha) y en vertical es una franja
         // alta a lo ancho, encima de la barra de apps. Sin páginas, todo queda como siempre.
-        faroPaged = showPlayer && CardPages.any(prefs) && boardH >= 360;
+        faroPaged = !Prem.prius() && showPlayer && CardPages.any(prefs) && boardH >= 360;
         boolean wx = prefs.getBoolean("weather_on", true);
         float above = 0;
         if (vertical) {
@@ -5703,7 +5704,7 @@ public class Main extends Activity {
             }
         }
         if (Prem.prius()) {
-            faroPlH = showPlayer ? 74 : 0;
+            faroPlH = showPlayer ? (Prem.nightfall() ? 102 : 74) : 0;
             faroPlY = bottom - faroPlH;
             faroPlX = mapX;
             faroPlW = mapW = W0 - 12 - mapX;
@@ -5773,6 +5774,11 @@ public class Main extends Activity {
         speedTv = tv("", 12, TEXT, true);
         float infoW = Math.min(w - 24, 260), infoH = 64;
         float infoX = x + (w - infoW) / 2, infoY = y + h - infoH - 14;
+        if (Prem.nightfall()) {
+            View cluster = new View(this);
+            cluster.setBackground(priusNightfallPanel(28));
+            place(board, cluster, x + 6, y + 5, w - 12, h - 10);
+        }
         int artwork = Math.max(0, Math.min(PRIUS_ART.length - 1, prefs.getInt("prius_artwork", 0)));
         float carH = Math.min(infoW * 0.51f, h * 0.37f);
         float carY = infoY - carH - 3;
@@ -5835,7 +5841,7 @@ public class Main extends Activity {
         String vehicleName = prefs.getString("car_name", "").trim();
         if (vehicleName.isEmpty()) vehicleName = "Toyota Prius 2016";
         FrameLayout details = new FrameLayout(this);
-        details.setBackground(round(FaroGauge.priusSurface(LIGHT), 17));
+        applyPriusPanel(details, 17);
         place(board, details, infoX, infoY, infoW, infoH);
         TextView name = tv(vehicleName, 17, FaroGauge.PRIUS_TEXT, true);
         if (SDK >= 21) name.setLetterSpacing(0.06f);
@@ -5896,7 +5902,15 @@ public class Main extends Activity {
     }
 
     private void applyPriusPanel(View view, float radius) {
-        view.setBackground(round(FaroGauge.priusSurface(LIGHT), radius));
+        view.setBackground(Prem.nightfall() ? priusNightfallPanel(radius)
+            : round(FaroGauge.priusSurface(LIGHT), radius));
+    }
+
+    private GradientDrawable priusNightfallPanel(float radius) {
+        GradientDrawable layer = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{0xEF294C5B, 0xF0102334});
+        layer.setCornerRadius(radius * s);
+        return layer;
     }
 
     private static final int REQ_PRIUS_MUSIC = 90;
@@ -5906,12 +5920,14 @@ public class Main extends Activity {
     private TextView priusBluetoothButton, priusFolderButton, priusMusicMode;
     private boolean priusFolderSource;
     private String priusFolderStatus = "Stopped";
-    private Uri priusLoadedFolder;
+    private Uri priusLoadedFolder, priusTemporaryFolder;
+    private Thread priusFolderScan;
     private int priusFolderRequest;
 
     private void buildPriusMusic() {
         FrameLayout card = faroCard(faroPlX, faroPlY, faroPlW, faroPlH);
-        float w = faroPlW, cy = faroPlH / 2;
+        boolean nightfall = Prem.nightfall();
+        float w = faroPlW, cy = nightfall ? 30 : faroPlH / 2;
         String[] icons = {"skip_previous", "play_arrow", "skip_next"};
         int[] keys = {KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
             KeyEvent.KEYCODE_MEDIA_NEXT};
@@ -5927,7 +5943,7 @@ public class Main extends Activity {
                 (int) (size * s), (int) (size * s), Gravity.CENTER);
             if (i == 1) {
                 View disk = new View(this);
-                disk.setBackground(round(0xFFE8D6C7, button / 2));
+                disk.setBackground(round(nightfall ? 0xFF78E6CF : 0xFFE8D6C7, button / 2));
                 int diameter = (int) ((button - 5) * s);
                 control.addView(disk, new FrameLayout.LayoutParams(diameter, diameter, Gravity.CENTER));
                 priusMusicPlay = glyph;
@@ -5937,9 +5953,9 @@ public class Main extends Activity {
             place(card, control, 8 + i * button, cy - button / 2, button, button);
             control.setOnClickListener(v -> {
                 if (!priusFolderSource) {
-                    if (!sendBtCommand(keys[action])) sendMediaKey(keys[action]);
+                    sendPriusBluetoothControl(keys[action]);
                 }
-                else if (priusFolderMusic != null) {
+                else if (priusLoadedFolder != null && priusFolderMusic != null) {
                     if (action == 1) priusFolderMusic.toggle();
                     else priusFolderMusic.skip(action == 0 ? -1 : 1);
                 }
@@ -5950,16 +5966,22 @@ public class Main extends Activity {
                 return true;
             });
         }
-        float source = Math.min(108, w * 0.21f);
+        float source = Math.min(nightfall ? 136 : 108, w * (nightfall ? 0.28f : 0.21f));
+        float sourceY = nightfall ? 61 : cy - 5;
+        if (nightfall) {
+            View divider = new View(this);
+            divider.setBackgroundColor(0x3978E6CF);
+            place(card, divider, 16, 55, w - 32, 1);
+        }
         float titleX = 16 + 3 * button;
         priusMusicTitle = tv("", 15, FaroGauge.PRIUS_TEXT, true);
         priusMusicTitle.setSingleLine(true);
         priusMusicTitle.setGravity(Gravity.CENTER_VERTICAL);
         priusMusicTitle.setEllipsize(TextUtils.TruncateAt.END);
-        place(card, priusMusicTitle, titleX, cy - 18, Math.max(1, w - 2 * source - titleX - 23), 36);
+        place(card, priusMusicTitle, titleX, cy - 18, Math.max(1, w - (nightfall ? 88 : 2 * source + 23) - titleX), 36);
 
         priusMusicMode = priusSourceButton("");
-        place(card, priusMusicMode, w - 43, 2, 36, 27);
+        place(card, priusMusicMode, w - 43, nightfall ? 16 : 2, 36, 27);
         priusMusicMode.setOnClickListener(v -> {
             prefs.edit().putBoolean("prius_show_song", !prefs.getBoolean("prius_show_song", true)).apply();
             renderPriusMusic();
@@ -5968,18 +5990,24 @@ public class Main extends Activity {
         FrameLayout changeFolder = circleIcon("folder", 30, 15, 0);
         ((ImageView) changeFolder.getChildAt(0)).setColorFilter(FaroGauge.PRIUS_TEXT);
         changeFolder.setContentDescription("Change music folder");
-        place(card, changeFolder, w - 75, 2, 30, 27);
+        place(card, changeFolder, w - 75, nightfall ? 16 : 2, 30, 27);
         changeFolder.setOnClickListener(v -> pickPriusFolder());
 
         priusBluetoothButton = priusSourceButton("Bluetooth");
         setPriusButtonIcon(priusBluetoothButton, "bluetooth", 13);
-        place(card, priusBluetoothButton, w - 2 * source - 16, cy - 5, source, 31);
+        place(card, priusBluetoothButton, nightfall ? 16 : w - 2 * source - 16, sourceY, source, 31);
         priusBluetoothButton.setOnClickListener(v -> {
             final int request = ++priusFolderRequest;
+            if (priusFolderScan != null) priusFolderScan.interrupt();
             priusFolderSource = false;
             if (priusFolderMusic != null) priusFolderMusic.stop();
             renderPriusMusic();
-            if ("Bluetooth".equals(curSource)) sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+            if (priusHasBluetoothMetadata()) {
+                if (!Boolean.TRUE.equals(playingState)) {
+                    if (!Boolean.FALSE.equals(playingState) || !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
+                        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+                }
+            }
             else if (openBtAudioApp(true)) h.postDelayed(() -> {
                 if (request == priusFolderRequest && !priusFolderSource)
                     sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
@@ -5988,12 +6016,12 @@ public class Main extends Activity {
 
         priusFolderButton = priusSourceButton("Folder");
         setPriusButtonIcon(priusFolderButton, "folder", 14);
-        place(card, priusFolderButton, w - source - 10, cy - 5, source, 31);
+        place(card, priusFolderButton, nightfall ? 22 + source : w - source - 10, sourceY, source, 31);
         priusFolderButton.setOnClickListener(v -> {
-            String saved = prefs.getString("prius_music_folder", "");
-            if (saved.isEmpty()) toast("Use the small folder icon to choose a music folder");
-            else if (priusFolderSource && Uri.parse(saved).equals(priusLoadedFolder)) priusFolderMusic.resume();
-            else loadPriusFolder(Uri.parse(saved));
+            Uri saved = priusSelectedFolder();
+            if (saved == null) pickPriusFolder();
+            else if (priusFolderSource && saved.equals(priusLoadedFolder)) priusFolderMusic.resume();
+            else loadPriusFolder(saved);
         });
         renderPriusMusic();
     }
@@ -6024,7 +6052,7 @@ public class Main extends Activity {
         if (priusMusicTitle == null || priusMusicPlay == null) return;
         boolean local = priusFolderSource && priusLoadedFolder != null;
         boolean playing = local ? priusFolderMusic.playing() : Boolean.TRUE.equals(playingState);
-        boolean bluetoothTrack = "Bluetooth".equals(curSource);
+        boolean bluetoothTrack = !priusFolderSource && (priusHasBluetoothMetadata() || "ms".equals(curOrigin));
         if (!local && !bluetoothTrack) playing = false;
         String title = local ? priusFolderMusic.title() : bluetoothTrack ? curTitle : null;
         String status = local ? priusFolderMusic.state() : priusFolderSource ? priusFolderStatus : playing ? "Playing"
@@ -6032,13 +6060,31 @@ public class Main extends Activity {
         boolean showTitle = prefs.getBoolean("prius_show_song", true);
         setPriusButtonIcon(priusMusicMode, showTitle ? "music_note" : "info", 15);
         priusMusicMode.setContentDescription(showTitle ? "Show playback status" : "Show song title");
-        priusBluetoothButton.setBackground(round(!priusFolderSource ? 0x43E9CCB2 : 0x16FFFFFF, 12));
-        priusFolderButton.setBackground(round(priusFolderSource ? 0x43E9CCB2 : 0x16FFFFFF, 12));
+        int selectedColor = Prem.nightfall() ? 0x4678E6CF : 0x43E9CCB2;
+        priusBluetoothButton.setBackground(round(!priusFolderSource ? selectedColor : 0x16FFFFFF, 12));
+        priusFolderButton.setBackground(round(priusFolderSource ? selectedColor : 0x16FFFFFF, 12));
         priusBluetoothButton.setSelected(!priusFolderSource);
         priusFolderButton.setSelected(priusFolderSource);
         priusMusicTitle.setText(showTitle && title != null && !title.isEmpty()
             ? title : status);
         priusMusicPlay.setImageBitmap(asset(playing ? "ic/pause.png" : "ic/play_arrow.png"));
+    }
+
+    private boolean priusHasBluetoothMetadata() {
+        return "bt".equals(curOrigin) || "Bluetooth".equalsIgnoreCase(curSource);
+    }
+
+    private void sendPriusBluetoothControl(int key) {
+        if (sendBtCommand(key, true)) return;
+        int action = key == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : key == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0;
+        if ("ms".equals(curOrigin) && mediaWatcher != null && mediaWatcher.command(action)) return;
+        sendMediaKey(key);
+    }
+
+    private Uri priusSelectedFolder() {
+        if (priusTemporaryFolder != null) return priusTemporaryFolder;
+        String saved = prefs.getString("prius_music_folder", "");
+        return saved.isEmpty() ? null : Uri.parse(saved);
     }
 
     private void pickPriusFolder() {
@@ -6057,11 +6103,21 @@ public class Main extends Activity {
         priusFolderSource = true;
         priusLoadedFolder = null;
         priusFolderStatus = "Loading folder";
+        if (priusFolderMusic != null) priusFolderMusic.stop();
         renderPriusMusic();
-        new Thread(() -> {
+        if (priusFolderScan != null) priusFolderScan.interrupt();
+        priusFolderScan = new Thread(() -> {
             List<FolderMusic.Song> songs;
             try { songs = FolderMusic.scan(this, uri); }
-            catch (RuntimeException e) { songs = java.util.Collections.emptyList(); }
+            catch (RuntimeException e) {
+                h.post(() -> {
+                    if (request != priusFolderRequest || isFinishing()) return;
+                    priusFolderStatus = "Folder access lost";
+                    renderPriusMusic();
+                    toast("Choose the folder again to restore access");
+                });
+                return;
+            }
             final List<FolderMusic.Song> found = songs;
             h.post(() -> {
                 if (request != priusFolderRequest || isFinishing()) return;
@@ -6072,13 +6128,15 @@ public class Main extends Activity {
                     return;
                 }
                 if (priusFolderMusic == null) priusFolderMusic = new FolderMusic(this, this::renderPriusMusic);
-                if ("Bluetooth".equals(curSource)) sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
-                priusFolderSource = true;
+                if (priusHasBluetoothMetadata() && Boolean.TRUE.equals(playingState)
+                    && !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
+                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
                 priusFolderMusic.setSongs(found);
                 priusLoadedFolder = uri;
                 priusFolderMusic.play();
             });
-        }, "Prius audio folder").start();
+        }, "Prius audio folder");
+        priusFolderScan.start();
     }
 
     private void releasePriusFolder(Uri uri) {
@@ -6121,8 +6179,9 @@ public class Main extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         greetTv = tv("", 13, MUTED, false);   // no se muestra (el reloj lo actualiza)
-        timeTv = tv("", Prem.prius() ? 32 : 17, TEXT, true);
-        dateTv = tv("", Prem.prius() ? 17 : 13, Prem.prius() ? TEXT : MUTED, false);
+        int clockColor = Prem.nightfall() ? FaroGauge.PRIUS_TEXT : TEXT;
+        timeTv = tv("", Prem.prius() ? 32 : 17, clockColor, true);
+        dateTv = tv("", Prem.prius() ? 17 : 13, Prem.prius() ? clockColor : MUTED, false);
         dateTv.setPadding(Prem.prius() ? 0 : (int) (10 * s), 0, 0, 0);
         row.addView(timeTv);
         row.addView(dateTv);
@@ -10467,7 +10526,7 @@ public class Main extends Activity {
     }
 
     private View premiumThumb(String id, boolean portrait, boolean light, boolean sel) {
-        if (PriusTheme.ID.equals(id)) { PriusTheme.Thumb t = new PriusTheme.Thumb(this, s, light); t.selected = sel; return t; }
+        if (PriusTheme.matches(id)) { PriusTheme.Thumb t = new PriusTheme.Thumb(this, s, light, PriusTheme.NIGHTFALL_ID.equals(id)); t.selected = sel; return t; }
         if (Cobalto.ID.equals(id)) { Cobalto.Thumb t = new Cobalto.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         // Los temas de vehículo comparten la imagen cenital del Prius 2016 en sus miniaturas.
         if (Faro.ID.equals(id)) { Faro.Thumb t = new Faro.Thumb(this, s, portrait, light); t.selected = sel; return t; }
@@ -12299,7 +12358,11 @@ public class Main extends Activity {
 
     /** Si suena Bluetooth, controla directamente la app Bluetooth de fábrica (com.clw.btmusic). */
     private boolean sendBtCommand(int code) {
-        if (!"Bluetooth".equals(curSource)) return false;
+        return sendBtCommand(code, false);
+    }
+
+    private boolean sendBtCommand(int code, boolean explicitBluetooth) {
+        if (!explicitBluetooth && !"Bluetooth".equals(curSource)) return false;
         if (bt != null && bt.command(code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0)) {
             h.postDelayed(new Runnable() { public void run() { if (bt != null) bt.refresh(); } }, 700);
             return true;
@@ -13377,10 +13440,12 @@ public class Main extends Activity {
                 try {
                     try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
                     catch (SecurityException e) {
+                        priusTemporaryFolder = uri;
                         loadPriusFolder(uri);
                         toast("Folder access is temporary. You may need to select it again after restarting.");
                         return;
                     }
+                    priusTemporaryFolder = null;
                     String previous = prefs.getString("prius_music_folder", "");
                     prefs.edit().putString("prius_music_folder", uri.toString()).apply();
                     priusFolderSource = false;

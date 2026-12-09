@@ -13,7 +13,7 @@ final class Prem {
     static final String[] IDS = ids();
     /** Upstream's themes plus StradaOSB's own (see LiteTheme). */
     private static String[] ids() {
-        String[] base = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, PriusTheme.ID, Mirage.ID};
+        String[] base = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, PriusTheme.ID, PriusTheme.NIGHTFALL_ID, Mirage.ID};
         String[] all = new String[base.length + LiteTheme.ALL.length];
         System.arraycopy(base, 0, all, 0, base.length);
         for (int i = 0; i < LiteTheme.ALL.length; i++) all[base.length + i] = LiteTheme.ALL[i].id();
@@ -21,10 +21,10 @@ final class Prem {
     }
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || PriusTheme.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || LiteTheme.byId(id) != null; }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || PriusTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || LiteTheme.byId(id) != null; }
 
     /** Temas premium que se regalan a todos (lanzamiento de la 2.24). Los que vengan después se desbloquean con una donación (Fase 3). */
-    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || PriusTheme.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || LiteTheme.byId(id) != null; }   // fork: all themes are free (as in midoibrahim/StradaOS), no licence or donation
+    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || PriusTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || LiteTheme.byId(id) != null; }   // fork: all themes are free (as in midoibrahim/StradaOS), no licence or donation
     /** Cuántos temas se desbloquean con donación. Con dos o más, la app ofrece sola el paquete de 8 USD por dos temas. */
     static int paidCount() {
         int n = 0;
@@ -39,7 +39,8 @@ final class Prem {
     /** Cobalto's layout: Cobalto itself, or a StradaOSB theme built on it (see LiteTheme.usesCobalto). */
     static boolean cob() { return Cobalto.ID.equals(style) || (lite() != null && lite().usesCobalto()); }
     static boolean faro() { return Faro.ID.equals(style) || prius(); }
-    static boolean prius() { return PriusTheme.ID.equals(style); }
+    static boolean prius() { return PriusTheme.matches(style); }
+    static boolean nightfall() { return PriusTheme.NIGHTFALL_ID.equals(style); }
     static boolean carb() { return Carbono.ID.equals(style); }
     static boolean cards() { return Cards.ID.equals(style); }
     static boolean cockpit() { return Cockpit.ID.equals(style); }
@@ -50,9 +51,10 @@ final class Prem {
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
     static boolean mapOnlyOk() { return Aurora.ID.equals(style) || (lite() != null && !lite().usesCobalto()); }
 
-    static String name(String id) { return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : PriusTheme.ID.equals(id) ? "Prius 2016" : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
+    static String name(String id) { return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : PriusTheme.NIGHTFALL_ID.equals(id) ? "Prius 2016 Nightfall" : PriusTheme.ID.equals(id) ? "Prius 2016" : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
     static String desc(String id) {
         if (LiteTheme.byId(id) != null) return LiteTheme.byId(id).desc();
+        if (PriusTheme.NIGHTFALL_ID.equals(id)) return "A midnight-blue cockpit with mint instrumentation, a framed vehicle display, and a dedicated music source row.";
         if (PriusTheme.ID.equals(id)) return "A Prius-focused cockpit with a top-down white vehicle, a live speedometer, map, music, weather, and maintenance. Door and lighting signals appear only when the connected vehicle interface supplies them.";
         if (Mirage.ID.equals(id))
             return "Tarjetas de vidrio sobre el fondo de pantalla que elijas (9 incluidos o una imagen tuya). La ventana del celular de StradaOS Link va a un costado y, sin celular, muestra el mapa en vivo. La hora, el clima, el velocímetro en sus tres estilos y el reproductor con la carátula detrás del vidrio. Toca sostenido un espacio libre del fondo para cambiarlo.";

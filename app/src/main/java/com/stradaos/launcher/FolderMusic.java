@@ -21,15 +21,26 @@ final class FolderMusic {
 
     static List<Song> scan(Context context, Uri tree) {
         List<Song> songs = new ArrayList<>();
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-        try (Cursor cursor = context.getContentResolver().query(children,
-                new String[]{"document_id", "_display_name", "mime_type"}, null, null, null)) {
-            while (cursor != null && cursor.moveToNext()) {
-                String type = cursor.getString(2);
-                String name = cursor.getString(1);
-                if (name != null && type != null && type.startsWith("audio/")) {
-                    songs.add(new Song(DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0)), name));
+        java.util.ArrayDeque<String> folders = new java.util.ArrayDeque<>();
+        java.util.HashSet<String> visited = new java.util.HashSet<>();
+        folders.add(DocumentsContract.getTreeDocumentId(tree));
+        while (!folders.isEmpty() && visited.size() < 512 && songs.size() < 10000) {
+            if (Thread.currentThread().isInterrupted()) break;
+            String folder = folders.removeFirst();
+            if (!visited.add(folder)) continue;
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder);
+            try (Cursor cursor = context.getContentResolver().query(children,
+                    new String[]{"document_id", "_display_name", "mime_type"}, null, null, null)) {
+                while (cursor != null && cursor.moveToNext() && songs.size() < 10000) {
+                    String id = cursor.getString(0), name = cursor.getString(1), type = cursor.getString(2);
+                    if (id == null) continue;
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(type)) folders.addLast(id);
+                    else if (name != null && isAudio(name, type)) {
+                        songs.add(new Song(DocumentsContract.buildDocumentUriUsingTree(tree, id), name));
+                    }
                 }
+            } catch (RuntimeException e) {
+                if (visited.size() == 1) throw e;
             }
         }
         Collections.sort(songs, new Comparator<Song>() {
@@ -38,6 +49,15 @@ final class FolderMusic {
             }
         });
         return songs;
+    }
+
+    private static boolean isAudio(String name, String type) {
+        if (type != null && type.startsWith("audio/")) return true;
+        int dot = name.lastIndexOf('.');
+        if (dot < 0) return false;
+        String extension = name.substring(dot + 1).toLowerCase(java.util.Locale.US);
+        return java.util.Arrays.asList("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "wma", "amr")
+            .contains(extension);
     }
 
     private final Context context;
@@ -101,7 +121,12 @@ final class FolderMusic {
 
     void play() {
         stop();
-        if (songs.isEmpty() || !requestFocus()) return;
+        if (songs.isEmpty()) return;
+        if (!requestFocus()) {
+            state = "Audio unavailable";
+            changed();
+            return;
+        }
         MediaPlayer next = new MediaPlayer();
         player = next;
         state = "Loading";
@@ -110,9 +135,11 @@ final class FolderMusic {
             next.setDataSource(context, songs.get(index).uri);
             next.setOnPreparedListener(mp -> {
                 if (player != mp) return;
-                ready = true;
-                mp.start();
-                changed();
+                try {
+                    mp.start();
+                    ready = true;
+                    changed();
+                } catch (IllegalStateException e) { failed(); }
             });
             next.setOnCompletionListener(mp -> { if (player == mp) skip(1); });
             next.setOnErrorListener((mp, what, extra) -> { if (player == mp) failed(); return true; });

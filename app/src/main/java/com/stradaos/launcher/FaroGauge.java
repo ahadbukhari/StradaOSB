@@ -85,7 +85,10 @@ public class FaroGauge extends View {
         invalidate();
     }
 
-    static int priusSurface(boolean light) { return light ? 0xF035302F : 0xF02D2827; }
+    static int priusSurface(boolean light) {
+        if (Prem.nightfall()) return light ? 0xF025414B : 0xF014293B;
+        return light ? 0xF035302F : 0xF02D2827;
+    }
     static final int PRIUS_TEXT = 0xFFFFF7F3;
 
     /** 0 digital, 1 analógico, 2 mixto (el valor de la preferencia «speedo»). */
@@ -241,14 +244,14 @@ public class FaroGauge extends View {
         rect.set(cx - radius, cy - radius, cx + radius, cy + radius);
         final int segments = 9;
         final float perSegment = SWEEP / segments;
-        final int active = 0xFFE4604D;
+        final int active = Prem.nightfall() ? 0xFF78E6CF : 0xFFE4604D;
 
         pTrack.setStrokeCap(Paint.Cap.BUTT);
         pTrack.setStrokeWidth(ringWidth);
         pTrack.setColor(priusSurface(light));
         canvas.drawCircle(cx, cy, radius, pTrack);
 
-        pDot.setColor(light ? 0xC8191616 : 0xD0100E0E);
+        pDot.setColor(Prem.nightfall() ? 0xE00A1724 : light ? 0xC8191616 : 0xD0100E0E);
         canvas.drawCircle(cx, cy, radius - ringWidth / 2f, pDot);
         if (fraction > 0 && ok) {
             pTrack.setColor(active);
