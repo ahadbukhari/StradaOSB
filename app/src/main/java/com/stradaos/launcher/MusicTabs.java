@@ -463,7 +463,7 @@ final class MusicTabs extends FrameLayout {
             on = playing(current);
         } else if (denied) {
             title = "Allow notification access";
-            artist = "Tap here to let StradaOSB see your media apps";
+            artist = "Tap here to let B Launcher see your media apps";
         } else if (BT.equals(selected)) {
             title = "No Bluetooth player";
             artist = "Connect a phone and start playing";

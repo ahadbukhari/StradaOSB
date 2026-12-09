@@ -28,12 +28,13 @@ public class FaroGauge extends View {
 
     private final float k;
     private int mode = 2;
-    private boolean light, mph, ok;
+    private boolean light, mph, ok, openDial;
     /** Carbono: avance plateado en vez de cobre. */
     private int cDeep = Faro.COPPER_DEEP, cMid = Faro.COPPER, cLight = Faro.COPPER_LIGHT;
     private float max = 200, target, val;
     private long last;
     private int limit;
+    private boolean gpsFix;
     private int text = 0xFFF2F3F5, muted = 0xFF8C919A, track = 0xFF2A2D33;
 
     private final Paint pTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -70,10 +71,31 @@ public class FaroGauge extends View {
         invalidate();
     }
 
+    void setOpenDial() {
+        openDial = true;
+        setContentDescription("Searching for GPS signal");
+        pBig.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        invalidate();
+    }
+
+    void setGpsFix(boolean hasFix) {
+        if (!openDial || gpsFix == hasFix) return;
+        gpsFix = hasFix;
+        setContentDescription(hasFix ? "GPS signal acquired" : "Searching for GPS signal");
+        invalidate();
+    }
+
+    static int priusSurface(boolean light) { return light ? 0xF035302F : 0xF02D2827; }
+    static final int PRIUS_TEXT = 0xFFFFF7F3;
+
     /** 0 digital, 1 analógico, 2 mixto (el valor de la preferencia «speedo»). */
     public void setMode(int m) { mode = m; invalidate(); }
 
-    public void setUnit(boolean isMph) { mph = isMph; max = isMph ? 120 : 200; invalidate(); }
+    public void setUnit(boolean isMph) {
+        mph = isMph;
+        max = openDial ? (mph ? 180 * 0.621371f : 180) : (mph ? 120 : 200);
+        invalidate();
+    }
 
     /** Límite de la vía en la unidad elegida (0 = desconocido: no se muestra). */
     public void setLimit(int l) { if (l != limit) { limit = l; invalidate(); } }
@@ -87,7 +109,7 @@ public class FaroGauge extends View {
     /** Velocidad ya en la unidad elegida. Sin GPS el avance vuelve a cero y el número muestra «--». */
     public void setSpeed(float v, boolean hasFix) {
         ok = hasFix;
-        float t = hasFix ? Math.max(0, Math.min(max * 1.05f, v)) : 0;
+        float t = hasFix ? Math.max(0, (openDial ? v : Math.min(max * 1.05f, v))) : 0;
         if (t == target) { invalidate(); return; }
         target = t;
         if (last == 0) last = SystemClock.uptimeMillis() - 16;
@@ -129,7 +151,7 @@ public class FaroGauge extends View {
         float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f, d = Math.min(w, h);
         if (d <= 0) return;
         // brillo detrás del velocímetro en el modo claro (como la referencia)
-        if (light) {
+        if (light && !openDial) {
             pBg.setShader(new RadialGradient(cx, cy, d / 2f, new int[]{0xD9FFFFFF, 0x66FFFFFF, 0x00FFFFFF},
                 new float[]{0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, d / 2f, pBg);
@@ -138,6 +160,11 @@ public class FaroGauge extends View {
         String num = ok ? String.valueOf(Math.round(val < 1.5f && target == 0 ? 0 : val)) : "--";
         String unit = mph ? "mph" : "km/h";
         if (mode == 0) { drawDigital(c, w, h, cx, cy, d, frac, num, unit); return; }
+
+        if (openDial) {
+            drawPriusDial(c, cx, cy, d, frac, !ok || "0".equals(num) ? "00" : num, unit);
+            return;
+        }
 
         float r = d / 2f * 0.80f;
         rect.set(cx - r, cy - r, cx + r, cy + r);
@@ -205,6 +232,56 @@ public class FaroGauge extends View {
             c.drawText(unit, cx, cy + r * 0.46f, pUnit);
         }
         drawLimit(c, cx + r * 0.98f, cy - r * 0.86f, r * 0.20f);
+    }
+
+    private void drawPriusDial(Canvas canvas, float cx, float cy, float diameter,
+            float fraction, String speed, String unit) {
+        float radius = diameter * 0.368f;
+        float ringWidth = diameter * 0.155f;
+        rect.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        final int segments = 9;
+        final float perSegment = SWEEP / segments;
+        final int active = 0xFFE4604D;
+
+        pTrack.setStrokeCap(Paint.Cap.BUTT);
+        pTrack.setStrokeWidth(ringWidth);
+        pTrack.setColor(priusSurface(light));
+        canvas.drawCircle(cx, cy, radius, pTrack);
+
+        pDot.setColor(light ? 0xC8191616 : 0xD0100E0E);
+        canvas.drawCircle(cx, cy, radius - ringWidth / 2f, pDot);
+        if (fraction > 0 && ok) {
+            pTrack.setColor(active);
+            canvas.drawArc(rect, START, SWEEP * fraction, false, pTrack);
+        }
+
+        pNum.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        pNum.setTextSize(diameter * 0.047f);
+        float baseline = (pNum.ascent() + pNum.descent()) / 2;
+        for (int i = 0; i <= segments; i++) {
+            double angle = Math.toRadians(START + perSegment * i);
+            float x = (float) Math.cos(angle), y = (float) Math.sin(angle);
+            float inner = radius - ringWidth * 0.46f;
+            pTrack.setColor(0x35FFFFFF);
+            pTrack.setStrokeWidth(Math.max(1f, diameter * 0.004f));
+            canvas.drawLine(cx + x * inner, cy + y * inner,
+                cx + x * (inner + ringWidth * 0.16f), cy + y * (inner + ringWidth * 0.16f), pTrack);
+            pNum.setColor(ok && fraction > 0 && fraction >= i / (float) segments ? 0xFFFFFFFF : 0xFFCFBCB5);
+            canvas.drawText(String.valueOf(Math.round(max * i / segments)),
+                cx + radius * x, cy + radius * y - baseline, pNum);
+        }
+
+        pUnit.setColor(0xFFD8C5BC);
+        pUnit.setTextSize(diameter * 0.045f);
+        float gpsY = cy - diameter * 0.13f;
+        pDot.setColor(gpsFix ? 0xFF81D3A6 : 0xFFF2AD65);
+        canvas.drawCircle(cx - diameter * 0.048f, gpsY - diameter * 0.014f, diameter * 0.013f, pDot);
+        canvas.drawText("GPS", cx + diameter * 0.031f, gpsY, pUnit);
+        pBig.setColor(PRIUS_TEXT);
+        pBig.setTextSize(diameter * 0.205f);
+        canvas.drawText(speed, cx, cy - (pBig.ascent() + pBig.descent()) / 2f, pBig);
+        pUnit.setTextSize(diameter * 0.05f);
+        canvas.drawText(unit, cx, cy + diameter * 0.145f, pUnit);
     }
 
     private void drawDigital(Canvas c, float w, float h, float cx, float cy, float d, float frac, String num, String unit) {

@@ -1,6 +1,6 @@
 {
-  "version": "2.47.4",
-  "notes": "# StradaOSB 2.47.4\n\n- Added a Prius 2016 theme with a white top-down Prius, speed status, map, music, weather, and maintenance.\n- Reused the Prius image in Faro, Carbono, Premium Cards, and Cobalto vehicle previews.\n- Added app drawer search and refreshes the drawer when installed apps change.\n- Added an optional settings lock while moving and quick light/dark switching by long-pressing Settings.\n- Door and exterior-light readings remain unavailable until supplied by a compatible CAN interface.\n\n**Signing key changed:** Save a settings backup, uninstall the existing StradaOSB app, then install this APK. Uninstalling clears the old app data. Future releases signed with the new key will install normally.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.4",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.4/StradaOSB-2.47.4.apk"
+  "version": "2.47.5",
+  "notes": "# B Launcher 2.47.5\n\n- Redesigned the Prius dashboard with a 180 km/h speedometer, GPS indicator, vehicle name and oil reminder.\n- Added three selectable wallpapers, swipe-to-change Prius artwork, and a dashboard brightness slider.\n- Added Bluetooth and saved-folder music sources with a dedicated folder picker.\n- Improved map heading follow and added a direction toggle. Live GPS and startup behavior still need verification on the TS7.\n- Renamed the displayed app to B Launcher and added delayed startup for compatible head units.\n\nInstall over 2.47.4 to keep your settings. If you are still on 2.47.3 or earlier, back up your settings before uninstalling the old app because its signing key differs.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.5",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.5/StradaOSB-2.47.5.apk"
 }
