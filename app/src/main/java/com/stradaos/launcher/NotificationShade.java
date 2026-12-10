@@ -1,95 +1,311 @@
 package com.stradaos.launcher;
 
 import android.app.Activity;
+import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
+import android.content.res.ColorStateList;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.text.SimpleDateFormat;
-import java.util.Collections;
-import java.util.Comparator;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
-/** Compact, theme-matched notification panel shown over the launcher home screen. */
+/** Launcher quick controls and notifications, arranged side by side on wide displays. */
 final class NotificationShade {
-    private NotificationShade() { }
-    static FrameLayout create(final Activity a, final Runnable close) {
-        final float d = a.getResources().getDisplayMetrics().density;
-        final FrameLayout overlay = new FrameLayout(a);
-        overlay.setBackgroundColor(0xE6101218);
+    private final Activity activity;
+    private final Runnable close;
+    private final float density;
+    private final boolean light = Main.LIGHT;
+    private final int text = CarTheme.text(light);
+    private final int muted = CarTheme.muted(light);
+    private final int palette;
+    private final int panel;
+    private final int tile;
+    private final int active;
+    private final LinearLayout notificationRows;
+    private final TextView clear;
+
+    static FrameLayout create(Activity activity, Runnable close, int brightness, Main.IntCb setBrightness) {
+        return new NotificationShade(activity, close).build(brightness, setBrightness);
+    }
+
+    private NotificationShade(Activity activity, Runnable close) {
+        this.activity = activity;
+        this.close = close;
+        density = activity.getResources().getDisplayMetrics().density;
+        palette = CarTheme.background(activity, light);
+        panel = CarTheme.mix(palette, light ? Color.WHITE : Color.BLACK, light ? 0.48f : 0.26f);
+        tile = CarTheme.mix(palette, Color.WHITE, light ? 0.75f : 0.13f);
+        active = CarTheme.mix(panel, Main.RED, light ? 0.20f : 0.33f);
+        notificationRows = column();
+        clear = label("Clear all", 13, text, true);
+    }
+
+    private FrameLayout build(int brightness, Main.IntCb setBrightness) {
+        FrameLayout overlay = new FrameLayout(activity);
+        overlay.setBackground(CarTheme.flatPanel(0xF1000000 | (palette & 0xFFFFFF), 0));
         overlay.setClickable(true);
-        overlay.setOnClickListener(v -> close.run());
-        LinearLayout sheet = new LinearLayout(a);
-        sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setPadding(px(d, 22), px(d, 18), px(d, 22), px(d, 14));
-        sheet.setBackgroundColor(Main.BG);
-        sheet.setOnClickListener(v -> { });
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(-1, -1, Gravity.TOP);
-        overlay.addView(sheet, sl);
 
-        LinearLayout head = new LinearLayout(a); head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView date = text(a, new SimpleDateFormat("EEE, MMM d  ·  h:mm a", Locale.getDefault()).format(new Date()), 19, Main.TEXT, true);
-        head.addView(date, new LinearLayout.LayoutParams(0, px(d, 46), 1));
-        TextView done = text(a, "DONE", 12, Main.RED, true); done.setGravity(Gravity.CENTER); done.setPadding(px(d, 12), 0, px(d, 12), 0); done.setOnClickListener(v -> close.run()); head.addView(done, new LinearLayout.LayoutParams(-2, px(d, 42)));
-        sheet.addView(head);
+        boolean wide = activity.getResources().getConfiguration().screenWidthDp >= 640;
+        LinearLayout sheet = column();
+        sheet.setPadding(dp(wide ? 24 : 14), dp(6), dp(wide ? 24 : 14), dp(12));
+        overlay.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout tiles = new LinearLayout(a); tiles.setOrientation(LinearLayout.HORIZONTAL); tiles.setPadding(0, px(d, 8), 0, px(d, 14));
-        addTile(a, tiles, d, "Wi-Fi", Settings.ACTION_WIFI_SETTINGS);
-        addTile(a, tiles, d, "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS);
-        addTile(a, tiles, d, "Sound", Settings.ACTION_SOUND_SETTINGS);
-        addTile(a, tiles, d, "Settings", Settings.ACTION_SETTINGS);
-        sheet.addView(tiles, new LinearLayout.LayoutParams(-1, px(d, 70)));
+        View handle = new View(activity);
+        handle.setBackground(pill(muted, 4));
+        LinearLayout.LayoutParams handleSize = new LinearLayout.LayoutParams(dp(36), dp(4));
+        handleSize.gravity = Gravity.CENTER_HORIZONTAL;
+        sheet.addView(handle, handleSize);
 
-        LinearLayout titleRow = new LinearLayout(a); titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text(a, "Notifications", 17, Main.TEXT, true); titleRow.addView(title, new LinearLayout.LayoutParams(0, px(d, 40), 1));
-        TextView clear = text(a, "CLEAR ALL", 11, Main.MUTED, true); clear.setPadding(px(d, 10), 0, px(d, 8), 0); titleRow.addView(clear); sheet.addView(titleRow);
-        ScrollView scroll = new ScrollView(a); LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1); sheet.addView(scroll, sp);
-        LinearLayout list = new LinearLayout(a); list.setOrientation(LinearLayout.VERTICAL); scroll.addView(list);
-        List<StatusBarNotification> notes = MediaListener.snapshot();
-        Collections.sort(notes, new Comparator<StatusBarNotification>() { public int compare(StatusBarNotification x, StatusBarNotification y) { return Long.compare(y.getPostTime(), x.getPostTime()); } });
-        if (notes.isEmpty()) {
-            TextView empty = text(a, MediaListener.connected ? "You're all caught up" : "Notification access is off. Tap to open its settings.", 14, Main.MUTED, false);
-            empty.setGravity(Gravity.CENTER); empty.setPadding(px(d, 12), px(d, 28), px(d, 12), px(d, 28));
-            if (!MediaListener.connected) empty.setOnClickListener(v -> open(a, "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
-            list.addView(empty, new LinearLayout.LayoutParams(-1, px(d, 100)));
-        }
-        for (final StatusBarNotification sbn : notes) {
-            final android.app.Notification n = sbn.getNotification();
-            CharSequence t = n.extras == null ? null : n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE);
-            CharSequence body = n.extras == null ? null : n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT);
-            LinearLayout card = new LinearLayout(a); card.setGravity(Gravity.CENTER_VERTICAL); card.setPadding(px(d, 12), px(d, 8), px(d, 10), px(d, 8));
-            card.setBackground(round(Main.CARD, px(d, 14))); LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2); cp.bottomMargin = px(d, 8); list.addView(card, cp);
-            ImageView icon = new ImageView(a); Drawable appIcon = null; try { appIcon = a.getPackageManager().getApplicationIcon(sbn.getPackageName()); } catch (Throwable ignored) { }
-            if (appIcon != null) icon.setImageDrawable(appIcon); else if (android.os.Build.VERSION.SDK_INT >= 23 && n.getSmallIcon() != null) icon.setImageIcon(n.getSmallIcon());
-            card.addView(icon, new LinearLayout.LayoutParams(px(d, 34), px(d, 34)));
-            LinearLayout copy = new LinearLayout(a); copy.setOrientation(LinearLayout.VERTICAL); copy.setPadding(px(d, 10), 0, px(d, 8), 0); card.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
-            copy.addView(text(a, t == null ? appName(a, sbn) : t.toString(), 14, Main.TEXT, true));
-            if (body != null) { TextView message = text(a, body.toString(), 12, Main.SOFT, false); message.setMaxLines(2); copy.addView(message); }
-            card.setOnClickListener(v -> { try { if (n.contentIntent != null) n.contentIntent.send(); close.run(); } catch (PendingIntent.CanceledException ignored) { } });
-            TextView x = text(a, "×", 22, Main.MUTED, true); x.setGravity(Gravity.CENTER); card.addView(x, new LinearLayout.LayoutParams(px(d, 34), px(d, 42))); x.setOnClickListener(v -> { MediaListener.dismiss(sbn.getKey()); list.removeView(card); });
-        }
-        clear.setOnClickListener(v -> { for (StatusBarNotification sbn : notes) MediaListener.dismiss(sbn.getKey()); list.removeAllViews(); TextView empty = text(a, "You're all caught up", 14, Main.MUTED, false); empty.setGravity(Gravity.CENTER); list.addView(empty, new LinearLayout.LayoutParams(-1, px(d, 90))); });
+        LinearLayout header = row();
+        header.setPadding(dp(6), dp(4), 0, dp(2));
+        TextView time = label(DateFormat.getTimeFormat(activity).format(new Date()), 29, text, true);
+        header.addView(time, new LinearLayout.LayoutParams(-2, dp(52)));
+        TextView date = label(DateFormat.format("EEE, MMM d", new Date()).toString(), 13, muted, false);
+        date.setPadding(dp(12), 0, dp(8), 0);
+        header.addView(date, new LinearLayout.LayoutParams(0, dp(52), 1));
+        TextView done = button("Done");
+        done.setOnClickListener(v -> close.run());
+        header.addView(done, new LinearLayout.LayoutParams(dp(72), dp(38)));
+        sheet.addView(header);
+
+        LinearLayout content = wide ? row() : column();
+        content.setGravity(Gravity.TOP);
+        sheet.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout controls = controls(brightness, setBrightness);
+        LinearLayout.LayoutParams controlsSize = wide
+            ? new LinearLayout.LayoutParams(0, -2, 1) : new LinearLayout.LayoutParams(-1, -2);
+        if (wide) controlsSize.rightMargin = dp(12);
+        else controlsSize.bottomMargin = dp(8);
+        content.addView(controls, controlsSize);
+
+        LinearLayout notifications = notifications();
+        content.addView(notifications, wide ? new LinearLayout.LayoutParams(0, -1, 1.25f)
+            : new LinearLayout.LayoutParams(-1, 0, 1));
         return overlay;
     }
-    private static void addTile(Activity a, LinearLayout row, float d, String label, String action) {
-        TextView tile = text(a, label, 12, Main.TEXT, true); tile.setGravity(Gravity.CENTER); tile.setBackground(round(Main.CARD, px(d, 13)));
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, px(d, 58), 1); p.rightMargin = px(d, 7); row.addView(tile, p); tile.setOnClickListener(v -> open(a, action));
+
+    private LinearLayout controls(int brightness, Main.IntCb setBrightness) {
+        LinearLayout group = panel();
+        if (activity.getResources().getConfiguration().screenWidthDp >= 640) {
+            group.addView(label("Quick controls", 17, text, true), new LinearLayout.LayoutParams(-1, dp(34)));
+        }
+        LinearLayout first = row(), second = row();
+        addTile(first, "wifi", "Wi-Fi", Settings.ACTION_WIFI_SETTINGS, true, true);
+        addTile(first, "bluetooth", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS, true, false);
+        addTile(second, "music_note", "Sound", Settings.ACTION_SOUND_SETTINGS, false, true);
+        addTile(second, "settings", "System settings", Settings.ACTION_SETTINGS, false, false);
+        group.addView(first);
+        LinearLayout.LayoutParams secondSize = new LinearLayout.LayoutParams(-1, -2);
+        secondSize.topMargin = dp(5);
+        group.addView(second, secondSize);
+
+        LinearLayout brightnessRow = row();
+        brightnessRow.setPadding(dp(12), 0, dp(6), 0);
+        brightnessRow.setBackground(pill(tile, 22));
+        brightnessRow.addView(new Faro.Icon(activity, Faro.I_SUN, text),
+            new LinearLayout.LayoutParams(dp(23), dp(23)));
+        SeekBar slider = new SeekBar(activity);
+        slider.setMax(95);
+        slider.setProgress(Math.max(0, brightness - 5));
+        slider.setContentDescription("Screen brightness");
+        if (Build.VERSION.SDK_INT >= 21) {
+            ColorStateList tint = ColorStateList.valueOf(text);
+            slider.setThumbTintList(tint);
+            slider.setProgressTintList(tint);
+        }
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (fromUser) setBrightness.on(progress + 5);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        brightnessRow.addView(slider, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, dp(40));
+        size.topMargin = dp(8);
+        group.addView(brightnessRow, size);
+        return group;
     }
-    private static void open(Activity a, String action) { try { a.startActivity(new Intent(action)); } catch (Throwable e) { Toast.makeText(a, "Setting unavailable", Toast.LENGTH_SHORT).show(); } }
-    private static String appName(Activity a, StatusBarNotification s) { try { ApplicationInfo i = a.getPackageManager().getApplicationInfo(s.getPackageName(), 0); return a.getPackageManager().getApplicationLabel(i).toString(); } catch (Throwable e) { return s.getPackageName(); } }
-    private static TextView text(Activity a, String v, int size, int color, boolean bold) { TextView t = new TextView(a); t.setText(v); t.setTextSize(size); t.setTextColor(color); if (bold) t.setTypeface(null, 1); t.setGravity(Gravity.CENTER_VERTICAL); return t; }
-    private static android.graphics.drawable.GradientDrawable round(int color, int radius) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setColor(color); g.setCornerRadius(radius); return g; }
-    private static int px(float d, int n) { return (int)(d * n + .5f); }
+
+    private void addTile(LinearLayout parent, String asset, String title, String action,
+            boolean primary, boolean first) {
+        LinearLayout button = row();
+        button.setPadding(dp(11), 0, dp(5), 0);
+        button.setBackground(pill(primary ? active : tile, primary ? 19 : 13));
+        ImageView glyph = new ImageView(activity);
+        try (InputStream stream = activity.getAssets().open("ic/" + asset + ".png")) {
+            glyph.setImageBitmap(BitmapFactory.decodeStream(stream));
+        } catch (IOException ignored) { }
+        glyph.setColorFilter(text);
+        button.addView(glyph, new LinearLayout.LayoutParams(dp(21), dp(21)));
+        TextView name = label(title, 13, text, true);
+        name.setPadding(dp(8), 0, 0, 0);
+        button.addView(name, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(primary ? 48 : 43), 1);
+        if (first) size.rightMargin = dp(5);
+        parent.addView(button, size);
+        button.setContentDescription(title);
+        button.setOnClickListener(v -> open(action));
+    }
+
+    private LinearLayout notifications() {
+        LinearLayout group = panel();
+        LinearLayout header = row();
+        header.addView(label("Notifications", 17, text, true), new LinearLayout.LayoutParams(0, dp(36), 1));
+        clear.setGravity(Gravity.CENTER);
+        clear.setPadding(dp(12), 0, dp(12), 0);
+        clear.setBackground(pill(tile, 14));
+        header.addView(clear, new LinearLayout.LayoutParams(-2, dp(32)));
+        group.addView(header);
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        scroll.addView(notificationRows);
+        group.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        List<StatusBarNotification> notes = MediaListener.snapshot();
+        java.util.Collections.sort(notes, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
+        showNotifications(notes);
+        clear.setOnClickListener(v -> {
+            for (StatusBarNotification note : notes) if (note.isClearable()) MediaListener.dismiss(note.getKey());
+            java.util.Iterator<StatusBarNotification> iterator = notes.iterator();
+            while (iterator.hasNext()) if (iterator.next().isClearable()) iterator.remove();
+            showNotifications(notes);
+        });
+        return group;
+    }
+
+    private void showNotifications(List<StatusBarNotification> notes) {
+        notificationRows.removeAllViews();
+        boolean dismissible = false;
+        for (StatusBarNotification note : notes) {
+            addNotification(note, notes);
+            dismissible |= note.isClearable();
+        }
+        clear.setVisibility(dismissible ? View.VISIBLE : View.GONE);
+        if (!notes.isEmpty()) return;
+
+        boolean connected = MediaListener.connected;
+        TextView empty = label(connected ? "You’re all caught up" : "Enable notification access", 15, muted, true);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(8), dp(12), dp(8), dp(12));
+        notificationRows.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+        if (!connected) {
+            empty.setBackground(pill(tile, 16));
+            empty.setOnClickListener(v -> open("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+        }
+    }
+
+    private void addNotification(StatusBarNotification note, List<StatusBarNotification> notes) {
+        Notification notification = note.getNotification();
+        CharSequence heading = notification.extras == null ? null : notification.extras.getCharSequence(Notification.EXTRA_TITLE);
+        CharSequence body = notification.extras == null ? null : notification.extras.getCharSequence(Notification.EXTRA_TEXT);
+        LinearLayout card = row();
+        card.setPadding(dp(10), dp(7), dp(8), dp(7));
+        card.setBackground(pill(tile, 16));
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        size.topMargin = dp(5);
+        notificationRows.addView(card, size);
+
+        ImageView icon = new ImageView(activity);
+        try { icon.setImageDrawable(activity.getPackageManager().getApplicationIcon(note.getPackageName())); }
+        catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            if (Build.VERSION.SDK_INT >= 23 && notification.getSmallIcon() != null) icon.setImageIcon(notification.getSmallIcon());
+        }
+        card.addView(icon, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        LinearLayout copy = column();
+        copy.setPadding(dp(9), 0, dp(5), 0);
+        card.addView(copy, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView title = label(heading == null ? note.getPackageName() : heading, 14, text, true);
+        title.setMaxLines(2);
+        copy.addView(title);
+        if (body != null) {
+            TextView message = label(body, 12, muted, false);
+            message.setMaxLines(2);
+            copy.addView(message);
+        }
+        if (notification.contentIntent != null) card.setOnClickListener(v -> {
+            try { notification.contentIntent.send(); close.run(); }
+            catch (PendingIntent.CanceledException ignored) { }
+        });
+        if (note.isClearable()) {
+            TextView dismiss = button("×");
+            dismiss.setContentDescription("Dismiss notification");
+            card.addView(dismiss, new LinearLayout.LayoutParams(dp(36), dp(36)));
+            dismiss.setOnClickListener(v -> {
+                MediaListener.dismiss(note.getKey());
+                notes.remove(note);
+                showNotifications(notes);
+            });
+        }
+    }
+
+    private LinearLayout panel() {
+        LinearLayout group = column();
+        group.setPadding(dp(10), dp(6), dp(10), dp(10));
+        group.setBackground(CarTheme.flatPanel(panel, dp(20)));
+        return group;
+    }
+
+    private TextView button(String title) {
+        TextView button = label(title, 13, text, true);
+        button.setGravity(Gravity.CENTER);
+        button.setBackground(pill(tile, 19));
+        return button;
+    }
+
+    private void open(String action) {
+        try { activity.startActivity(new Intent(action)); }
+        catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(activity, "Setting unavailable", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private Drawable pill(int color, int radius) {
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(radius));
+        return background;
+    }
+
+    private LinearLayout row() {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        return row;
+    }
+
+    private LinearLayout column() {
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        return column;
+    }
+
+    private TextView label(CharSequence value, int size, int color, boolean bold) {
+        TextView label = new TextView(activity);
+        label.setText(value);
+        label.setTextSize(size);
+        label.setTextColor(color);
+        if (bold) label.setTypeface(null, android.graphics.Typeface.BOLD);
+        label.setGravity(Gravity.CENTER_VERTICAL);
+        return label;
+    }
+
+    private int dp(int value) { return Math.round(value * density); }
 }

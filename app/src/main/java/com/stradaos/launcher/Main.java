@@ -111,6 +111,7 @@ public class Main extends Activity {
     private FrameLayout board;
     private FrameLayout drawer;
     private FrameLayout notificationShade;
+    private View outgoingHomeOverlay;
     private float s = 1f;
     private int builtW, builtH;
     /** Ancho extra (en unidades de 1024x600) en pantallas más anchas. */
@@ -235,7 +236,8 @@ public class Main extends Activity {
 
         root = new FrameLayout(this) {
             private float swipeDownY, swipeDownX;
-            private boolean swipeDrawerAtDown, swipeFromBottom, swipeFromTop, swipeCaptured, settingsDriveLockAtDown;
+            private boolean swipeDrawerAtDown, swipeFromBottom, swipeFromRight, swipeShadeAtDown;
+            private boolean swipeCaptured, openShadeFromSwipe, settingsDriveLockAtDown;
             private final int swipeSlop = android.view.ViewConfiguration.get(Main.this).getScaledTouchSlop();
 
             @Override public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -245,25 +247,30 @@ public class Main extends Activity {
                         && movingForUiLock();
                     if (settingsDriveLockAtDown) return true;
                     swipeDownX = e.getX(); swipeDownY = e.getY();
-                    swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true); swipeCaptured = false;
+                    swipeShadeAtDown = notificationShade != null && swipeDownY <= 90 * uiS;
+                    swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true);
+                    swipeCaptured = openShadeFromSwipe = false;
                     swipeFromBottom = drawer == null && notificationShade == null && prefs.getBoolean("drawer_swipe", true) && settingsView == null && idleView == null
                         && vpanel == null && (ppanel == null || !ppanel.isOpen())
                         && swipeDownY >= getHeight() - Math.max(swipeSlop * 2, 76 * uiS);
-                    swipeFromTop = SDK >= 20 && drawer == null && notificationShade == null && settingsView == null && idleView == null
+                    swipeFromRight = SDK >= 20 && drawer == null && notificationShade == null && settingsView == null && idleView == null
                         && vpanel == null && (ppanel == null || !ppanel.isOpen())
-                        && swipeDownY <= Math.max(swipeSlop * 2, 140 * uiS);
+                        && swipeDownX >= getWidth() - Math.max(swipeSlop * 3, 96 * uiS);
                     return false;
                 }
-                if (action == MotionEvent.ACTION_MOVE && !swipeCaptured && (swipeDrawerAtDown || swipeFromBottom || swipeFromTop)) {
-                    float dx = e.getX() - swipeDownX, dy = e.getY() - swipeDownY;
-                    float threshold = Math.max(swipeSlop * 2, 48 * uiS);
-                    if (Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.2f
-                            && (swipeDrawerAtDown ? dy > 0 : swipeFromBottom ? dy < 0 : dy > 0)) {
-                        swipeCaptured = true;
-                        return true;
-                    }
-                }
+                if (action == MotionEvent.ACTION_MOVE) captureHomeSwipe(e);
                 return swipeCaptured;
+            }
+
+            private void captureHomeSwipe(MotionEvent event) {
+                if (swipeCaptured || !(swipeDrawerAtDown || swipeFromBottom || swipeFromRight || swipeShadeAtDown)) return;
+                float dx = event.getX() - swipeDownX, dy = event.getY() - swipeDownY;
+                float threshold = Math.max(swipeSlop * 2, 48 * uiS);
+                openShadeFromSwipe = swipeFromRight && dx <= -threshold && -dx > Math.abs(dy) * 1.2f;
+                boolean verticalDirection = (swipeFromBottom || swipeShadeAtDown) && dy < 0
+                    || swipeDrawerAtDown && dy > 0;
+                swipeCaptured = openShadeFromSwipe || (verticalDirection
+                    && Math.abs(dy) >= threshold && Math.abs(dy) > Math.abs(dx) * 1.2f);
             }
 
             @Override public boolean onTouchEvent(MotionEvent e) {
@@ -274,14 +281,17 @@ public class Main extends Activity {
                     } else if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) settingsDriveLockAtDown = false;
                     return true;
                 }
-                if (!swipeCaptured) return super.onTouchEvent(e);
                 int action = e.getActionMasked();
+                if (action == MotionEvent.ACTION_MOVE) captureHomeSwipe(e);
+                if (!swipeCaptured) return super.onTouchEvent(e);
                 if (action == MotionEvent.ACTION_UP) {
-                    if (swipeFromTop) showNotificationShade();
+                    if (swipeShadeAtDown) closeNotificationShade();
+                    else if (openShadeFromSwipe) showNotificationShade();
                     else if (swipeDrawerAtDown) closeDrawer(); else openDrawer();
                 }
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    swipeCaptured = false; swipeFromBottom = false; swipeFromTop = false; swipeDrawerAtDown = false;
+                    swipeCaptured = openShadeFromSwipe = swipeFromBottom = swipeFromRight = false;
+                    swipeDrawerAtDown = swipeShadeAtDown = false;
                 }
                 return true;
             }
@@ -1431,14 +1441,53 @@ public class Main extends Activity {
      * pantalla completa y lo anota en el registro de fallos.
      */
     private void showNotificationShade() {
-        if (notificationShade != null || root == null) return;
-        notificationShade = NotificationShade.create(this, new Runnable() { public void run() { closeNotificationShade(); } });
-        root.addView(notificationShade, new FrameLayout.LayoutParams(-1, -1));
+        if (notificationShade != null || drawer != null || root == null) return;
+        int brightness = prefs.getInt("prius_display_brightness", 75);
+        notificationShade = NotificationShade.create(this, this::closeNotificationShade, brightness, level -> {
+            prefs.edit().putInt("prius_display_brightness", level).apply();
+            applyPriusBrightness(level);
+        });
+        openHomeOverlay(notificationShade, true);
     }
 
     private void closeNotificationShade() {
-        if (notificationShade != null && root != null) root.removeView(notificationShade);
+        FrameLayout shade = notificationShade;
+        if (shade == null) return;
         notificationShade = null;
+        closeHomeOverlay(shade, true);
+    }
+
+    private void openHomeOverlay(View overlay, boolean fromRight) {
+        removeOutgoingHomeOverlay();
+        if (fromRight) overlay.setTranslationX(root.getWidth());
+        else overlay.setTranslationY(root.getHeight());
+        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        android.view.ViewPropertyAnimator motion = overlay.animate();
+        if (fromRight) motion.translationX(0);
+        else motion.translationY(0);
+        motion.setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    private void closeHomeOverlay(View overlay, boolean toRight) {
+        removeOutgoingHomeOverlay();
+        overlay.animate().cancel();
+        outgoingHomeOverlay = overlay;
+        android.view.ViewPropertyAnimator motion = overlay.animate();
+        if (toRight) motion.translationX(root.getWidth());
+        else motion.translationY(root.getHeight());
+        motion.setDuration(190)
+            .setInterpolator(new android.view.animation.AccelerateInterpolator())
+            .withEndAction(() -> {
+                if (outgoingHomeOverlay == overlay) removeOutgoingHomeOverlay();
+            }).start();
+    }
+
+    private void removeOutgoingHomeOverlay() {
+        View overlay = outgoingHomeOverlay;
+        if (overlay == null) return;
+        outgoingHomeOverlay = null;
+        overlay.animate().cancel();
+        root.removeView(overlay);
     }
 
     private void sizeStorm(int w, int hh) {
@@ -1595,6 +1644,12 @@ public class Main extends Activity {
     private void build0(int W, int H) {
         releaseCardPages();
         clReset();
+        removeOutgoingHomeOverlay();
+        if (notificationShade != null) {
+            notificationShade.animate().cancel();
+            notificationShade = null;
+        }
+        if (drawer != null) drawer.animate().cancel();
         root.removeAllViews();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
         // versión de prueba: simular otra pantalla (p. ej. una ancha de 1920x720 en una tablet)
@@ -1642,7 +1697,7 @@ public class Main extends Activity {
         priusMusicPlay = null;
         Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
         if (prefs.contains("prius_display_brightness")) {
-            applyPriusBrightness(Prem.prius() ? prefs.getInt("prius_display_brightness", 75) : -1);
+            applyPriusBrightness(prefs.getInt("prius_display_brightness", 75));
         }
         LiveMapView.headingUp = Nav.active != null || mapHeadingPreference();
         mapOnly = premium && Prem.mapOnlyOk() && prefs.getBoolean("prem_map_only", false);   // Cobalto y Faro son fijos: sin «Solo mapa»
@@ -18209,7 +18264,7 @@ public class Main extends Activity {
     }
 
     private void openDrawer0() {
-        if (drawer != null) return;
+        if (drawer != null || notificationShade != null) return;
         loadApps();
         drawer = new FrameLayout(this);
         drawer.setBackgroundColor((BG & 0x00FFFFFF) | 0xF5000000);
@@ -18427,7 +18482,7 @@ public class Main extends Activity {
         glp.rightMargin = (int) (16 * s);
         drawer.addView(grid, glp);
 
-        root.addView(drawer, new FrameLayout.LayoutParams(-1, -1));
+        openHomeOverlay(drawer, false);
     }
 
     // ── apps ocultas del cajón ──
@@ -18548,10 +18603,10 @@ public class Main extends Activity {
     }
 
     private void closeDrawer() {
-        if (drawer != null) {
-            root.removeView(drawer);
-            drawer = null;
-        }
+        FrameLayout tray = drawer;
+        if (tray == null) return;
+        drawer = null;
+        closeHomeOverlay(tray, false);
     }
 
     // ── ícono propio de una app (cajón → dejar presionada → «Editar ícono») ──

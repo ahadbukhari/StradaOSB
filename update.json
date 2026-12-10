@@ -1,6 +1,6 @@
 {
-  "version": "2.48.1",
-  "notes": "# B Launcher 2.48.1\n\n- Car, Car Nightfall, and Car Meridian now share dashboard controls and 14 background swatches that adapt to light and dark mode.\n- Car Meridian has one continuous grain-textured music and shortcut background. The vehicle panel has its own tint.\n- The speedometer shows 0 at idle, and the music source buttons sit on the right in Nightfall and Meridian.\n- Prius Browser and Prius Files are built into B Launcher. Their shortcuts open the built-in screens on supported Android versions.\n- Added the upstream StradaOS 2.48.0 changes for GPS, mapped road speed limits and alerts, and OBD trip distance.\n- Includes the launcher notification shade for devices that grant notification access.\n\nInstall over B Launcher 2.47.4 through 2.47.6 to keep your settings. Physical TS7 Bluetooth playback and USB transfers still need verification.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.1",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.1/StradaOSB-2.48.1.apk"
+  "version": "2.48.2",
+  "notes": "# B Launcher 2.48.2\n\n- Swipe inward from the right side of the home screen to open the launcher’s redesigned notification shade.\n- The shade has large quick controls, a brightness slider, light and dark styling, and a separate notification list on wide screens.\n- The app tray slides up to open and down to close.\n\nInstall over B Launcher 2.48.1 to keep your settings. Enable notification access to display notifications in the launcher shade.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.2",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.2/StradaOSB-2.48.2.apk"
 }

@@ -21,8 +21,8 @@ android {
         minSdk play ? 23 : 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas (Play exige 36).
         targetSdk play ? 36 : 28
-        versionCode 93
-        versionName '2.48.1'
+        versionCode 94
+        versionName '2.48.2'
         manifestPlaceholders = [appLabel: 'B Launcher']
     }
 
