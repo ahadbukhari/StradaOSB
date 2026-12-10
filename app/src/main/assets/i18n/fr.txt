@@ -1931,7 +1931,6 @@ Se guarda en StradaDiag/caratulas.txt	Enregistré dans StradaDiag/caratulas.txt
 # mapa: navegar hasta aquí y posición del carro (#68)
 Navegar hasta aquí	Naviguer jusqu'ici
 Posición del carro	Position de la voiture
-Abajo: al navegar ves más camino por delante (con el mapa según tu dirección)	En bas : pendant la navigation, voir plus de route devant vous (avec la carte selon votre direction)
 Centro	Centre
 Abajo	En bas
 # 2.38: bienvenida (#80, #48) y exportar la app Bluetooth de fábrica (#79)
@@ -2251,3 +2250,52 @@ Inicio: apareció {} y se volvió a StradaOS	Accueil : {} est apparu et StradaOS
 luz encendida	voyant allumé
 luz apagada	voyant éteint
 1 código	1 code
+Abajo: ves más camino por delante, con o sin ruta (con el mapa según tu dirección)	En bas : voyez plus de route devant, avec ou sans itinéraire (carte orientée dans le sens de la marche)
+Satélites: el GPS no ha informado ninguno	Satellites : le GPS n'en a signalé aucun
+Satélites: {} a la vista · {} en uso	Satellites : {} visibles · {} utilisés
+Satélites: {} a la vista · {} en uso (hace {} s)	Satellites : {} visibles · {} utilisés (il y a {} s)
+Alerta de velocidad	Alerte de vitesse
+Aviso rojo en la pantalla al llegar a esta velocidad, con o sin ruta	Avertissement rouge à l'écran quand vous atteignez cette vitesse, avec ou sans itinéraire
+Sonido de la alerta	Son de l'alerte
+Un pitido al pasarla y cada 15 s mientras sigas por encima	Un bip quand vous la dépassez, puis toutes les 15 s tant que vous restez au-dessus
+Más de {}	Plus de {}
+Límites y alertas de vía	Limitations et alertes routières
+Límite de velocidad de la vía	Limitation de vitesse de la route
+La señal con el límite de la calle por donde vas, con o sin ruta. Los datos son de OpenStreetMap y necesitan internet la primera vez que pasas por un camino; si la vía no tiene el límite cargado, no sale	Le panneau avec la limitation de la rue où vous roulez, avec ou sans itinéraire. Les données viennent d'OpenStreetMap et demandent internet la première fois que vous passez sur une route ; si la route n'a pas de limitation renseignée, il n'apparaît pas
+Sonido al pasarte del límite	Son en cas de dépassement
+La señal se pone roja al pasarte	Le panneau devient rouge quand vous dépassez
+Sin sonido	Sans son
+Un pitido	Un bip
+Un pitido y luego repetido	Un bip, puis répété
+Pitido repetido desde	Bip répété à partir de
+Cada 5 s mientras vayas así de rápido por encima del límite	Toutes les 5 s tant que vous êtes aussi au-dessus de la limite
+Alertas de vía	Alertes routières
+Un aviso antes de llegar a radares, pasos de tren y otros puntos de la vía, con o sin ruta (OpenStreetMap, con internet)	Un avertissement avant les radars, les passages à niveau et d'autres points de la route, avec ou sans itinéraire (OpenStreetMap, avec internet)
+Radares de velocidad	Radars
+Pasos a nivel (tren)	Passages à niveau (train)
+Reductores de velocidad	Ralentisseurs
+Peajes	Péages
+Túneles	Tunnels
+Solo cuando vas a más de 25 km/h	Seulement au-dessus de 25 km/h
+Solo cuando vas a más de 15 mph	Seulement au-dessus de 15 mph
+Cómo avisar	Comment avertir
+El aviso siempre sale en la pantalla	L'avertissement s'affiche toujours à l'écran
+Solo en la pantalla	Seulement à l'écran
+Con un pitido	Avec un bip
+Con voz	Avec la voix
+Cuándo avisar	Quand avertir
+Según tu velocidad: unos segundos antes de llegar	Selon votre vitesse : quelques secondes avant d'arriver
+Antes	Plus tôt
+Vías guardadas	Routes enregistrées
+Para usarlas sin internet. Toca para borrarlas	Pour les utiliser sans internet. Touchez pour les supprimer
+1 zona	1 zone
+{} zonas	{} zones
+Radar de velocidad	Radar
+Paso a nivel	Passage à niveau
+Reductor de velocidad	Ralentisseur
+Peaje	Péage
+Túnel	Tunnel
+Paso a nivel adelante	Passage à niveau devant
+Reductor de velocidad adelante	Ralentisseur devant
+Peaje adelante	Péage devant
+Túnel adelante	Tunnel devant

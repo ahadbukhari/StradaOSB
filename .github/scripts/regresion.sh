@@ -239,6 +239,8 @@ if part 1; then
   step mapa-3d-seguir explorar:0 4
   step mapa-3d-abajo carro:abajo 4
   step mapa-3d-nav-salir nav-salir 3
+  # ── 2.47.2 (#124, #104): «Abajo» también sin ruta (3D, flecha acostada) ──
+  step mapa-3d-abajo-sin-ruta calle-demo:Avenida_Carrera_68 4
   step mapa-3d-centro carro:centro 2
   for t in faro carbono cards cockpit mirage aurora cobalto; do step "mapa-3d-$t" "tema-premium:$t" 6; done
   step mapa-3d-cockpit-mapa cabina:1 4
@@ -249,6 +251,11 @@ if part 1; then
   step mapa-3d-gratis tema-gratis:1 5
   step mapa-3d-norte rumbo:0 4
   step mapa-2d mapa-3d:0 3
+  # ── 2.47.2 (#124): en 2D, con el mapa según tu dirección y sin ruta, «Abajo» baja el carro ──
+  step abajo-2d-rumbo rumbo:1 5
+  step abajo-2d-sin-ruta carro:abajo 4
+  step abajo-2d-centro carro:centro 3
+  step abajo-2d-norte rumbo:0 4
   step calle-normal calle-demo: 2
   step calle-off calle:0 2
   step calle-on calle:1 2
@@ -301,7 +308,12 @@ if part 1; then
     step "centro-$n-mapa" centro:mapa 5
     step "centro-$n-explorar" explorar:1 3
     step "centro-$n-seguir" explorar:0 2
+    # 2.48: la señal del límite de la vía (pasado = roja) y el aviso de una alerta de vía en cada tema
+    step "centro-$n-limite" limite-demo:60:72 3
+    step "centro-$n-alerta" alerta-demo:1 3
   done
+  step limite-tema-quitar limite-demo:0:0 2
+  step alerta-tema-quitar alerta-demo:0 2
   step ajustes-mapa-video ajustes:7 4
   scroll; scroll; shot "$(printf %03d $N)-ajustes-mapa-video-medio"
   step centro-solo centro:solo 5
@@ -313,6 +325,38 @@ if part 2; then
   # ── diálogos y pantallas sueltas ──
   for d in diag-reproductor diag-mapa clima cajon ocultas musica demo-aceite reposo; do step "$d" "$d" 5 1; done
   step inicio inicio 3
+  # ── 2.47.2 (#121): alerta de velocidad (aviso rojo arriba), su ajuste y quitarla ──
+  step vel-alerta vel-alerta:100:112 3
+  step vel-alerta-ajuste ajustes:1 4
+  scroll; scroll; scroll; shot "$(printf %03d $N)-vel-alerta-ajuste-medio"
+  adb shell input keyevent 4; sleep 2
+  step vel-alerta-mph unidad:mph 5
+  step vel-alerta-mph-aviso vel-alerta:100:110 3
+  step vel-alerta-km unidad:auto 5
+  step vel-alerta-quitar vel-alerta:0:0 3
+  # ── 2.48 (#93, #96, #101): límite de la vía y alertas de vía. «vias-real» baja de verdad la tesela de OpenStreetMap
+  # (Overpass) del punto del emulador y la anota en vias.txt; los demás pasos usan datos de prueba ──
+  step vias-real vias-real 30
+  adb logcat -d -s StradaVias > $OUT/vias.txt 2>/dev/null
+  step limite-demo limite-demo:60:55 3
+  step limite-demo-pasado limite-demo:60:80:2 4
+  step limite-alerta-radar alerta-demo:1 3
+  step limite-dos-avisos vel-alerta:70:80 3
+  step limite-alerta-tren alerta-demo:2 3
+  step limite-alerta-reductor alerta-demo:3 3
+  step limite-mph unidad:mph 5
+  step limite-mph-pasado limite-demo:60:80:0 3
+  step limite-km unidad:auto 5
+  step limite-quitar-avisos vel-alerta:0:0 2
+  step limite-alerta-quitar alerta-demo:0 2
+  step limite-quitar limite-demo:0:0:0 3
+  step vias-ajustes-on pref:road_alerts=true 2
+  step vias-ajustes ajustes:7 4
+  scroll; scroll; shot "$(printf %03d $N)-vias-ajustes-medio"
+  scroll; shot "$(printf %03d $N)-vias-ajustes-medio2"
+  scroll; shot "$(printf %03d $N)-vias-ajustes-abajo"
+  adb shell input keyevent 4; sleep 2
+  step vias-ajustes-off pref:road_alerts= 2
   # ── 2.41 (PR #82): ícono propio de cada app (editor, y los íconos de prueba en el cajón y la barra, claro y oscuro) ──
   step icono-editor icono-editor 4 1
   step icono-demo icono-demo:1 5

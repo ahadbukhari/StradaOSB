@@ -1916,7 +1916,6 @@ Se guarda en StradaDiag/caratulas.txt	Mentve ide: StradaDiag/caratulas.txt
 # mapa: navegar hasta aquí y posición del carro (#68)
 Navegar hasta aquí	Navigálás ide
 Posición del carro	Az autó helyzete
-Abajo: al navegar ves más camino por delante (con el mapa según tu dirección)	Lent: navigáció közben többet látsz az előtted lévő útból (haladási irányú térképpel)
 Centro	Középen
 Abajo	Lent
 # 2.38: bienvenida (#80, #48) y exportar la app Bluetooth de fábrica (#79)
@@ -2236,3 +2235,52 @@ Inicio: apareció {} y se volvió a StradaOS	Kezdőlap: megjelent a(z) {}, és v
 luz encendida	lámpa ég
 luz apagada	lámpa nem ég
 1 código	1 kód
+Abajo: ves más camino por delante, con o sin ruta (con el mapa según tu dirección)	Lent: több utat látsz magad előtt, útvonallal vagy anélkül (menetirányba forduló térképpel)
+Satélites: el GPS no ha informado ninguno	Műholdak: a GPS még egyet sem jelzett
+Satélites: {} a la vista · {} en uso	Műholdak: {} látható · {} használatban
+Satélites: {} a la vista · {} en uso (hace {} s)	Műholdak: {} látható · {} használatban ({} mp-e)
+Alerta de velocidad	Sebességriasztás
+Aviso rojo en la pantalla al llegar a esta velocidad, con o sin ruta	Piros figyelmeztetés a képernyőn, amikor eléred ezt a sebességet, útvonallal vagy anélkül
+Sonido de la alerta	Riasztás hangja
+Un pitido al pasarla y cada 15 s mientras sigas por encima	Egy sípszó, amikor túlléped, és 15 mp-enként, amíg felette maradsz
+Más de {}	{} felett
+Límites y alertas de vía	Sebességkorlátok és útfigyelmeztetések
+Límite de velocidad de la vía	Az út sebességkorlátja
+La señal con el límite de la calle por donde vas, con o sin ruta. Los datos son de OpenStreetMap y necesitan internet la primera vez que pasas por un camino; si la vía no tiene el límite cargado, no sale	A tábla annak az utcának a sebességkorlátjával, amelyen haladsz, útvonallal vagy anélkül. Az adatok az OpenStreetMapből származnak, és egy út első bejárásakor internet kell hozzájuk; ha az útnál nincs megadva korlát, nem jelenik meg
+Sonido al pasarte del límite	Hang a korlát túllépésekor
+La señal se pone roja al pasarte	A tábla pirosra vált, ha túllépted
+Sin sonido	Nincs hang
+Un pitido	Egy sípszó
+Un pitido y luego repetido	Egy sípszó, majd ismételve
+Pitido repetido desde	Ismételt sípszó ettől
+Cada 5 s mientras vayas así de rápido por encima del límite	5 mp-enként, amíg ennyivel a korlát felett vagy
+Alertas de vía	Útfigyelmeztetések
+Un aviso antes de llegar a radares, pasos de tren y otros puntos de la vía, con o sin ruta (OpenStreetMap, con internet)	Figyelmeztetés traffipaxok, vasúti átjárók és más útpontok előtt, útvonallal vagy anélkül (OpenStreetMap, internettel)
+Radares de velocidad	Traffipaxok
+Pasos a nivel (tren)	Vasúti átjárók
+Reductores de velocidad	Fekvőrendőrök
+Peajes	Útdíjkapuk
+Túneles	Alagutak
+Solo cuando vas a más de 25 km/h	Csak 25 km/h felett
+Solo cuando vas a más de 15 mph	Csak 15 mph felett
+Cómo avisar	Hogyan figyelmeztessen
+El aviso siempre sale en la pantalla	A figyelmeztetés mindig megjelenik a képernyőn
+Solo en la pantalla	Csak a képernyőn
+Con un pitido	Sípszóval
+Con voz	Hanggal
+Cuándo avisar	Mikor figyelmeztessen
+Según tu velocidad: unos segundos antes de llegar	A sebességed szerint: néhány másodperccel előtte
+Antes	Korábban
+Vías guardadas	Mentett utak
+Para usarlas sin internet. Toca para borrarlas	Internet nélküli használathoz. Koppints a törléshez
+1 zona	1 terület
+{} zonas	{} terület
+Radar de velocidad	Traffipax
+Paso a nivel	Vasúti átjáró
+Reductor de velocidad	Fekvőrendőr
+Peaje	Útdíjkapu
+Túnel	Alagút
+Paso a nivel adelante	Vasúti átjáró előre
+Reductor de velocidad adelante	Fekvőrendőr előre
+Peaje adelante	Útdíjkapu előre
+Túnel adelante	Alagút előre

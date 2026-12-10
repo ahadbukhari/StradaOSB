@@ -22,6 +22,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryProductDetailsResult;
 import com.android.billingclient.api.QueryPurchasesParams;
+import com.android.billingclient.api.UnfetchedProduct;
 
 import java.security.KeyFactory;
 import java.security.PublicKey;
@@ -53,8 +54,13 @@ final class Pay {
     interface Cb { void done(int code); }
 
     /** Llave pública de licencias de la app en Play Console (Monetizar → Configuración de monetización). Es pública:
-     *  con ella se revisa la firma de cada compra. Vacía: no se revisa (hasta que la app exista en Play Console). */
-    private static final String PLAY_KEY = "";
+     *  con ella se revisa la firma de cada compra (copiada de Play Console el 7 dic. 2026). */
+    private static final String PLAY_KEY =
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuG+z2wudJPLJS87L7mAIXFXSokI7S4Fg"
+            + "2biFHK76//1cqK1GaNIY0MVU8ZmdqTMrUmCPcBOXhQmS3YAQQjE1Nrw3O45nC9wyxqkGmT8tLlcL"
+            + "nn5A23KOsERLvzRIADiAugqkq4AMCvw4yfL6KJzVu0vXCPmyM+kqIzAOUTdcNjIEFCslb0G2s5nK"
+            + "2RcZVNPr60Y5BdkL2vUh5GROCKfWsfKWMuIr0/avlijWrGKdZJiprDBNVRZQXjBls1fME180netM"
+            + "/OLjksGLYzEpJ9yvhCWPlcF1RjWPTVt9njE43LGTM6jNqIaAplKBgrucY/i9Ukckw3s3wBFJG4hix6hqBwIDAQAB";
 
     private static final String PREF_OWNED = "play_owned", PREF_PENDING = "play_pending";
     private static final Handler H = new Handler(Looper.getMainLooper());
@@ -206,7 +212,16 @@ final class Pay {
                                 details.put(t, d);
                                 notForSale.remove(t);
                             }
-                            if (details.isEmpty()) lastDebug = "0 · Play no tiene los productos tema_* para " + c.getPackageName();
+                            if (details.isEmpty()) {
+                                // Por qué no llegaron (Billing 8+): 3 = no existe para este paquete/cuenta, 4 = sin opción de compra válida, 2 = ID inválido.
+                                StringBuilder sb = new StringBuilder("0 · ").append(c.getPackageName());
+                                try {
+                                    List<UnfetchedProduct> miss = res.getUnfetchedProductList();
+                                    if (miss != null) for (UnfetchedProduct u : miss)
+                                        sb.append(" · ").append(u.getProductId()).append('=').append(u.getStatusCode());
+                                } catch (Throwable ignored) { }
+                                lastDebug = sb.toString();
+                            }
                             done(cb, details.isEmpty() ? NOT_FOR_SALE : OK);
                         }});
                     }

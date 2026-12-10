@@ -1931,7 +1931,6 @@ Se guarda en StradaDiag/caratulas.txt	Gespeichert in StradaDiag/caratulas.txt
 # mapa: navegar hasta aquí y posición del carro (#68)
 Navegar hasta aquí	Hierhin navigieren
 Posición del carro	Position des Autos
-Abajo: al navegar ves más camino por delante (con el mapa según tu dirección)	Unten: beim Navigieren mehr Straße voraus sehen (mit der Karte in Fahrtrichtung)
 Centro	Mitte
 Abajo	Unten
 # 2.38: bienvenida (#80, #48) y exportar la app Bluetooth de fábrica (#79)
@@ -2251,3 +2250,52 @@ Inicio: apareció {} y se volvió a StradaOS	Home: {} erschien und StradaOS kam 
 luz encendida	Leuchte an
 luz apagada	Leuchte aus
 1 código	1 Code
+Abajo: ves más camino por delante, con o sin ruta (con el mapa según tu dirección)	Unten: mehr Straße voraus sehen, mit oder ohne Route (Karte in Fahrtrichtung)
+Satélites: el GPS no ha informado ninguno	Satelliten: das GPS hat noch keine gemeldet
+Satélites: {} a la vista · {} en uso	Satelliten: {} sichtbar · {} genutzt
+Satélites: {} a la vista · {} en uso (hace {} s)	Satelliten: {} sichtbar · {} genutzt (vor {} s)
+Alerta de velocidad	Geschwindigkeitswarnung
+Aviso rojo en la pantalla al llegar a esta velocidad, con o sin ruta	Rote Warnung auf dem Bildschirm, wenn du diese Geschwindigkeit erreichst, mit oder ohne Route
+Sonido de la alerta	Warnton
+Un pitido al pasarla y cada 15 s mientras sigas por encima	Ein Piepton beim Überschreiten und alle 15 s, solange du darüber bleibst
+Más de {}	Über {}
+Límites y alertas de vía	Tempolimits und Straßenwarnungen
+Límite de velocidad de la vía	Tempolimit der Straße
+La señal con el límite de la calle por donde vas, con o sin ruta. Los datos son de OpenStreetMap y necesitan internet la primera vez que pasas por un camino; si la vía no tiene el límite cargado, no sale	Das Schild mit dem Tempolimit der Straße, auf der du fährst, mit oder ohne Route. Die Daten stammen aus OpenStreetMap und brauchen beim ersten Befahren einer Strecke Internet; ist für die Straße kein Limit eingetragen, erscheint nichts
+Sonido al pasarte del límite	Ton beim Überschreiten
+La señal se pone roja al pasarte	Das Schild wird rot, wenn du zu schnell bist
+Sin sonido	Kein Ton
+Un pitido	Ein Piepton
+Un pitido y luego repetido	Ein Piepton, dann wiederholt
+Pitido repetido desde	Wiederholter Piepton ab
+Cada 5 s mientras vayas así de rápido por encima del límite	Alle 5 s, solange du so weit über dem Limit bist
+Alertas de vía	Straßenwarnungen
+Un aviso antes de llegar a radares, pasos de tren y otros puntos de la vía, con o sin ruta (OpenStreetMap, con internet)	Eine Warnung vor Blitzern, Bahnübergängen und anderen Punkten auf der Straße, mit oder ohne Route (OpenStreetMap, mit Internet)
+Radares de velocidad	Blitzer
+Pasos a nivel (tren)	Bahnübergänge
+Reductores de velocidad	Bodenwellen
+Peajes	Mautstellen
+Túneles	Tunnel
+Solo cuando vas a más de 25 km/h	Nur wenn du schneller als 25 km/h fährst
+Solo cuando vas a más de 15 mph	Nur wenn du schneller als 15 mph fährst
+Cómo avisar	Wie warnen
+El aviso siempre sale en la pantalla	Die Warnung erscheint immer auf dem Bildschirm
+Solo en la pantalla	Nur auf dem Bildschirm
+Con un pitido	Mit Piepton
+Con voz	Mit Sprache
+Cuándo avisar	Wann warnen
+Según tu velocidad: unos segundos antes de llegar	Je nach Tempo: ein paar Sekunden vor der Stelle
+Antes	Früher
+Vías guardadas	Gespeicherte Straßen
+Para usarlas sin internet. Toca para borrarlas	Zur Nutzung ohne Internet. Tippen zum Löschen
+1 zona	1 Gebiet
+{} zonas	{} Gebiete
+Radar de velocidad	Blitzer
+Paso a nivel	Bahnübergang
+Reductor de velocidad	Bodenwelle
+Peaje	Mautstelle
+Túnel	Tunnel
+Paso a nivel adelante	Bahnübergang voraus
+Reductor de velocidad adelante	Bodenwelle voraus
+Peaje adelante	Mautstelle voraus
+Túnel adelante	Tunnel voraus

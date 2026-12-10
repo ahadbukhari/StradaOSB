@@ -15,7 +15,7 @@ Política de privacidad: https://lordnordic-debug.github.io/StradaOS/privacidad.
 StradaOS: launcher para carro
 
 **Descripción breve (máx. 80):**
-Inicio moderno para la pantalla Android de tu carro. Gratis, sin anuncios.
+Inicio moderno para la pantalla Android de tu carro. Sin anuncios ni cuentas.
 
 **Descripción completa (máx. 4000):**
 StradaOS le da una nueva vida a la pantalla Android de tu carro: reemplaza el menú genérico de fábrica por una pantalla de inicio moderna, clara y fácil de usar, sin tocar el sistema.
@@ -52,7 +52,7 @@ Nota: StradaOS no está afiliado a Google, Apple ni a ningún fabricante de veh�
 StradaOS: Car Launcher
 
 **Short description (max 80):**
-A modern home screen for your Android car screen. Free, no ads.
+A modern home screen for your Android car screen. No ads, no accounts.
 
 **Full description (max 4000):**
 StradaOS gives your Android car screen a new life: it replaces the generic factory menu with a modern, clean and easy home screen, without touching the system.
@@ -161,7 +161,7 @@ You need a car screen with StradaOS (free on Google Play and at github.com/lordn
 |---|---|
 | Política de privacidad | https://lordnordic-debug.github.io/StradaOS/privacidad.html |
 | Anuncios | No contiene anuncios |
-| Acceso a la app | Todas las funciones están disponibles sin acceso especial (sin cuentas). Los temas de pago se prueban con una cuenta de «tester de licencias». |
+| Detalles de acceso (antes «Acceso a la app») | StradaOS: **Sí** (temas de pago = productos únicos) → Agrega detalles → «Temas de pago», sin usuario ni contraseña, instrucciones en inglés: sin cuenta; 5 temas cosméticos de compra única por Google Play Billing; verlos en Ajustes → Personalización → Temas premium (vista previa + diálogo de compra). StradaOS Link: **No**. |
 | Clasificación de contenido (IARC) | Categoría «Utilidad, productividad, comunicación u otro»: todo «No» (sin violencia, sexo, lenguaje, drogas, apuestas, compras de artículos aleatorios; sin interacción entre usuarios; no comparte la ubicación con otros usuarios). StradaOS: «¿Permite compras digitales?» → Sí. Resultado esperado: Para todos / PEGI 3. |
 | Público objetivo | 18 años o más (no está dirigida a niños) |
 | App de noticias | No |
@@ -217,15 +217,15 @@ Criterio: se declara de más antes que de menos («efímero: No» porque esos se
 
 ## 5. Productos de compra única (StradaOS)
 
-Monetizar → Productos → Productos únicos. Precio: **5 USD** cada uno (Play calcula el precio local).
+Monetizar → Productos → Productos únicos. Precio: **5 USD** cada uno (Play calcula el precio local). Descripción: mínimo 50 caracteres. Categoría fiscal: «Ventas de apps digitales». Opción de compra `compra` (Comprar), **compatible con versiones anteriores** (Pay.java usa `getOneTimePurchaseOfferDetails()`, que solo ve esa opción).
 
 | ID del producto | Nombre | Descripción |
 |---|---|---|
-| tema_faro | Tema Faro | Tema premium con la foto de tu carro en su color. |
-| tema_carbono | Tema Carbono | Tema premium de tarjetas sobre fondo carbón, con el carro y su velocímetro. |
-| tema_cards | Tema Premium Cards | Tema premium de tarjetas, claro y oscuro. |
-| tema_cockpit | Tema Sport Cockpit | Tema premium tipo cabina deportiva. |
-| tema_mirage | Tema Mirage Glass | Tema premium de vidrio con la ventana del celular. |
+| tema_faro | Tema Faro | Tema premium con la foto del prototipo de un carro al cual puedes cambiarle su color. |
+| tema_carbono | Tema Carbono | Tema premium de tarjetas sobre fondo carbón, con la foto de tu carro y su velocímetro. |
+| tema_cards | Tema Premium Cards | Tema premium de tarjetas limpias en versión clara y oscura, con tu color de acento. |
+| tema_cockpit | Tema Sport Cockpit | Tema premium tipo cabina deportiva, con tablero en píldora y reproductor a la izquierda. |
+| tema_mirage | Tema Mirage Glass | Tema premium de vidrio translúcido con la ventana del celular y fondos elegibles. |
 
 Después: copiar la **clave de licencia** (Monetizar → Configuración de monetización → Licencias) a `PLAY_KEY` y agregar el correo de Andrés como **tester de licencias** (Configuración → Pruebas de licencias).
 
@@ -235,9 +235,9 @@ Después: copiar la **clave de licencia** (Monetizar → Configuración de monet
 
 Se hace primero con **StradaOS** y después se repite con **StradaOS Link** (sin el paso 5).
 
-1. **Verificar el teléfono** (Inicio → «Verifica tus números de teléfono» → Ver detalles).
+1. ✔ **Verificar el teléfono** (hecho 7 dic.; identidad aprobada por Google el 7 dic., 3:16 a. m.).
 2. **Crear app** → nombre (sección 1 o 2) · idioma predeterminado: Español (Latinoamérica) · App · Gratis · aceptar las declaraciones.
-3. **Subir el .aab a Prueba interna** (Pruebas → Prueba interna → Crear versión): Claude saca el .aab con `play.yml aab` y te lo entrega; Play App Signing con la llave de StradaOS (Claude te guía en ese paso). Testers: tu Gmail personal.
+3. **Subir el .aab a Prueba interna** (Pruebas → Prueba interna → Crear versión). Claude saca el .aab con `play.yml aab` (Release «play-aab») y lo entrega en el chat. **Llave de firma:** «Cambiar la llave de firma» → «Exportar y subir una llave de un almacén de claves Java» → descargar la *llave pública de cifrado* (.pem) y pasársela a Claude (es pública) → Claude lanza `play-llave.yml` con ella (`-f inputs[clave]="$(cat encryption_public_key.pem)"`; probado en seco el 7 dic.: el zip trae `encryptedPrivateKey` + `certificate.pem` con SHA-256 1B:8B…5D:99) → Andrés baja el artifact «llave-play» (1 día) de la página del run y sube `llave-play.zip`. NUNCA aceptar la llave generada por Google (rompería el Guard de Link, las licencias y el paso entre GitHub y Play). Testers: tu Gmail personal.
 4. **Panel → «Configura tu app»**, en este orden (respuestas en la sección 3): Política de privacidad → Acceso a la app → Anuncios → Clasificación de contenido → Público objetivo → App de noticias → Apps de salud → Funciones financieras → App del Gobierno → ID de publicidad → Seguridad de los datos → Categoría y datos de contacto → Ficha de Play Store principal (textos e imágenes de la sección 1 o 2; luego «Agregar traducción» → Inglés (EE. UU.)).
 5. **Solo StradaOS — productos** (Monetizar → Productos → Productos únicos): los 5 de la sección 5; después copiar la clave de licencias para `PLAY_KEY` y agregar tu Gmail en Configuración → Pruebas de licencias.
 6. **Declaraciones de permisos** (aparecen al revisar la versión): servicio en primer plano y Accesibilidad (sección 4, con los videos).
