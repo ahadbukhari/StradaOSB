@@ -34,6 +34,7 @@ public class FaroGauge extends View {
     private float max = 200, target, val;
     private long last;
     private int limit;
+    private int carBackground = CarTheme.backgroundColors(false)[0];
     private boolean gpsFix;
     private int text = 0xFFF2F3F5, muted = 0xFF8C919A, track = 0xFF2A2D33;
 
@@ -78,18 +79,17 @@ public class FaroGauge extends View {
         invalidate();
     }
 
+    void setCarBackground(int color) {
+        carBackground = color;
+        invalidate();
+    }
+
     void setGpsFix(boolean hasFix) {
         if (!openDial || gpsFix == hasFix) return;
         gpsFix = hasFix;
         setContentDescription(hasFix ? "GPS signal acquired" : "Searching for GPS signal");
         invalidate();
     }
-
-    static int priusSurface(boolean light) {
-        if (Prem.nightfall()) return light ? 0xF025414B : 0xF014293B;
-        return light ? 0xF035302F : 0xF02D2827;
-    }
-    static final int PRIUS_TEXT = 0xFFFFF7F3;
 
     /** 0 digital, 1 analógico, 2 mixto (el valor de la preferencia «speedo»). */
     public void setMode(int m) { mode = m; invalidate(); }
@@ -165,7 +165,9 @@ public class FaroGauge extends View {
         if (mode == 0) { drawDigital(c, w, h, cx, cy, d, frac, num, unit); return; }
 
         if (openDial) {
-            drawPriusDial(c, cx, cy, d, frac, !ok || "0".equals(num) ? "00" : num, unit);
+            String display = ok ? num : "0";
+            if (Prem.meridian()) drawMeridian(c, cx, cy, d, frac, display, unit);
+            else drawPriusDial(c, cx, cy, d, frac, display, unit);
             return;
         }
 
@@ -237,6 +239,38 @@ public class FaroGauge extends View {
         drawLimit(c, cx + r * 0.98f, cy - r * 0.86f, r * 0.20f);
     }
 
+    private void drawMeridian(Canvas canvas, float cx, float cy, float size,
+            float fraction, String speed, String unit) {
+        float y = cy + size * 0.275f;
+        float width = size * 0.92f;
+        float left = cx - width / 2f;
+        float step = width / 24f;
+
+        pBig.setColor(CarTheme.text(light));
+        pBig.setTextSize(size * 0.40f);
+        canvas.drawText(speed, cx, cy + size * 0.10f, pBig);
+
+        pUnit.setColor(CarTheme.muted(light));
+        pUnit.setTextSize(size * 0.064f);
+        canvas.drawText(unit, cx, cy + size * 0.21f, pUnit);
+        pDot.setColor(gpsFix ? 0xFF90C5A6 : CarTheme.MERIDIAN_ACCENT);
+        canvas.drawCircle(cx - size * 0.063f, cy - size * 0.29f, size * 0.012f, pDot);
+        canvas.drawText("GPS", cx + size * 0.031f, cy - size * 0.27f, pUnit);
+
+        for (int i = 0; i < 24; i++) {
+            pDot.setColor(ok && (i + 1) / 24f <= fraction ? CarTheme.MERIDIAN_ACCENT : light ? 0xFFA2ABB4 : 0xFF515257);
+            float x = left + i * step;
+            float height = size * (i % 4 == 0 ? 0.062f : 0.043f);
+            canvas.drawRect(x, y, x + step * 0.73f, y + height, pDot);
+        }
+        pUnit.setTextSize(size * 0.053f);
+        canvas.drawText("0", left + step, y + size * 0.145f, pUnit);
+        canvas.drawText(String.valueOf(Math.round(max / 3)), left + width / 3, y + size * 0.145f, pUnit);
+        canvas.drawText(String.valueOf(Math.round(max * 2 / 3)), left + width * 2 / 3, y + size * 0.145f, pUnit);
+        canvas.drawText(String.valueOf(Math.round(max)), left + width - step, y + size * 0.145f, pUnit);
+        drawLimit(canvas, cx + size * 0.40f, cy - size * 0.25f, size * 0.08f);
+    }
+
     private void drawPriusDial(Canvas canvas, float cx, float cy, float diameter,
             float fraction, String speed, String unit) {
         float radius = diameter * 0.368f;
@@ -244,14 +278,14 @@ public class FaroGauge extends View {
         rect.set(cx - radius, cy - radius, cx + radius, cy + radius);
         final int segments = 9;
         final float perSegment = SWEEP / segments;
-        final int active = Prem.nightfall() ? 0xFF78E6CF : 0xFFE4604D;
+        final int active = Prem.nightfall() ? CarTheme.nightfallAccent(light) : 0xFFC44938;
 
         pTrack.setStrokeCap(Paint.Cap.BUTT);
         pTrack.setStrokeWidth(ringWidth);
-        pTrack.setColor(priusSurface(light));
+        pTrack.setColor(0xF0000000 | (CarTheme.mix(carBackground, 0xFFFFFFFF, 0.08f) & 0xFFFFFF));
         canvas.drawCircle(cx, cy, radius, pTrack);
 
-        pDot.setColor(Prem.nightfall() ? 0xE00A1724 : light ? 0xC8191616 : 0xD0100E0E);
+        pDot.setColor(CarTheme.mix(carBackground, light ? 0xFFFFFFFF : 0xFF000000, 0.16f));
         canvas.drawCircle(cx, cy, radius - ringWidth / 2f, pDot);
         if (fraction > 0 && ok) {
             pTrack.setColor(active);
@@ -265,22 +299,23 @@ public class FaroGauge extends View {
             double angle = Math.toRadians(START + perSegment * i);
             float x = (float) Math.cos(angle), y = (float) Math.sin(angle);
             float inner = radius - ringWidth * 0.46f;
-            pTrack.setColor(0x35FFFFFF);
+            pTrack.setColor(light ? 0x39202A34 : 0x35FFFFFF);
             pTrack.setStrokeWidth(Math.max(1f, diameter * 0.004f));
             canvas.drawLine(cx + x * inner, cy + y * inner,
                 cx + x * (inner + ringWidth * 0.16f), cy + y * (inner + ringWidth * 0.16f), pTrack);
-            pNum.setColor(ok && fraction > 0 && fraction >= i / (float) segments ? 0xFFFFFFFF : 0xFFCFBCB5);
+            boolean filled = ok && fraction > 0 && fraction >= i / (float) segments;
+            pNum.setColor(filled ? (Prem.nightfall() && !light ? 0xFF142329 : 0xFFFFFFFF) : CarTheme.muted(light));
             canvas.drawText(String.valueOf(Math.round(max * i / segments)),
                 cx + radius * x, cy + radius * y - baseline, pNum);
         }
 
-        pUnit.setColor(0xFFD8C5BC);
+        pUnit.setColor(CarTheme.muted(light));
         pUnit.setTextSize(diameter * 0.045f);
         float gpsY = cy - diameter * 0.13f;
         pDot.setColor(gpsFix ? 0xFF81D3A6 : 0xFFF2AD65);
         canvas.drawCircle(cx - diameter * 0.048f, gpsY - diameter * 0.014f, diameter * 0.013f, pDot);
         canvas.drawText("GPS", cx + diameter * 0.031f, gpsY, pUnit);
-        pBig.setColor(PRIUS_TEXT);
+        pBig.setColor(CarTheme.text(light));
         pBig.setTextSize(diameter * 0.205f);
         canvas.drawText(speed, cx, cy - (pBig.ascent() + pBig.descent()) / 2f, pBig);
         pUnit.setTextSize(diameter * 0.05f);

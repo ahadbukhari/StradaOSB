@@ -787,7 +787,7 @@ final class Faro {
             int cw = Math.max(1, Math.round(cr.width())), chh = Math.max(1, Math.round(cr.height()));
             if (car == null || car.getWidth() != cw || car.getHeight() != chh)
                 car = carBitmap(getContext(), "silver", cw, chh, !light);
-            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, x + cr.left, ct + cr.top, x + cr.right, ct + cr.bottom, p);
+            if (priusCar != null) CarTheme.drawCarFit(c, priusCar, x + cr.left, ct + cr.top, x + cr.right, ct + cr.bottom, p);
             else if (car != null) c.drawBitmap(car, x + cr.left, ct + cr.top, null);
         }
 

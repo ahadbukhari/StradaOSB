@@ -387,7 +387,7 @@ final class Cobalto {
             p.setColor(Main.RED);
             c.drawArc(r, 140, 90, false, p);
             float cy0 = y + hh * 0.46f, cw0 = w * 0.78f;
-            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, cx - cw0 / 2, cy0, cx + cw0 / 2, y + hh * 0.82f, p);
+            if (priusCar != null) CarTheme.drawCarFit(c, priusCar, cx - cw0 / 2, cy0, cx + cw0 / 2, y + hh * 0.82f, p);
             else {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(Aurora.a(light ? 0xFF7C88A0 : 0xFFAAB6CC, 0.9f));

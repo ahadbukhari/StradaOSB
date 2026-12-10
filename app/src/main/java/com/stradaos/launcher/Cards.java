@@ -268,7 +268,7 @@ final class Cards {
             if (priusCar != null) {
                 float carH = Math.min(hh * 0.20f, w * 0.14f);
                 float carW = carH * 0.667f;
-                PriusTheme.drawCarFit(c, priusCar, x + w * 0.57f - carW / 2, y + hh * 0.50f - carH / 2,
+                CarTheme.drawCarFit(c, priusCar, x + w * 0.57f - carW / 2, y + hh * 0.50f - carH / 2,
                     x + w * 0.57f + carW / 2, y + hh * 0.50f + carH / 2, p);
             }
             p.setStyle(Paint.Style.FILL);

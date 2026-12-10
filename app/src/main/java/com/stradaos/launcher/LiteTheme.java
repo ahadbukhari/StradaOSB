@@ -18,7 +18,7 @@ import android.view.View;
  */
 abstract class LiteTheme {
     /** All of StradaOSB's own themes, in gallery order. */
-    static final LiteTheme[] ALL = {new Nocturne(), new Bukhari(), new TTheme(), new HTheme(), new ATheme()};
+    static final LiteTheme[] ALL = {new Nocturne()};
 
     static LiteTheme byId(String id) {
         if (id != null) for (LiteTheme t : ALL) if (t.id().equals(id)) return t;

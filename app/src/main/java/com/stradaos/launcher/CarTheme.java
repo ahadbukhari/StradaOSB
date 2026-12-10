@@ -10,17 +10,96 @@ import android.graphics.Shader;
 import android.graphics.RectF;
 import android.view.View;
 
-/** Prius 2016 dashboard theme identity and compact gallery preview. */
-final class PriusTheme {
-    private PriusTheme() { }
+/** Shared styling and artwork for the three car dashboards. */
+final class CarTheme {
+    private CarTheme() { }
 
+    // Preserve saved selections and backups from the original theme names.
     static final String ID = "prius2016";
     static final String NIGHTFALL_ID = "prius2016_nightfall";
 
-    static boolean matches(String id) { return ID.equals(id) || NIGHTFALL_ID.equals(id); }
+    static final String MERIDIAN_ID = "prius2016_meridian";
+    static final int MERIDIAN_ACCENT = 0xFFFFBD79;
+
+    static boolean matches(String id) {
+        return ID.equals(id) || NIGHTFALL_ID.equals(id) || MERIDIAN_ID.equals(id);
+    }
+
+    static boolean retired(String id) {
+        return "rav4_2026".equals(id) || "atheme".equals(id) || "htheme".equals(id)
+            || "ttheme".equals(id) || "bukhari".equals(id);
+    }
 
     static int nightfallAccent(boolean light) { return light ? 0xFF086F65 : 0xFF78E6CF; }
 
+
+    static final String BACKGROUND_PALETTE_PREF = "car_background_palette";
+    static final String[] BACKGROUND_NAMES = {
+        "Neutral", "Blue", "Green", "Lavender", "Earth", "Teal", "Olive",
+        "Rose", "Amber", "Indigo", "Ice", "Copper", "Mint", "Berry"
+    };
+    private static final int[] DARK_BACKGROUNDS = {
+        0xFF1B1D21, 0xFF25334A, 0xFF23403A, 0xFF40303D, 0xFF463630, 0xFF273B40, 0xFF3B3827,
+        0xFF4C3039, 0xFF493A22, 0xFF30324F, 0xFF344452, 0xFF4D3529, 0xFF29443D, 0xFF452841
+    };
+    private static final int[] LIGHT_BACKGROUNDS = {
+        0xFFECEEF1, 0xFFDDEBF6, 0xFFE1EDD9, 0xFFECE1F2, 0xFFF3DDDA, 0xFFDCEDEC, 0xFFF3E8D7,
+        0xFFF8E0E9, 0xFFF9EDCA, 0xFFE0E2FA, 0xFFE5F2FA, 0xFFF7E3D3, 0xFFD9F2E4, 0xFFF0D9EE
+    };
+
+    static int[] backgroundColors(boolean light) {
+        return light ? LIGHT_BACKGROUNDS : DARK_BACKGROUNDS;
+    }
+
+    static int backgroundIndex(android.content.SharedPreferences prefs) {
+        int index = prefs.getInt(BACKGROUND_PALETTE_PREF, -1);
+        if (index >= 0 && index < BACKGROUND_NAMES.length) return index;
+        int legacyDark = prefs.getInt("car_background", DARK_BACKGROUNDS[0]);
+        for (int i = 1; i < DARK_BACKGROUNDS.length; i++) {
+            if (DARK_BACKGROUNDS[i] == legacyDark) return i;
+        }
+        int legacyLight = prefs.getInt("car_background_light", LIGHT_BACKGROUNDS[0]);
+        for (int i = 1; i < LIGHT_BACKGROUNDS.length; i++) {
+            if (LIGHT_BACKGROUNDS[i] == legacyLight) return i;
+        }
+        return 0;
+    }
+
+    static int background(Context context, boolean light) {
+        return backgroundColors(light)[backgroundIndex(context.getSharedPreferences("launcher", Context.MODE_PRIVATE))];
+    }
+
+    static int text(boolean light) { return light ? 0xFF20262D : 0xFFF8F4F0; }
+    static int muted(boolean light) { return light ? 0xFF4B5663 : 0xFFD8CFC7; }
+
+    static int mix(int from, int to, float amount) {
+        int r = Math.round(android.graphics.Color.red(from) * (1 - amount) + android.graphics.Color.red(to) * amount);
+        int g = Math.round(android.graphics.Color.green(from) * (1 - amount) + android.graphics.Color.green(to) * amount);
+        int b = Math.round(android.graphics.Color.blue(from) * (1 - amount) + android.graphics.Color.blue(to) * amount);
+        return android.graphics.Color.rgb(r, g, b);
+    }
+
+    static android.graphics.drawable.Drawable surface(int color, int opacity, float radius) {
+        int top = mix(color, android.graphics.Color.WHITE, 0.10f);
+        int mask = opacity << 24;
+        android.graphics.drawable.GradientDrawable layer = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            new int[]{mask | (top & 0xFFFFFF), mask | (color & 0xFFFFFF)});
+        layer.setCornerRadius(radius);
+        return withGrain(layer, radius);
+    }
+
+    static android.graphics.drawable.Drawable flatPanel(int color, float radius) {
+        android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
+        fill.setColor(color);
+        fill.setCornerRadius(radius);
+        return withGrain(fill, radius);
+    }
+
+    static final String WALLPAPER_ENABLED = "car_wallpaper_enabled";
+    static final String ARTWORK_PREF = "car_artwork_mode";
+    static final String TITLE_PREF = "prius_show_song";
+    static final String OIL_PREF = "car_show_oil";
 
     static final String WALLPAPER_PREF = "prius_wallpaper";
     static final String[] WALLPAPER_NAMES = {"Sunset Road", "Forest Dawn", "Desert Dusk"};
@@ -31,7 +110,11 @@ final class PriusTheme {
         return index >= 0 && index < WALLPAPER_FILES.length ? index : 0;
     }
 
-    static void paintWallpaper(Context context, Canvas canvas, float w, float h, boolean light, int wallpaper) {
+    static void paintWallpaper(Context context, Canvas canvas, float w, float h, boolean light, int wallpaper, int color) {
+        if (wallpaper < 0) {
+            canvas.drawColor(color);
+            return;
+        }
         Bitmap photo;
         try (java.io.InputStream stream = context.getAssets().open("vehicle/" + WALLPAPER_FILES[wallpaper])) {
             photo = android.graphics.BitmapFactory.decodeStream(stream);
@@ -51,7 +134,14 @@ final class PriusTheme {
             (w + width) / 2, (h + height) / 2), filter);
         canvas.restore();
         photo.recycle();
-        if (!Prem.nightfall()) {
+        if (Prem.meridian()) {
+            Paint tint = new Paint(Paint.DITHER_FLAG);
+            tint.setShader(new LinearGradient(0, 0, w, h,
+                light ? new int[]{0xD9E8E3DB, 0x7AA19788, 0xBDDAD0C3}
+                      : new int[]{0xF01A1D20, 0x9A262729, 0xF00D1013},
+                null, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, tint);
+        } else if (!Prem.nightfall()) {
             canvas.drawColor(light ? 0x30FFF8F1 : 0x38000000);
         } else {
             Paint atmosphere = new Paint(Paint.DITHER_FLAG);
@@ -61,6 +151,7 @@ final class PriusTheme {
                 null, Shader.TileMode.CLAMP));
             canvas.drawRect(0, 0, w, h, atmosphere);
         }
+        canvas.drawColor((light ? 0x76000000 : 0x56000000) | (color & 0xFFFFFF));
     }
 
     static void paint(Canvas canvas, float w, float h, boolean light) {
@@ -77,6 +168,33 @@ final class PriusTheme {
         paint.setShader(new RadialGradient(w * 0.19f, h * 0.54f, Math.max(w, h) * 0.33f,
             light ? 0xA6FFFFFF : 0x596E736E, light ? 0x00FFFFFF : 0x006E736E, Shader.TileMode.CLAMP));
         canvas.drawRect(0, 0, w, h, paint);
+    }
+
+    static android.graphics.drawable.Drawable withGrain(android.graphics.drawable.Drawable surface, float radius) {
+        float[] corners = new float[8];
+        java.util.Arrays.fill(corners, radius);
+        android.graphics.drawable.ShapeDrawable grain = new android.graphics.drawable.ShapeDrawable(
+            new android.graphics.drawable.shapes.RoundRectShape(corners, null, null));
+        grain.getPaint().setAntiAlias(true);
+        grain.getPaint().setShader(new android.graphics.BitmapShader(MeridianGrain.TILE,
+            Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+        return new android.graphics.drawable.LayerDrawable(
+            new android.graphics.drawable.Drawable[]{surface, grain});
+    }
+
+    private static final class MeridianGrain {
+        private static final Bitmap TILE = createTile();
+
+        private static Bitmap createTile() {
+            int size = 64;
+            int[] pixels = new int[size * size];
+            java.util.Random noise = new java.util.Random(2016);
+            for (int i = 0; i < pixels.length; i++) {
+                int tone = noise.nextInt(37) - 18;
+                pixels[i] = (Math.abs(tone) << 24) | (tone > 0 ? 0xFFFFFF : 0);
+            }
+            return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888);
+        }
     }
 
     static final class VehicleShadow extends View {
@@ -109,11 +227,12 @@ final class PriusTheme {
         private final RectF picture = new RectF(2, 3, 19, 18);
         private final android.graphics.Path mountain = new android.graphics.Path();
         private final android.graphics.Path arrow = new android.graphics.Path();
-        private final int surface;
+        private final int surface, iconColor;
 
-        WallpaperRefresh(Context context, int surface) {
+        WallpaperRefresh(Context context, int surface, int iconColor) {
             super(context);
             this.surface = surface | 0xFF000000;
+            this.iconColor = iconColor;
             mountain.moveTo(4, 15);
             mountain.lineTo(8.5f, 10);
             mountain.lineTo(12, 13.5f);
@@ -138,7 +257,7 @@ final class PriusTheme {
         @Override protected void onDraw(Canvas canvas) {
             canvas.save();
             canvas.scale(getWidth() / 24f, getHeight() / 24f);
-            paint.setColor(FaroGauge.PRIUS_TEXT);
+            paint.setColor(iconColor);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(1.5f);
             canvas.drawRoundRect(picture, 2, 2, paint);
@@ -147,7 +266,7 @@ final class PriusTheme {
             canvas.drawCircle(13.2f, 7.6f, 1.3f, paint);
             paint.setColor(surface);
             canvas.drawRoundRect(new RectF(10.5f, 10.5f, 24f, 24f), 4, 4, paint);
-            paint.setColor(FaroGauge.PRIUS_TEXT);
+            paint.setColor(iconColor);
             paint.setStyle(Paint.Style.STROKE);
             canvas.drawPath(arrow, paint);
             canvas.restore();
@@ -187,14 +306,15 @@ final class PriusTheme {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Bitmap car;
         private final float scale;
-        private final boolean light, nightfall;
+        private final boolean light, nightfall, meridian;
         boolean selected;
 
-        Thumb(Context context, float scale, boolean light, boolean nightfall) {
+        Thumb(Context context, float scale, boolean light, String id) {
             super(context);
             this.scale = scale;
             this.light = light;
-            this.nightfall = nightfall;
+            nightfall = NIGHTFALL_ID.equals(id);
+            meridian = MERIDIAN_ID.equals(id);
             car = CarPhoto.loadPrius(context);
             setMinimumHeight((int) (92 * scale));
         }
@@ -207,19 +327,21 @@ final class PriusTheme {
             android.graphics.Path clip = new android.graphics.Path();
             clip.addRoundRect(new RectF(0, 0, w, h), 12 * scale, 12 * scale, android.graphics.Path.Direction.CW);
             canvas.clipPath(clip);
-            if (nightfall) canvas.drawColor(light ? 0xFFD3E8E7 : 0xFF10283A);
-            else PriusTheme.paint(canvas, w, h, light);
+            if (meridian) canvas.drawColor(0xFF242629);
+            else if (nightfall) canvas.drawColor(light ? 0xFFD3E8E7 : 0xFF10283A);
+            else CarTheme.paint(canvas, w, h, light);
             canvas.restore();
-            p.setColor(nightfall ? nightfallAccent(light) : 0xFFFE3211);
+            int accent = meridian ? MERIDIAN_ACCENT : nightfall ? nightfallAccent(light) : 0xFFFE3211;
+            p.setColor(accent);
             canvas.drawRoundRect(new RectF(10 * scale, 11 * scale, 13 * scale, h - 11 * scale), 2 * scale, 2 * scale, p);
-            p.setColor(light ? 0xFF222831 : 0xFFF4F5F7);
+            p.setColor(light && !meridian ? 0xFF222831 : 0xFFF4F5F7);
             p.setTextSize(11 * scale);
             p.setFakeBoldText(true);
-            canvas.drawText(nightfall ? "PRIUS NIGHTFALL" : "PRIUS 2016", 20 * scale, 24 * scale, p);
+            canvas.drawText(meridian ? "CAR MERIDIAN" : nightfall ? "CAR NIGHTFALL" : "CAR", 20 * scale, 24 * scale, p);
             p.setFakeBoldText(false);
-            p.setColor(light ? 0xFF69717C : 0xFF9AA3AF);
+            p.setColor(light && !meridian ? 0xFF69717C : 0xFF9AA3AF);
             p.setTextSize(8 * scale);
-            canvas.drawText("HYBRID  ·  LIVE DASHBOARD", 20 * scale, 37 * scale, p);
+            canvas.drawText("LIVE DASHBOARD", 20 * scale, 37 * scale, p);
             float carH = Math.min(h * 0.78f, w * 0.31f);
             float carW = carH * 0.667f;
             float left = w - carW - 18 * scale;
@@ -227,7 +349,7 @@ final class PriusTheme {
                 p.setAlpha(255);
                 drawCarFit(canvas, car, left, (h - carH) / 2, left + carW, (h + carH) / 2, p);
             }
-            p.setColor(nightfall ? nightfallAccent(light) : 0xFFFE3211);
+            p.setColor(accent);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(selected ? 2 * scale : 1 * scale);
             canvas.drawRoundRect(new RectF(1, 1, w - 1, h - 1), 12 * scale, 12 * scale, p);

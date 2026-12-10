@@ -1,6 +1,6 @@
 {
-  "version": "2.47.6",
-  "notes": "# B Launcher 2.47.6\n\n- Added Prius 2016 Nightfall with midnight-blue panels, mint accents, and a two-row music widget.\n- Removed Nightfall’s panel outlines and improved clock and date contrast in light mode.\n- Folder music now finds tracks in subfolders and reuses the saved folder. Use the small folder icon to switch directories.\n- Updated Bluetooth playback control routing. Folder playback was verified on the Pixel Tablet emulator. Bluetooth playback still needs a check on the TS7.\n\nInstall over 2.47.4 or 2.47.5 to keep your settings. For 2.47.3 or earlier, back up your settings before replacing the app because its signing key differs.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.47.6",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.47.6/StradaOSB-2.47.6.apk"
+  "version": "2.48.1",
+  "notes": "# B Launcher 2.48.1\n\n- Car, Car Nightfall, and Car Meridian now share dashboard controls and 14 background swatches that adapt to light and dark mode.\n- Car Meridian has one continuous grain-textured music and shortcut background. The vehicle panel has its own tint.\n- The speedometer shows 0 at idle, and the music source buttons sit on the right in Nightfall and Meridian.\n- Prius Browser and Prius Files are built into B Launcher. Their shortcuts open the built-in screens on supported Android versions.\n- Added the upstream StradaOS 2.48.0 changes for GPS, mapped road speed limits and alerts, and OBD trip distance.\n- Includes the launcher notification shade for devices that grant notification access.\n\nInstall over B Launcher 2.47.4 through 2.47.6 to keep your settings. Physical TS7 Bluetooth playback and USB transfers still need verification.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.1",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.1/StradaOSB-2.48.1.apk"
 }

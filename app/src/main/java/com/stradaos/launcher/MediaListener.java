@@ -2,10 +2,17 @@ package com.stradaos.launcher;
 
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Necesario para leer las sesiones multimedia en Android 5+ (el usuario lo activa en "Acceso a notificaciones"). */
 public class MediaListener extends NotificationListenerService {
     static boolean connected;
+    private static MediaListener instance;
+    private static final ArrayList<StatusBarNotification> ACTIVE = new ArrayList<StatusBarNotification>();
+
+    static synchronized List<StatusBarNotification> snapshot() { return new ArrayList<StatusBarNotification>(ACTIVE); }
+    static synchronized void dismiss(String key) { if (instance != null) try { instance.cancelNotification(key); } catch (Throwable ignored) { } }
 
     static boolean isMedia(StatusBarNotification n) {
         try { return n.getNotification().extras.containsKey(android.app.Notification.EXTRA_MEDIA_SESSION); }
@@ -21,19 +28,22 @@ public class MediaListener extends NotificationListenerService {
     }
 
     @Override public void onListenerConnected() {
-        connected = true;
+        connected = true; instance = this;
+        synchronized (MediaListener.class) { ACTIVE.clear(); }
         MediaWatcher.kick(this);
         try {
             Projection.clear();
             StatusBarNotification[] a = getActiveNotifications();
-            if (a != null) for (StatusBarNotification n : a) note(n);
+            if (a != null) for (StatusBarNotification n : a) { synchronized (MediaListener.class) { ACTIVE.add(n); } note(n); }
         } catch (Throwable ignored) { }
     }
-    @Override public void onListenerDisconnected() { connected = false; Projection.clear(); }
+    @Override public void onListenerDisconnected() { connected = false; instance = null; synchronized (MediaListener.class) { ACTIVE.clear(); } Projection.clear(); }
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
+        if (android.os.Build.VERSION.SDK_INT >= 20) synchronized (MediaListener.class) { for (int i = ACTIVE.size() - 1; i >= 0; i--) if (ACTIVE.get(i).getKey().equals(sbn.getKey())) ACTIVE.remove(i); ACTIVE.add(sbn); }
         try { note(sbn); } catch (Throwable ignored) { }
     }
     @Override public void onNotificationRemoved(StatusBarNotification sbn) {
+        if (android.os.Build.VERSION.SDK_INT >= 20) synchronized (MediaListener.class) { for (int i = ACTIVE.size() - 1; i >= 0; i--) if (ACTIVE.get(i).getKey().equals(sbn.getKey())) ACTIVE.remove(i); }
         try {
             String p = sbn.getPackageName();
             if (!Projection.isProjection(p)) return;

@@ -417,7 +417,7 @@ final class Carbono {
             }
             int bw = Math.max(1, Math.round(cw)), bh = Math.max(1, Math.round(ch));
             if (car == null || car.getWidth() != bw || car.getHeight() != bh) car = carBitmap(getContext(), "silver", bw, bh);
-            if (priusCar != null) PriusTheme.drawCarFit(c, priusCar, cx - cw / 2, y - ch * 0.2f, cx + cw / 2, y + ch * 0.8f, p);
+            if (priusCar != null) CarTheme.drawCarFit(c, priusCar, cx - cw / 2, y - ch * 0.2f, cx + cw / 2, y + ch * 0.8f, p);
             else if (car != null) c.drawBitmap(car, cx - cw / 2, y - ch * 0.2f, null);
             c.restore();
             float th = hh * 0.14f;
