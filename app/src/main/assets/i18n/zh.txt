@@ -2299,3 +2299,79 @@ Paso a nivel adelante	前方铁路道口
 Reductor de velocidad adelante	前方减速带
 Peaje adelante	前方收费站
 Túnel adelante	前方隧道
+# 2.49
+Calles que cruzan	交叉街道
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	像 Google 地图一样，显示即将经过的街道名称标签。来自 .map 文件；没有文件时通过互联网来自 OpenStreetMap
+Usar el mapa de internet si hay conexión	有网络时使用在线地图
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	.map 文件作为没有网络时的备用。关闭：在文件覆盖范围内始终使用文件
+# 2.49 r2
+Alejar con la velocidad	随速度缩小
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	自动：在小地图或 3D 下只稍微缩小，且仅在公路上。始终：与以前相同。从不：地图保持近景
+Siempre	始终
+Nunca	从不
+Música de la pantalla	屏幕的音乐
+# 2.49 r3
+Cómo suenan los pitidos	提示音方式
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	像导航一样：短暂降低音乐或收音机音量，然后继续。如果听不到提示音或收音机没声音，请试另一种
+Como la navegación	像导航一样
+Como notificación (antes)	像通知一样（以前）
+Probar el pitido	试听提示音
+Suena como al pasarte del límite	和超过限速时的声音一样
+Estilo del mapa de día	白天地图样式
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	地图为浅色时。简洁：几乎没有颜色。高对比：道路和名称更醒目
+Estilo del mapa de noche	夜间地图样式
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	地图为深色时。午夜：接近黑色，不刺眼。高对比：道路和名称更醒目
+Limpio	简洁
+Medianoche	午夜
+Contraste	高对比
+Quitar la alerta	隐藏提醒
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	超速持续这段时间后自动消失（并停止提示音）；减速后再次超过会重新出现
+No, mientras sigas por encima	不，只要仍在超速
+A los 30 s	30 秒后
+Al minuto	1 分钟后
+Cobalto con tu color de acento	Cobalto 使用你的强调色
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	光晕、卡片玻璃和底栏改用此颜色而不是蓝色
+Sonido del saludo	问候语声音
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	如果听不到问候语，试试“像导航一样”，然后点“查看欢迎动画”
+Última vez: {}	上次：{}
+empezó	已开始
+terminó	已结束
+error del motor de voz	语音引擎错误
+enviada al motor de voz, sin respuesta	已发送到语音引擎，没有响应
+Como la música	像音乐一样
+Bluetooth con la misma canción de otra fuente: {}	蓝牙与另一来源播放同一首歌：{}
+Nombres siempre al derecho	名称始终保持正向
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	地图旋转或倾斜时，街道、街区和地点名称保持正向。如果屏幕变慢，请关闭
+Nombres al derecho: {} ms por cuadro	正向名称：每帧 {} 毫秒
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	车辆停下时才能试用主题。
+Probar {}	试用 {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	你今天已在这块屏幕上试用过 {}。每个主题每天可试用 1 次。
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	在手机上看一段短广告，即可在这块屏幕上免费试用 {} {1} 分钟。这样不花钱也能支持 StradaOS。
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	只有你主动请求时才会有广告：StradaOS 从不在主屏幕上显示广告。
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	广告由 Google 在你的手机上显示。StradaOS 不会收到你的数据。
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	每个主题每天可试用 1 次。只有屏幕亮着时才计时。
+Ver el anuncio en el celular	在手机上看广告
+1. Escanea el código con la cámara de tu celular.	1. 用手机相机扫描二维码。
+2. Mira el anuncio en la página que se abre.	2. 在打开的网页上观看广告。
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. 如果这块屏幕有网络，{} 会自动启用；没有网络时，点“输入代码”。
+Esperando el anuncio…	正在等待广告…
+Escribir el código	输入代码
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	这块屏幕没有网络：手机给出代码后，点“输入代码”。
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	这是广告结束后手机上显示的 8 位字母和数字代码。
+Escribe el código de la prueba	输入试用代码
+No se pudo activar	无法启用
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	代码已过期。请再点一次“试用”获取新的代码。
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	这个代码不属于本次试用。请检查是否输入正确，以及是否来自最新的二维码。
+Ver el código QR	显示二维码
+¡Listo! Prueba de {} por {1} minutos.	好了！{} 试用 {1} 分钟。
+Quedan 2 minutos de la prueba de {}.	{} 试用还剩 2 分钟。
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	{} 试用已结束。车辆停下后会切换主题。
+Terminó la prueba de {}	{} 试用结束
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	感谢试用。如果你喜欢，可以在这块屏幕上永久拥有它。
+Prueba · {} min	试用 · {} 分钟
+Probar {} min gratis	免费试用 {} 分钟
+Quedan {} min de prueba · Comprar	试用还剩 {} 分钟 · 购买
+Prueba: el código no coincide	测试：代码不匹配
+Ver el anuncio en esta pantalla	在这块屏幕上看广告
+No se pudo abrir el navegador de esta pantalla.	无法打开这块屏幕的浏览器。

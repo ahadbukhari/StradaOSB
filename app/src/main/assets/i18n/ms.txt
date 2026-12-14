@@ -2299,3 +2299,79 @@ Paso a nivel adelante	Lintasan kereta api di hadapan
 Reductor de velocidad adelante	Bonggol jalan di hadapan
 Peaje adelante	Tol di hadapan
 Túnel adelante	Terowong di hadapan
+# 2.49
+Calles que cruzan	Jalan bersilang
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Label dengan nama jalan yang akan anda lintasi, seperti dalam Google Maps. Diambil daripada fail .map atau, tanpanya, daripada OpenStreetMap melalui internet
+Usar el mapa de internet si hay conexión	Guna peta internet jika bersambung
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	Fail .map disimpan sebagai sandaran apabila tiada internet. Mati: di dalam kawasan fail, fail sentiasa digunakan
+# 2.49 r2
+Alejar con la velocidad	Zum keluar mengikut kelajuan
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatik: pada peta kecil atau 3D, zum keluar sedikit dan hanya di lebuh raya. Sentiasa: seperti dahulu. Tidak sekali-kali: peta kekal dekat
+Siempre	Sentiasa
+Nunca	Tidak sekali-kali
+Música de la pantalla	Muzik skrin
+# 2.49 r3
+Cómo suenan los pitidos	Bunyi bip
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Seperti navigasi: memperlahankan muzik atau radio seketika kemudian bersambung. Jika anda tidak dengar bip atau radio senyap, cuba pilihan lain
+Como la navegación	Seperti navigasi
+Como notificación (antes)	Seperti pemberitahuan (dahulu)
+Probar el pitido	Uji bip
+Suena como al pasarte del límite	Berbunyi seperti apabila anda melebihi had
+Estilo del mapa de día	Gaya peta siang
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Apabila peta cerah. Bersih: hampir tiada warna. Kontras: jalan dan nama lebih jelas
+Estilo del mapa de noche	Gaya peta malam
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Apabila peta gelap. Tengah malam: hampir hitam, tanpa silau. Kontras: jalan dan nama lebih jelas
+Limpio	Bersih
+Medianoche	Tengah malam
+Contraste	Kontras
+Quitar la alerta	Sembunyikan amaran
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Ia hilang sendiri (dan berhenti berbunyi) selepas tempoh ini melebihinya; ia kembali jika anda perlahan dan melepasinya semula
+No, mientras sigas por encima	Tidak, selagi anda melebihinya
+A los 30 s	Selepas 30 s
+Al minuto	Selepas 1 minit
+Cobalto con tu color de acento	Cobalto dengan warna aksen anda
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	Cahaya, kaca kad dan bar mengambil warna ini menggantikan biru
+Sonido del saludo	Bunyi ucapan
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Jika ucapan tidak berbunyi, cuba «Seperti navigasi» dan ketik «Lihat sambutan»
+Última vez: {}	Kali terakhir: {}
+empezó	bermula
+terminó	selesai
+error del motor de voz	ralat enjin suara
+enviada al motor de voz, sin respuesta	dihantar ke enjin suara, tiada jawapan
+Como la música	Seperti muzik
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth dengan lagu yang sama seperti sumber lain: {}
+Nombres siempre al derecho	Nama sentiasa tegak
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Nama jalan, kejiranan dan tempat kekal tegak apabila peta berputar atau condong. Jika skrin menjadi perlahan, matikannya
+Nombres al derecho: {} ms por cuadro	Nama tegak: {} ms setiap bingkai
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Anda boleh mencuba tema semasa kereta berhenti.
+Probar {}	Cuba {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	Anda sudah mencuba {} hari ini pada skrin ini. Anda boleh mencuba setiap tema sekali sehari.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Tonton iklan pendek di telefon anda dan cuba {} secara percuma selama {1} minit pada skrin ini. Dengan cara ini anda menyokong StradaOS tanpa membayar.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Iklan hanya ada apabila anda memintanya: StradaOS tidak pernah memaparkan iklan pada skrin utama.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	Iklan dipaparkan oleh Google di telefon anda. StradaOS tidak menerima data anda.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Anda boleh mencuba setiap tema sekali sehari. Minit hanya dikira semasa skrin hidup.
+Ver el anuncio en el celular	Tonton iklan di telefon
+1. Escanea el código con la cámara de tu celular.	1. Imbas kod dengan kamera telefon anda.
+2. Mira el anuncio en la página que se abre.	2. Tonton iklan pada halaman yang dibuka.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} hidup sendiri pada skrin ini jika ada internet. Jika tiada, sentuh «Taip kod».
+Esperando el anuncio…	Menunggu iklan…
+Escribir el código	Taip kod
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Skrin ini tiada internet: apabila telefon memberi anda kod, sentuh «Taip kod».
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	Ia kod 8 huruf dan nombor yang dipaparkan oleh telefon selepas iklan.
+Escribe el código de la prueba	Masukkan kod percubaan
+No se pudo activar	Tidak dapat diaktifkan
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	Kod telah tamat tempoh. Sentuh «Cuba» sekali lagi untuk meminta kod baharu.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Kod itu bukan untuk percubaan ini. Pastikan ia ditaip dengan betul dan daripada kod QR terkini.
+Ver el código QR	Lihat kod QR
+¡Listo! Prueba de {} por {1} minutos.	Siap! Percubaan {} selama {1} minit.
+Quedan 2 minutos de la prueba de {}.	Tinggal 2 minit percubaan {}.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	Percubaan {} telah tamat. Tema bertukar apabila kereta berhenti.
+Terminó la prueba de {}	Percubaan {} tamat
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Terima kasih kerana mencuba. Jika anda suka, anda boleh memilikinya selama-lamanya pada skrin ini.
+Prueba · {} min	Percubaan · {} min
+Probar {} min gratis	Cuba percuma {} min
+Quedan {} min de prueba · Comprar	Tinggal {} min percubaan · Beli
+Prueba: el código no coincide	Ujian: kod tidak sepadan
+Ver el anuncio en esta pantalla	Tonton iklan pada skrin ini
+No se pudo abrir el navegador de esta pantalla.	Tidak dapat membuka pelayar skrin ini.

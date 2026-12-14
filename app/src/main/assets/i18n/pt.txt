@@ -2302,3 +2302,79 @@ Paso a nivel adelante	Passagem de nível à frente
 Reductor de velocidad adelante	Lombada à frente
 Peaje adelante	Pedágio à frente
 Túnel adelante	Túnel à frente
+# 2.49
+Calles que cruzan	Ruas que cruzam
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Balões com o nome das ruas que você vai cruzar, como no Google Maps. Vêm do arquivo .map ou, sem ele, do OpenStreetMap pela internet
+Usar el mapa de internet si hay conexión	Usar o mapa da internet se houver conexão
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	O arquivo .map fica de reserva para quando não há internet. Desligado: dentro da área do arquivo, usa-se sempre o arquivo
+# 2.49 r2
+Alejar con la velocidad	Afastar com a velocidade
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automático: em mapas pequenos ou em 3D afasta pouco e só na estrada. Sempre: como antes. Nunca: o mapa fica perto
+Siempre	Sempre
+Nunca	Nunca
+Música de la pantalla	Música da tela
+# 2.49 r3
+Cómo suenan los pitidos	Como soam os bipes
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Como a navegação: abaixa a música ou o rádio por um momento e depois continua. Se você não ouvir o bipe ou o rádio ficar mudo, tente a outra
+Como la navegación	Como a navegação
+Como notificación (antes)	Como notificação (antes)
+Probar el pitido	Testar o bipe
+Suena como al pasarte del límite	Soa como quando você passa do limite
+Estilo del mapa de día	Estilo do mapa de dia
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Quando o mapa está claro. Limpo: quase sem cores. Contraste: ruas e nomes mais marcados
+Estilo del mapa de noche	Estilo do mapa de noite
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Quando o mapa está escuro. Meia-noite: quase preto, sem brilho. Contraste: ruas e nomes mais marcados
+Limpio	Limpo
+Medianoche	Meia-noite
+Contraste	Contraste
+Quitar la alerta	Ocultar o alerta
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Some sozinho (e para de apitar) depois desse tempo acima; volta se você reduzir e passar de novo
+No, mientras sigas por encima	Não, enquanto estiver acima
+A los 30 s	Após 30 s
+Al minuto	Após 1 minuto
+Cobalto con tu color de acento	Cobalto com sua cor de destaque
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	O brilho, o vidro dos cartões e a barra usam esta cor em vez do azul
+Sonido del saludo	Som da saudação
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Se a saudação não tocar, experimente «Como a navegação» e toque em «Ver as boas-vindas»
+Última vez: {}	Última vez: {}
+empezó	começou
+terminó	terminou
+error del motor de voz	erro do mecanismo de voz
+enviada al motor de voz, sin respuesta	enviado ao mecanismo de voz, sem resposta
+Como la música	Como a música
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth com a mesma música de outra fonte: {}
+Nombres siempre al derecho	Nomes sempre na vertical
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Ruas, bairros e lugares ficam na vertical ao girar ou inclinar o mapa. Se a tela ficar lenta, desative
+Nombres al derecho: {} ms por cuadro	Nomes na vertical: {} ms por quadro
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Você pode testar um tema com o carro parado.
+Probar {}	Testar {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	Você já testou {} hoje nesta tela. Pode testar cada tema 1 vez por dia.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Assista a um anúncio curto no celular e teste {} grátis por {1} minutos nesta tela. Assim você apoia o StradaOS sem pagar.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Só há anúncio quando você pede: o StradaOS nunca mostra anúncios na tela inicial.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	O anúncio é exibido pelo Google no seu celular. O StradaOS não recebe seus dados.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Você pode testar cada tema 1 vez por dia. Os minutos só contam com a tela ligada.
+Ver el anuncio en el celular	Ver o anúncio no celular
+1. Escanea el código con la cámara de tu celular.	1. Escaneie o código com a câmera do celular.
+2. Mira el anuncio en la página que se abre.	2. Assista ao anúncio na página que abrir.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} é ativado sozinho nesta tela se ela tiver internet. Se não tiver, toque em «Digitar o código».
+Esperando el anuncio…	Aguardando o anúncio…
+Escribir el código	Digitar o código
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Esta tela não tem internet: quando o celular mostrar o código, toque em «Digitar o código».
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	É o código de 8 letras e números que o celular mostra depois do anúncio.
+Escribe el código de la prueba	Digite o código do teste
+No se pudo activar	Não foi possível ativar
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	O código expirou. Toque em «Testar» de novo para pedir outro.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Esse código não é deste teste. Verifique se está bem digitado e se é do último código QR.
+Ver el código QR	Ver o código QR
+¡Listo! Prueba de {} por {1} minutos.	Pronto! Teste de {} por {1} minutos.
+Quedan 2 minutos de la prueba de {}.	Faltam 2 minutos do teste de {}.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	O teste de {} terminou. O tema muda quando o carro parar.
+Terminó la prueba de {}	Terminou o teste de {}
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Obrigado por testar. Se gostou, você pode tê-lo para sempre nesta tela.
+Prueba · {} min	Teste · {} min
+Probar {} min gratis	Testar {} min grátis
+Quedan {} min de prueba · Comprar	Faltam {} min de teste · Comprar
+Prueba: el código no coincide	Teste: o código não confere
+Ver el anuncio en esta pantalla	Ver o anúncio nesta tela
+No se pudo abrir el navegador de esta pantalla.	Não foi possível abrir o navegador desta tela.

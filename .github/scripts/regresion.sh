@@ -84,6 +84,11 @@ if part 1; then
   # ── temas y apariencias ──
   for t in tema:oscuro tema:claro tema:sistema tema:oscuro; do step tema "$t" 5; done
   for t in faro aurora cobalto; do step "premium-$t" "tema-premium:$t" 6; step "premium-$t-pista" pista-demo:Night_Drive 3; done
+  # 2.50 (#130): Cobalto con el color de acento (el de fábrica, rojo StradaOS) y de vuelta al azul
+  step cobalto-acento cobalto-acento:1 6
+  step cobalto-acento-claro tema:claro 5
+  step cobalto-acento-oscuro tema:oscuro 5
+  step cobalto-azul cobalto-acento:0 6
   # ── 2.39: Premium Cards (reproductor escondido y la barra de apps en sus tres lugares) ──
   step premium-cards tema-premium:cards 6
   step premium-cards-pista pista-demo:Night_Drive 3
@@ -259,6 +264,70 @@ if part 1; then
   step calle-normal calle-demo: 2
   step calle-off calle:0 2
   step calle-on calle:1 2
+  # ── 2.49: calles que cruzan (globitos como en Google Maps) en 2D, 3D y «Abajo»; interruptor del .map; Inicio (#125) ──
+  step cruces-demo cruces-demo:1 3
+  step cruces-calle calle-demo:Calle_16 3
+  step cruces-3d mapa-3d:1 4
+  step cruces-3d-rumbo rumbo:1 5
+  step cruces-3d-abajo carro:abajo 4
+  # 2.50 (Andrés, Picanto): con Cobalto (difuminado abajo) y «Abajo», la píldora del nombre va DEBAJO del carro y no tapa los globitos
+  step cruces-3d-abajo-cobalto tema-premium:cobalto 6
+  step cruces-2d-abajo-cobalto mapa-3d:0 3
+  step cruces-3d-abajo-cobalto-otra-vez mapa-3d:1 3
+  step cruces-3d-abajo-clasico tema-premium: 6
+  step cruces-centro carro:centro 2
+  step cruces-2d mapa-3d:0 3
+  step cruces-norte rumbo:0 3
+  for t in faro carbono cards cockpit mirage; do step "cruces-$t" "tema-premium:$t" 6; step "cruces-$t-inicio" inicio 3; done
+  step cruces-sin-premium tema-premium: 6
+  step cruces-demo-fin cruces-demo:0 2
+  step cruces-calle-fin calle-demo: 2
+  step cruces-off cruces:0 2
+  step cruces-on cruces:1 2
+  # ── 2.50 (#100): estilos de mapa propios (día: Clásico/Limpio/Contraste; noche: Clásico/Medianoche/Contraste) ──
+  step estilo-claro tema:claro 5
+  step estilo-limpio estilo-mapa:1:2 6
+  step estilo-limpio-nav nav-demo 8
+  step estilo-contraste-dia estilo-mapa:3:3 6
+  step estilo-contraste-nav-salir nav-salir 3
+  step estilo-oscuro-contraste tema:oscuro 6
+  step estilo-medianoche estilo-mapa:1:2 6
+  step estilo-medianoche-calle calle-demo:Calle_16 3
+  step estilo-medianoche-cruces cruces-demo:1 3
+  step estilo-medianoche-3d mapa-3d:1 4
+  step estilo-medianoche-2d mapa-3d:0 3
+  step estilo-cruces-fin cruces-demo:0 2
+  step estilo-calle-fin calle-demo: 2
+  for t in faro cobalto cards; do step "estilo-medianoche-$t" "tema-premium:$t" 6; done
+  step estilo-sin-premium tema-premium: 6
+  step estilo-ajustes ajustes:7 4
+  scroll; shot "$(printf %03d $N)-estilo-ajustes-abajo"
+  scroll; shot "$(printf %03d $N)-estilo-ajustes-abajo-2"
+  scroll; shot "$(printf %03d $N)-estilo-ajustes-abajo-3"
+  step estilo-clasico estilo-mapa:0:0 5
+  # PR #107 a prueba: sin .map no cambia nada, pero no debe cerrarse
+  step nombres-derecho-on nombres-derecho:1 3
+  step nombres-derecho-off nombres-derecho:0 3
+  # 2.49 r2: alejar con la velocidad (0 automático, 1 siempre, 2 nunca)
+  step zoom-vel-nunca zoom-velocidad:2 3
+  step zoom-vel-siempre zoom-velocidad:1 3
+  step zoom-vel-auto zoom-velocidad:0 3
+  # 2.49 r3 (#129): pitidos como la navegación (con el audio pedido) y como antes
+  step pitido-nav pitido:0 3
+  step pitido-antes pitido:1 3
+  step pitido-nav-2 pitido:0 3
+  step mapa-respaldo-on mapa-respaldo:1 3
+  step mapa-respaldo-ajustes ajustes:7 4
+  scroll; scroll; shot "$(printf %03d $N)-mapa-respaldo-ajustes-abajo"
+  step mapa-respaldo-off mapa-respaldo:0 2
+  # #126: un .map que todavía no está (memoria o USB sin montar al encender): se reintenta solo sin cerrarse
+  step mapa-archivo-falta mapa-archivo:/sdcard/Download/no-esta-todavia.map 12
+  step mapa-archivo-falta-diag ajustes:7 4
+  step mapa-archivo-quitar mapa-archivo: 3
+  # #125: con Ajustes abiertos, el Inicio de la pantalla (intent HOME, como el botón de la casita) vuelve al tablero
+  step inicio-ajustes ajustes:7 4
+  b0=$(pid); adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME -n $ACT >/dev/null 2>&1; sleep 4
+  N=$((N+1)); shot "$(printf %03d $N)-inicio-tablero"; echo "$(printf %03d $N)-inicio-tablero HOME pid:$b0→$(pid)" >> $OUT/pasos.txt
   step video-vel-0 video-vel:0 1
   step centro-video centro:video 9
   step video-solo video-modo:1 5
@@ -333,6 +402,9 @@ if part 2; then
   step vel-alerta-mph unidad:mph 5
   step vel-alerta-mph-aviso vel-alerta:100:110 3
   step vel-alerta-km unidad:auto 5
+  # 2.50 (#121): la alerta se quita sola a los 30 s (la captura, a los 34 s, ya no debe tenerla)
+  step vel-alerta-sola vel-alerta:120:150:30 3
+  step vel-alerta-sola-quitada inicio 31
   step vel-alerta-quitar vel-alerta:0:0 3
   # ── 2.48 (#93, #96, #101): límite de la vía y alertas de vía. «vias-real» baja de verdad la tesela de OpenStreetMap
   # (Overpass) del punto del emulador y la anota en vias.txt; los demás pasos usan datos de prueba ──
@@ -404,6 +476,13 @@ if part 2; then
   sleep 6; shot "$(printf %03d $N)-bienvenida-completa-fin"
   step bienvenida-tocar bienvenida 1
   adb shell input tap 512 300; sleep 2; shot "$(printf %03d $N)-bienvenida-saltada"
+  # 2.50 (#118): saludo como la navegación (Android 5+), y el estado de la última voz en Ajustes → Sistema
+  step bienvenida-voz-nav voz-saludo:1 2
+  step bienvenida-voz-nav-ver bienvenida 12
+  step ajustes-sistema-voz ajustes:9 4
+  scroll; shot "$(printf %03d $N)-ajustes-sistema-voz-medio"
+  adb shell input keyevent 4; sleep 2
+  step bienvenida-voz-musica voz-saludo:0 2
   # ── 2.38 (#79): exportar la app Bluetooth de fábrica (lista y exportar todas a la memoria de la pantalla) ──
   step exportar-bt exportar-bt 4 1
   step exportar-bt-todas exportar-bt-todas 30
@@ -415,6 +494,12 @@ if part 2; then
   # el aviso del Bluetooth del sistema solo se puede simular hasta Android 7 (después Android lo protege)
   [ "$API" -ge 21 ] && [ "$API" -lt 26 ] && MUS="$MUS avrcp-sim:Cancion_de_prueba,StradaOS,3,10,200"
   for m in $MUS; do step "musica-${m%%:*}" "$m" 4; step "diag-${m%%:*}" diag-reproductor 5 1; done
+  # 2.50 (#103): pantalla HCN con una canción y el Bluetooth mandando la misma: la fuente sigue siendo la de la pantalla
+  if [ "$API" -ge 21 ] && [ "$API" -lt 26 ]; then
+    step hcn-bt-misma "hcn-sim:/sdcard/Music/prueba.mp3,start,10,200" 4
+    for k in 1 2 3; do step "hcn-bt-avrcp-$k" "avrcp-sim:prueba,Otro,3,$((20+k)),200" 2; done
+    step hcn-bt-diag diag-reproductor 5 1
+  fi
   step musica-hcn-off "hcn-sim:,stop,0,0" 3
   step musica-aa-off aa-simular:0 3
   step diag-final diag-reproductor 5 1
@@ -454,6 +539,37 @@ if part 2; then
 fi
 # ════ Parte 3: escáner OBD y temas de pago ════
 if part 3; then
+  # ── 2.50 r3 (Andrés, Picanto): «Abajo» con el panel de Android Auto PLEGADO en los temas gratis y Aurora (antes el carro
+  # se quedaba en el centro), globitos apretados (el texto siempre dentro de su globito) y Sport Cockpit en Mapa (la píldora
+  # encima de la pestaña de la hora) y en Cabina (la flecha y la píldora encima de la atribución). «inicio» cierra Ajustes.
+  step abajo-r3-3d mapa-3d:1 3
+  step abajo-r3-abajo carro:abajo 3
+  step abajo-r3-rumbo rumbo:1 5
+  step abajo-r3-calle calle-demo:Calle_16 3
+  for n in 1 4; do
+    step "abajo-r3-gratis$n" "tema-gratis:$n" 6
+    step "abajo-r3-gratis$n-plegado" pref:aa_panel_open=false 6
+    step "abajo-r3-gratis$n-pos" pos:4.6533,-74.0836,45,30 4
+    step "abajo-r3-gratis$n-apretados" cruces-demo:2 3
+    step "abajo-r3-gratis$n-fin" cruces-demo:0 2
+  done
+  step abajo-r3-aurora tema-premium:aurora 6
+  step abajo-r3-aurora-inicio inicio 3
+  step abajo-r3-aurora-pos pos:4.6533,-74.0836,45,30 4
+  step abajo-r3-aurora-apretados cruces-demo:2 3
+  step abajo-r3-cockpit tema-premium:cockpit 6
+  step abajo-r3-cockpit-cabina cabina:0 3
+  step abajo-r3-cockpit-pos pos:4.6533,-74.0836,45,30 4
+  step abajo-r3-cockpit-mapa cabina:1 4
+  step abajo-r3-cockpit-vuelve cabina:0 3
+  step abajo-r3-sin-premium tema-premium: 6
+  step abajo-r3-abierto pref:aa_panel_open=true 6
+  step abajo-r3-fin cruces-demo:0 2
+  step abajo-r3-calle-fin calle-demo: 2
+  step abajo-r3-centro carro:centro 2
+  step abajo-r3-2d mapa-3d:0 3
+  step abajo-r3-norte rumbo:0 3
+  step abajo-r3-clasico tema-gratis:1 6
   # ── escáner OBD-II: panel, subpáginas y guía ──
   step obd-demo obd-demo 20
   step obd-panel obd-panel 4 1
@@ -607,6 +723,21 @@ if part 3; then
   step paquete paquete:1 2
   step desbloquear-paquete desbloquear:faro 5 1
   step paquete-off paquete:0 2
+  # ── 2.51: probar un tema de pago 30 min con un anuncio en el celular (la app solo muestra el QR) ──
+  step probar-on probar-on 2
+  step probar-galeria pestana-temas:1 4
+  scroll; shot "$(printf %03d $N)-probar-galeria-abajo"
+  adb shell input keyevent 4; sleep 2
+  step probar-previa probar-previa:faro 4 1
+  step probar-qr probar-qr:mirage 6 1
+  step probar-codigo probar-codigo:faro 4 1
+  step probar-activar probar-activar:faro 7
+  step probar-galeria-activa pestana-temas:1 4
+  adb shell input keyevent 4; sleep 2
+  step probar-aviso probar-aviso 4
+  step probar-fin probar-fin 6 1
+  step probar-hoy probar-hoy:faro 4 1
+  step probar-off probar-off 3
   step lic-prueba-off lic-prueba:0 3
   # ── P4 (solo la versión de Google Play): cobro de Google para los temas de pago. El emulador no tiene Play Store:
   #    la compra debe avisar «Google Play no está disponible», sin cerrarse; lo comprado se simula con play_owned ──

@@ -2398,3 +2398,79 @@ Paso a nivel adelante	Level crossing ahead
 Reductor de velocidad adelante	Speed bump ahead
 Peaje adelante	Toll ahead
 Túnel adelante	Tunnel ahead
+# 2.49
+Calles que cruzan	Cross streets
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Labels with the names of the streets you are about to cross, like in Google Maps. They come from the .map file or, without it, from OpenStreetMap over the internet
+Usar el mapa de internet si hay conexión	Use the internet map when connected
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	The .map file is kept as a backup for when there is no internet. Off: inside the file's area the file is always used
+# 2.49 r2
+Alejar con la velocidad	Zoom out with speed
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close
+Siempre	Always
+Nunca	Never
+Música de la pantalla	Screen's music
+# 2.49 r3
+Cómo suenan los pitidos	How beeps sound
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Like navigation: lowers the music or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one
+Como la navegación	Like navigation
+Como notificación (antes)	Like a notification (before)
+Probar el pitido	Test the beep
+Suena como al pasarte del límite	Sounds like when you go over the limit
+Estilo del mapa de día	Daytime map style
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	When the map is light. Clean: almost no colors. Contrast: bolder streets and names
+Estilo del mapa de noche	Night map style
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	When the map is dark. Midnight: almost black, no glare. Contrast: bolder streets and names
+Limpio	Clean
+Medianoche	Midnight
+Contraste	Contrast
+Quitar la alerta	Hide the alert
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	It goes away on its own (and stops beeping) after this long above it; it comes back if you slow down and pass it again
+No, mientras sigas por encima	No, while you stay above it
+A los 30 s	After 30 s
+Al minuto	After 1 minute
+Cobalto con tu color de acento	Cobalto with your accent color
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	The glow, the glass of the cards and the bar take this color instead of blue
+Sonido del saludo	Greeting sound
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	If the greeting doesn't play, try “Like navigation” and tap “Watch the welcome”
+Última vez: {}	Last time: {}
+empezó	started
+terminó	finished
+error del motor de voz	voice engine error
+enviada al motor de voz, sin respuesta	sent to the voice engine, no answer
+Como la música	Like music
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth with the same song as another source: {}
+Nombres siempre al derecho	Names always upright
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Streets, neighborhoods and places stay upright when the map turns or tilts. If the screen gets slow, turn it off
+Nombres al derecho: {} ms por cuadro	Upright names: {} ms per frame
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	You can try a theme while the car is stopped.
+Probar {}	Try {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	You already tried {} today on this screen. You can try each theme once a day.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Watch a short ad on your phone and try {} for free for {1} minutes on this screen. It's a way to support StradaOS without paying.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	There's only an ad when you ask for it: StradaOS never shows ads on the home screen.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	The ad is shown by Google on your phone. StradaOS doesn't receive your data.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	You can try each theme once a day. Minutes only count while the screen is on.
+Ver el anuncio en el celular	Watch the ad on my phone
+1. Escanea el código con la cámara de tu celular.	1. Scan the code with your phone's camera.
+2. Mira el anuncio en la página que se abre.	2. Watch the ad on the page that opens.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} turns on by itself on this screen if it has internet. If not, tap «Type the code».
+Esperando el anuncio…	Waiting for the ad…
+Escribir el código	Type the code
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	This screen has no internet: when your phone gives you the code, tap «Type the code».
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	It's the 8-character code your phone shows after the ad.
+Escribe el código de la prueba	Enter the trial code
+No se pudo activar	Couldn't activate it
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	The code expired. Tap «Try» again to get a new one.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	That code isn't for this trial. Check that it's typed correctly and that it's from the latest QR code.
+Ver el código QR	Show the QR code
+¡Listo! Prueba de {} por {1} minutos.	Done! {} trial for {1} minutes.
+Quedan 2 minutos de la prueba de {}.	2 minutes left in the {} trial.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	The {} trial is over. The theme changes when the car stops.
+Terminó la prueba de {}	The {} trial is over
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Thanks for trying it. If you liked it, you can keep it forever on this screen.
+Prueba · {} min	Trial · {} min
+Probar {} min gratis	Try free for {} min
+Quedan {} min de prueba · Comprar	{} min of trial left · Buy
+Prueba: el código no coincide	Test: the code doesn't match
+Ver el anuncio en esta pantalla	Watch the ad on this screen
+No se pudo abrir el navegador de esta pantalla.	Couldn't open this screen's browser.

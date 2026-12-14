@@ -2299,3 +2299,79 @@ Paso a nivel adelante	Passage à niveau devant
 Reductor de velocidad adelante	Ralentisseur devant
 Peaje adelante	Péage devant
 Túnel adelante	Tunnel devant
+# 2.49
+Calles que cruzan	Rues transversales
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Étiquettes avec le nom des rues que vous allez croiser, comme dans Google Maps. Elles viennent du fichier .map ou, sans lui, d'OpenStreetMap par internet
+Usar el mapa de internet si hay conexión	Utiliser la carte internet si connecté
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	Le fichier .map sert de secours quand il n'y a pas d'internet. Désactivé : dans la zone du fichier, le fichier est toujours utilisé
+# 2.49 r2
+Alejar con la velocidad	Dézoomer avec la vitesse
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatique : sur les petites cartes ou en 3D, dézoome peu et seulement sur route. Toujours : comme avant. Jamais : la carte reste proche
+Siempre	Toujours
+Nunca	Jamais
+Música de la pantalla	Musique de l'écran
+# 2.49 r3
+Cómo suenan los pitidos	Son des bips
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Comme la navigation : baisse la musique ou la radio un instant puis reprend. Si vous n'entendez pas le bip ou si la radio se coupe, essayez l'autre option
+Como la navegación	Comme la navigation
+Como notificación (antes)	Comme une notification (avant)
+Probar el pitido	Tester le bip
+Suena como al pasarte del límite	Comme quand vous dépassez la limite
+Estilo del mapa de día	Style de carte le jour
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Quand la carte est claire. Épuré : presque sans couleurs. Contraste : rues et noms plus marqués
+Estilo del mapa de noche	Style de carte la nuit
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Quand la carte est sombre. Minuit : presque noir, sans éblouissement. Contraste : rues et noms plus marqués
+Limpio	Épuré
+Medianoche	Minuit
+Contraste	Contraste
+Quitar la alerta	Masquer l’alerte
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Elle disparaît seule (et arrête de biper) après ce temps au-dessus ; elle revient si vous ralentissez puis la dépassez à nouveau
+No, mientras sigas por encima	Non, tant que vous restez au-dessus
+A los 30 s	Après 30 s
+Al minuto	Après 1 minute
+Cobalto con tu color de acento	Cobalto avec votre couleur d’accent
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	La lueur, le verre des cartes et la barre prennent cette couleur au lieu du bleu
+Sonido del saludo	Son du message d’accueil
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Si l’accueil ne s’entend pas, essayez « Comme la navigation » puis touchez « Voir l'accueil »
+Última vez: {}	Dernière fois : {}
+empezó	commencé
+terminó	terminé
+error del motor de voz	erreur du moteur vocal
+enviada al motor de voz, sin respuesta	envoyé au moteur vocal, sans réponse
+Como la música	Comme la musique
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth avec la même chanson qu’une autre source : {}
+Nombres siempre al derecho	Noms toujours à l’endroit
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Rues, quartiers et lieux restent à l’endroit quand la carte tourne ou s’incline. Si l’écran ralentit, désactivez-le
+Nombres al derecho: {} ms por cuadro	Noms à l’endroit : {} ms par image
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Vous pouvez essayer un thème voiture à l'arrêt.
+Probar {}	Essayer {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	Vous avez déjà essayé {} aujourd'hui sur cet écran. Vous pouvez essayer chaque thème 1 fois par jour.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Regardez une courte publicité sur votre téléphone et essayez {} gratuitement pendant {1} minutes sur cet écran. Vous soutenez ainsi StradaOS sans payer.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Il n'y a de publicité que si vous la demandez : StradaOS n'affiche jamais de publicité sur l'écran d'accueil.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	La publicité est affichée par Google sur votre téléphone. StradaOS ne reçoit pas vos données.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Vous pouvez essayer chaque thème 1 fois par jour. Les minutes ne comptent que lorsque l'écran est allumé.
+Ver el anuncio en el celular	Voir la publicité sur le téléphone
+1. Escanea el código con la cámara de tu celular.	1. Scannez le code avec l'appareil photo de votre téléphone.
+2. Mira el anuncio en la página que se abre.	2. Regardez la publicité sur la page qui s'ouvre.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} s'active tout seul sur cet écran s'il a internet. Sinon, touchez « Saisir le code ».
+Esperando el anuncio…	En attente de la publicité…
+Escribir el código	Saisir le code
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Cet écran n'a pas internet : quand le téléphone vous donne le code, touchez « Saisir le code ».
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	C'est le code de 8 lettres et chiffres que le téléphone affiche après la publicité.
+Escribe el código de la prueba	Saisissez le code de l'essai
+No se pudo activar	Activation impossible
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	Le code a expiré. Touchez de nouveau « Essayer » pour en demander un autre.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Ce code ne correspond pas à cet essai. Vérifiez qu'il est bien saisi et qu'il vient du dernier code QR.
+Ver el código QR	Voir le code QR
+¡Listo! Prueba de {} por {1} minutos.	C'est prêt ! Essai de {} pendant {1} minutes.
+Quedan 2 minutos de la prueba de {}.	Il reste 2 minutes d'essai de {}.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	L'essai de {} est terminé. Le thème changera quand la voiture s'arrêtera.
+Terminó la prueba de {}	Essai de {} terminé
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Merci de l'avoir essayé. S'il vous a plu, vous pouvez le garder pour toujours sur cet écran.
+Prueba · {} min	Essai · {} min
+Probar {} min gratis	Essayer {} min gratuitement
+Quedan {} min de prueba · Comprar	Il reste {} min d'essai · Acheter
+Prueba: el código no coincide	Test : le code ne correspond pas
+Ver el anuncio en esta pantalla	Voir la publicité sur cet écran
+No se pudo abrir el navegador de esta pantalla.	Impossible d'ouvrir le navigateur de cet écran.

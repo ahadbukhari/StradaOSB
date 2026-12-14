@@ -2,7 +2,7 @@
 
 StradaOS **no tiene cuentas, anuncios, rastreadores ni analíticas**, y no envía tus datos a servidores propios.
 
-> La política completa de StradaOS y StradaOS Link (versión de Google Play y de GitHub, en español e inglés) está en **https://lordnordic-debug.github.io/StradaOS/privacidad.html**. Contacto: stradaoslauncher@gmail.com.
+> La política completa de StradaOS y StradaOS Link (versión de Google Play y de GitHub, en español e inglés) está en **https://stradaos.org/privacidad.html**. Contacto: stradaoslauncher@gmail.com.
 
 ## Qué usa y para qué
 

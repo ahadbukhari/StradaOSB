@@ -2278,3 +2278,79 @@ Paso a nivel adelante	Przejazd kolejowy przed tobą
 Reductor de velocidad adelante	Próg zwalniający przed tobą
 Peaje adelante	Punkt poboru opłat przed tobą
 Túnel adelante	Tunel przed tobą
+# 2.49
+Calles que cruzan	Przecznice
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Etykiety z nazwami ulic, które zaraz przetniesz, jak w Mapach Google. Pochodzą z pliku .map lub, bez niego, z OpenStreetMap przez internet
+Usar el mapa de internet si hay conexión	Używaj mapy z internetu, gdy jest połączenie
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	Plik .map zostaje jako zapas, gdy nie ma internetu. Wyłączone: w obszarze pliku zawsze używany jest plik
+# 2.49 r2
+Alejar con la velocidad	Oddalaj wraz z prędkością
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatycznie: na małych mapach lub w 3D oddala niewiele i tylko na trasie. Zawsze: jak dotąd. Nigdy: mapa zostaje blisko
+Siempre	Zawsze
+Nunca	Nigdy
+Música de la pantalla	Muzyka ekranu
+# 2.49 r3
+Cómo suenan los pitidos	Jak brzmią sygnały
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Jak nawigacja: na chwilę ścisza muzykę lub radio, a potem gra dalej. Jeśli nie słyszysz sygnału albo radio milknie, wypróbuj drugą opcję
+Como la navegación	Jak nawigacja
+Como notificación (antes)	Jak powiadomienie (wcześniej)
+Probar el pitido	Wypróbuj sygnał
+Suena como al pasarte del límite	Brzmi jak po przekroczeniu limitu
+Estilo del mapa de día	Styl mapy w dzień
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Gdy mapa jest jasna. Czysty: prawie bez kolorów. Kontrast: wyraźniejsze ulice i nazwy
+Estilo del mapa de noche	Styl mapy w nocy
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Gdy mapa jest ciemna. Północ: prawie czarna, bez odblasków. Kontrast: wyraźniejsze ulice i nazwy
+Limpio	Czysty
+Medianoche	Północ
+Contraste	Kontrast
+Quitar la alerta	Ukryj alert
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Znika sam (i przestaje pikać) po tym czasie powyżej; wraca, gdy zwolnisz i znów go przekroczysz
+No, mientras sigas por encima	Nie, dopóki jesteś powyżej
+A los 30 s	Po 30 s
+Al minuto	Po minucie
+Cobalto con tu color de acento	Cobalto w Twoim kolorze akcentu
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	Poświata, szkło kart i pasek przyjmują ten kolor zamiast niebieskiego
+Sonido del saludo	Dźwięk powitania
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Jeśli powitania nie słychać, wybierz „Jak nawigacja” i dotknij „Zobacz powitanie”
+Última vez: {}	Ostatnio: {}
+empezó	rozpoczęte
+terminó	zakończone
+error del motor de voz	błąd syntezatora mowy
+enviada al motor de voz, sin respuesta	wysłane do syntezatora mowy, brak odpowiedzi
+Como la música	Jak muzyka
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth z tą samą piosenką co inne źródło: {}
+Nombres siempre al derecho	Nazwy zawsze prosto
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Ulice, dzielnice i miejsca pozostają czytelne, gdy mapa się obraca lub pochyla. Jeśli ekran zwalnia, wyłącz to
+Nombres al derecho: {} ms por cuadro	Nazwy prosto: {} ms na klatkę
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Motyw możesz wypróbować, gdy samochód stoi.
+Probar {}	Wypróbuj {}
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	Motyw {} był już dziś testowany na tym ekranie. Każdy motyw można wypróbować raz dziennie.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Obejrzyj krótką reklamę na telefonie i wypróbuj {} za darmo przez {1} minut na tym ekranie. W ten sposób wspierasz StradaOS bez płacenia.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Reklama pojawia się tylko wtedy, gdy o nią poprosisz: StradaOS nigdy nie pokazuje reklam na ekranie głównym.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	Reklamę wyświetla Google na Twoim telefonie. StradaOS nie otrzymuje Twoich danych.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Każdy motyw można wypróbować raz dziennie. Minuty liczą się tylko przy włączonym ekranie.
+Ver el anuncio en el celular	Obejrzyj reklamę na telefonie
+1. Escanea el código con la cámara de tu celular.	1. Zeskanuj kod aparatem telefonu.
+2. Mira el anuncio en la página que se abre.	2. Obejrzyj reklamę na otwartej stronie.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} włączy się sam na tym ekranie, jeśli ma internet. Jeśli nie ma, dotknij «Wpisz kod».
+Esperando el anuncio…	Czekam na reklamę…
+Escribir el código	Wpisz kod
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Ten ekran nie ma internetu: gdy telefon poda Ci kod, dotknij «Wpisz kod».
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	To 8-znakowy kod z liter i cyfr, który telefon pokazuje po reklamie.
+Escribe el código de la prueba	Wpisz kod próbny
+No se pudo activar	Nie udało się włączyć
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	Kod wygasł. Dotknij ponownie «Wypróbuj», aby dostać nowy.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Ten kod nie pasuje do tej próby. Sprawdź, czy jest dobrze wpisany i czy pochodzi z ostatniego kodu QR.
+Ver el código QR	Pokaż kod QR
+¡Listo! Prueba de {} por {1} minutos.	Gotowe! Próba motywu {} przez {1} minut.
+Quedan 2 minutos de la prueba de {}.	Zostały 2 minuty próby motywu {}.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	Próba motywu {} się skończyła. Motyw zmieni się, gdy samochód się zatrzyma.
+Terminó la prueba de {}	Koniec próby motywu {}
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Dziękujemy za wypróbowanie. Jeśli Ci się spodobał, możesz go mieć na zawsze na tym ekranie.
+Prueba · {} min	Próba · {} min
+Probar {} min gratis	Wypróbuj za darmo przez {} min
+Quedan {} min de prueba · Comprar	Zostało {} min próby · Kup
+Prueba: el código no coincide	Test: kod się nie zgadza
+Ver el anuncio en esta pantalla	Obejrzyj reklamę na tym ekranie
+No se pudo abrir el navegador de esta pantalla.	Nie udało się otworzyć przeglądarki tego ekranu.

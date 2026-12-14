@@ -2299,3 +2299,79 @@ Paso a nivel adelante	Bahnübergang voraus
 Reductor de velocidad adelante	Bodenwelle voraus
 Peaje adelante	Mautstelle voraus
 Túnel adelante	Tunnel voraus
+# 2.49
+Calles que cruzan	Querstraßen
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Schilder mit den Namen der Straßen, die du gleich kreuzt, wie in Google Maps. Sie kommen aus der .map-Datei oder, ohne sie, über das Internet von OpenStreetMap
+Usar el mapa de internet si hay conexión	Internetkarte verwenden, wenn verbunden
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	Die .map-Datei bleibt als Reserve für Fahrten ohne Internet. Aus: Im Bereich der Datei wird immer die Datei verwendet
+# 2.49 r2
+Alejar con la velocidad	Mit Geschwindigkeit herauszoomen
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatisch: Auf kleinen Karten oder in 3D wird wenig und nur auf der Landstraße herausgezoomt. Immer: wie bisher. Nie: Die Karte bleibt nah
+Siempre	Immer
+Nunca	Nie
+Música de la pantalla	Musik des Geräts
+# 2.49 r3
+Cómo suenan los pitidos	Wie die Pieptöne klingen
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Wie die Navigation: Musik oder Radio werden kurz leiser und laufen dann weiter. Wenn du den Piepton nicht hörst oder das Radio verstummt, probiere die andere Option
+Como la navegación	Wie die Navigation
+Como notificación (antes)	Wie eine Benachrichtigung (bisher)
+Probar el pitido	Piepton testen
+Suena como al pasarte del límite	Klingt wie beim Überschreiten des Limits
+Estilo del mapa de día	Kartenstil am Tag
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Wenn die Karte hell ist. Klar: fast ohne Farben. Kontrast: deutlichere Straßen und Namen
+Estilo del mapa de noche	Kartenstil bei Nacht
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Wenn die Karte dunkel ist. Mitternacht: fast schwarz, ohne Blendung. Kontrast: deutlichere Straßen und Namen
+Limpio	Klar
+Medianoche	Mitternacht
+Contraste	Kontrast
+Quitar la alerta	Warnung ausblenden
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Sie verschwindet von selbst (und piept nicht mehr), wenn du so lange darüber bist; sie kommt wieder, wenn du langsamer wirst und sie erneut überschreitest
+No, mientras sigas por encima	Nein, solange du darüber bist
+A los 30 s	Nach 30 s
+Al minuto	Nach 1 Minute
+Cobalto con tu color de acento	Cobalto mit deiner Akzentfarbe
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	Leuchten, Kartenglas und Leiste nehmen diese Farbe statt Blau an
+Sonido del saludo	Ton der Begrüßung
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Wenn die Begrüßung nicht zu hören ist, probiere „Wie die Navigation“ und tippe auf „Begrüßung ansehen“
+Última vez: {}	Letztes Mal: {}
+empezó	gestartet
+terminó	beendet
+error del motor de voz	Fehler der Sprachausgabe
+enviada al motor de voz, sin respuesta	an die Sprachausgabe gesendet, keine Antwort
+Como la música	Wie Musik
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth mit demselben Lied wie eine andere Quelle: {}
+Nombres siempre al derecho	Namen immer aufrecht
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Straßen, Viertel und Orte bleiben lesbar, wenn sich die Karte dreht oder neigt. Wird der Bildschirm langsam, schalte es aus
+Nombres al derecho: {} ms por cuadro	Aufrechte Namen: {} ms pro Bild
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Du kannst ein Design testen, wenn das Auto steht.
+Probar {}	{} testen
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	Du hast {} heute auf diesem Bildschirm schon getestet. Jedes Design kann einmal am Tag getestet werden.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Sieh dir auf dem Handy eine kurze Werbung an und teste {} {1} Minuten lang kostenlos auf diesem Bildschirm. So unterstützt du StradaOS, ohne zu zahlen.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Werbung gibt es nur, wenn du sie anforderst: StradaOS zeigt auf dem Startbildschirm nie Werbung.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	Die Werbung zeigt Google auf deinem Handy. StradaOS erhält keine Daten von dir.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Jedes Design kann einmal am Tag getestet werden. Die Minuten zählen nur bei eingeschaltetem Bildschirm.
+Ver el anuncio en el celular	Werbung auf dem Handy ansehen
+1. Escanea el código con la cámara de tu celular.	1. Scanne den Code mit der Kamera deines Handys.
+2. Mira el anuncio en la página que se abre.	2. Sieh dir die Werbung auf der geöffneten Seite an.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} wird auf diesem Bildschirm von selbst aktiviert, wenn er Internet hat. Sonst tippe auf „Code eingeben“.
+Esperando el anuncio…	Warte auf die Werbung…
+Escribir el código	Code eingeben
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Dieser Bildschirm hat kein Internet: Wenn dir das Handy den Code zeigt, tippe auf „Code eingeben“.
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	Das ist der 8-stellige Code aus Buchstaben und Zahlen, den dein Handy nach der Werbung zeigt.
+Escribe el código de la prueba	Testcode eingeben
+No se pudo activar	Aktivierung nicht möglich
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	Der Code ist abgelaufen. Tippe erneut auf „Testen“, um einen neuen zu bekommen.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Dieser Code gehört nicht zu diesem Test. Prüfe, ob er richtig eingegeben ist und vom letzten QR-Code stammt.
+Ver el código QR	QR-Code anzeigen
+¡Listo! Prueba de {} por {1} minutos.	Fertig! {} wird {1} Minuten lang getestet.
+Quedan 2 minutos de la prueba de {}.	Noch 2 Minuten Test für {}.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	Der Test von {} ist vorbei. Das Design wechselt, wenn das Auto steht.
+Terminó la prueba de {}	Test von {} beendet
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Danke fürs Testen. Wenn es dir gefällt, kannst du es auf diesem Bildschirm dauerhaft behalten.
+Prueba · {} min	Test · {} Min.
+Probar {} min gratis	{} Min. gratis testen
+Quedan {} min de prueba · Comprar	Noch {} Min. Test · Kaufen
+Prueba: el código no coincide	Test: Der Code passt nicht
+Ver el anuncio en esta pantalla	Werbung auf diesem Bildschirm ansehen
+No se pudo abrir el navegador de esta pantalla.	Der Browser dieses Bildschirms konnte nicht geöffnet werden.

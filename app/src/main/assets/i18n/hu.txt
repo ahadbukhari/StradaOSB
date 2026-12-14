@@ -2284,3 +2284,79 @@ Paso a nivel adelante	Vasúti átjáró előre
 Reductor de velocidad adelante	Fekvőrendőr előre
 Peaje adelante	Útdíjkapu előre
 Túnel adelante	Alagút előre
+# 2.49
+Calles que cruzan	Keresztutcák
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Címkék a hamarosan keresztezett utcák nevével, mint a Google Térképen. A .map fájlból vagy nélküle az OpenStreetMapből jönnek az interneten
+Usar el mapa de internet si hay conexión	Internetes térkép használata, ha van kapcsolat
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	A .map fájl tartalék marad, amikor nincs internet. Kikapcsolva: a fájl területén mindig a fájl van használatban
+# 2.49 r2
+Alejar con la velocidad	Távolítás a sebességgel
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Automatikus: kis térképen vagy 3D-ben csak kicsit és csak országúton távolít. Mindig: mint eddig. Soha: a térkép közel marad
+Siempre	Mindig
+Nunca	Soha
+Música de la pantalla	A kijelző zenéje
+# 2.49 r3
+Cómo suenan los pitidos	Hogyan szólnak a sípolások
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Mint a navigáció: egy pillanatra halkítja a zenét vagy a rádiót, aztán folytatódik. Ha nem hallod a sípolást vagy elnémul a rádió, próbáld a másikat
+Como la navegación	Mint a navigáció
+Como notificación (antes)	Mint egy értesítés (korábbi)
+Probar el pitido	Sípolás kipróbálása
+Suena como al pasarte del límite	Úgy szól, mint amikor túlléped a határt
+Estilo del mapa de día	Nappali térképstílus
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Ha a térkép világos. Letisztult: szinte színek nélkül. Kontraszt: hangsúlyosabb utcák és nevek
+Estilo del mapa de noche	Éjszakai térképstílus
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Ha a térkép sötét. Éjfél: majdnem fekete, csillogás nélkül. Kontraszt: hangsúlyosabb utcák és nevek
+Limpio	Letisztult
+Medianoche	Éjfél
+Contraste	Kontraszt
+Quitar la alerta	Figyelmeztetés elrejtése
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Ennyi idő után magától eltűnik (és nem sípol tovább); visszajön, ha lassítasz, majd újra túllépi
+No, mientras sigas por encima	Nem, amíg fölötte vagy
+A los 30 s	30 mp után
+Al minuto	1 perc után
+Cobalto con tu color de acento	Cobalto a kiemelőszíneddel
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	A ragyogás, a kártyák üvege és a sáv ezt a színt veszi fel a kék helyett
+Sonido del saludo	Köszöntés hangja
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Ha a köszöntés nem szól, próbáld a „Mint a navigáció” beállítást, és koppints a „Üdvözlés megtekintése” sorra
+Última vez: {}	Legutóbb: {}
+empezó	elindult
+terminó	befejeződött
+error del motor de voz	beszédmotor-hiba
+enviada al motor de voz, sin respuesta	elküldve a beszédmotornak, nincs válasz
+Como la música	Mint a zene
+Bluetooth con la misma canción de otra fuente: {}	Bluetooth ugyanazzal a dallal, mint egy másik forrás: {}
+Nombres siempre al derecho	Nevek mindig egyenesen
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Az utcák, negyedek és helyek nevei egyenesen maradnak, ha a térkép forog vagy dől. Ha a kijelző lelassul, kapcsold ki
+Nombres al derecho: {} ms por cuadro	Egyenes nevek: {} ms képkockánként
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Témát akkor próbálhatsz ki, amikor az autó áll.
+Probar {}	{} kipróbálása
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	A(z) {} témát ma már kipróbáltad ezen a kijelzőn. Minden téma naponta 1 alkalommal próbálható ki.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Nézz meg egy rövid hirdetést a telefonodon, és próbáld ki ingyen a(z) {} témát {1} percig ezen a kijelzőn. Így fizetés nélkül támogatod a StradaOS-t.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Hirdetés csak akkor van, ha te kéred: a StradaOS soha nem jelenít meg hirdetést a kezdőképernyőn.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	A hirdetést a Google jeleníti meg a telefonodon. A StradaOS nem kapja meg az adataidat.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Minden téma naponta 1 alkalommal próbálható ki. A percek csak bekapcsolt kijelzőnél számítanak.
+Ver el anuncio en el celular	Hirdetés megnézése a telefonon
+1. Escanea el código con la cámara de tu celular.	1. Olvasd be a kódot a telefonod kamerájával.
+2. Mira el anuncio en la página que se abre.	2. Nézd meg a hirdetést a megnyíló oldalon.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. A(z) {} magától bekapcsol ezen a kijelzőn, ha van internet. Ha nincs, koppints a „Kód beírása” gombra.
+Esperando el anuncio…	Várakozás a hirdetésre…
+Escribir el código	Kód beírása
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Ezen a kijelzőn nincs internet: amikor a telefon megadja a kódot, koppints a „Kód beírása” gombra.
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	Ez a 8 betűből és számból álló kód, amelyet a telefon a hirdetés után mutat.
+Escribe el código de la prueba	Add meg a próbakódot
+No se pudo activar	Nem sikerült aktiválni
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	A kód lejárt. Koppints újra a „Kipróbálás” gombra egy újért.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Ez a kód nem ehhez a próbához tartozik. Ellenőrizd, hogy jól írtad-e be, és hogy a legutóbbi QR-kódból származik-e.
+Ver el código QR	QR-kód megjelenítése
+¡Listo! Prueba de {} por {1} minutos.	Kész! A(z) {} {1} percig kipróbálható.
+Quedan 2 minutos de la prueba de {}.	Még 2 perc van a(z) {} próbából.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	A(z) {} próbája véget ért. A téma akkor vált, amikor az autó megáll.
+Terminó la prueba de {}	A(z) {} próbája véget ért
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Köszönjük, hogy kipróbáltad. Ha tetszett, örökre megtarthatod ezen a kijelzőn.
+Prueba · {} min	Próba · {} perc
+Probar {} min gratis	{} perc ingyenes próba
+Quedan {} min de prueba · Comprar	Még {} perc próba · Vásárlás
+Prueba: el código no coincide	Teszt: a kód nem egyezik
+Ver el anuncio en esta pantalla	Hirdetés megnézése ezen a kijelzőn
+No se pudo abrir el navegador de esta pantalla.	Nem sikerült megnyitni a kijelző böngészőjét.

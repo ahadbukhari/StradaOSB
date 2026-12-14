@@ -103,7 +103,7 @@ final class Prem {
         android.content.SharedPreferences prefs = context.getSharedPreferences("launcher", 0);
         int wallpaper = prius() && prefs.getBoolean(CarTheme.WALLPAPER_ENABLED, true) ? CarTheme.wallpaperIndex(prefs) : -1;
         int background = prius() ? CarTheme.background(context, light) : 0;
-        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + ":" + wallpaper + ":" + background;
+        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + ":" + wallpaper + ":" + background + ":" + Cobalto.acc;
         if (cache != null && !cache.isRecycled() && key.equals(cacheKey)) return cache;
         Bitmap b;
         try {

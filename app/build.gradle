@@ -11,6 +11,14 @@ def ksPath = System.getenv('STRADAOS_KEYSTORE')
 // Play pide targetSdk 36 y la librería de cobro de Google (minSdk 23); las pantallas Android 4.x siguen con la versión de GitHub.
 def play = project.hasProperty('play')
 
+// This fork does not use upstream's hosted ad trial service.
+def trialKey = ''
+def trialDir = new File(layout.buildDirectory.get().asFile, 'generated/trialkey')
+def trialFile = new File(trialDir, 'com/stradaos/launcher/TrialKey.java')
+trialFile.parentFile.mkdirs()
+def trialSrc = "package com.stradaos.launcher;\n\n/** Generado por app/build.gradle: no se edita ni se sube al repositorio. */\nfinal class TrialKey {\n    private TrialKey() { }\n    static final String K = \"" + trialKey + "\";\n}\n"
+if (!trialFile.exists() || trialFile.text != trialSrc) trialFile.text = trialSrc
+
 android {
     namespace 'com.stradaos.launcher'
     compileSdk play ? 36 : 35
@@ -75,6 +83,7 @@ android {
     // (quita lo que Play no permite y agrega lo que pide targetSdk 36).
     sourceSets {
         main.java.srcDirs += play ? 'src/play/java' : 'src/github/java'
+        main.java.srcDirs += trialDir   // TrialKey.java (2.51)
         if (play) {
             release.manifest.srcFile 'src/play/AndroidManifest.xml'
             debug.manifest.srcFile 'src/play/AndroidManifest.xml'

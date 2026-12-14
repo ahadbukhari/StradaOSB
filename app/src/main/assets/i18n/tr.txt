@@ -2301,3 +2301,79 @@ Paso a nivel adelante	İleride hemzemin geçit
 Reductor de velocidad adelante	İleride hız kesici
 Peaje adelante	İleride gişe
 Túnel adelante	İleride tünel
+# 2.49
+Calles que cruzan	Kesişen sokaklar
+Globos con el nombre de las calles que vas a cruzar, como en Google Maps. Salen del archivo .map o, sin él, de OpenStreetMap por internet	Google Haritalar'daki gibi, birazdan geçeceğiniz sokakların adlarını gösteren etiketler. .map dosyasından ya da dosya yoksa internet üzerinden OpenStreetMap'ten gelir
+Usar el mapa de internet si hay conexión	Bağlantı varsa internet haritasını kullan
+El archivo .map queda de respaldo para cuando no hay internet. Apagado: dentro del área del archivo se usa siempre el archivo	İnternet olmadığında .map dosyası yedek olarak kalır. Kapalı: dosyanın alanı içinde her zaman dosya kullanılır
+# 2.49 r2
+Alejar con la velocidad	Hızla uzaklaştır
+Automático: en mapas pequeños o en 3D se aleja poco y solo en carretera. Siempre: como antes. Nunca: el mapa queda cerca	Otomatik: küçük haritalarda veya 3D'de az ve yalnızca yolda uzaklaştırır. Her zaman: eskisi gibi. Asla: harita yakın kalır
+Siempre	Her zaman
+Nunca	Asla
+Música de la pantalla	Ekranın müziği
+# 2.49 r3
+Cómo suenan los pitidos	Bip sesleri nasıl çalsın
+Como la navegación: baja la música o la radio un momento y luego sigue. Si no oyes el pitido o la radio se calla, prueba la otra	Navigasyon gibi: müziği veya radyoyu bir an kısar, sonra devam eder. Bip sesini duymuyorsanız ya da radyo susuyorsa diğerini deneyin
+Como la navegación	Navigasyon gibi
+Como notificación (antes)	Bildirim gibi (önceki)
+Probar el pitido	Bip sesini dene
+Suena como al pasarte del límite	Sınırı aştığınızdaki gibi çalar
+Estilo del mapa de día	Gündüz harita stili
+Cuando el mapa está claro. Limpio: casi sin colores. Contraste: calles y nombres más marcados	Harita açıkken. Sade: neredeyse renksiz. Kontrast: daha belirgin sokaklar ve adlar
+Estilo del mapa de noche	Gece harita stili
+Cuando el mapa está oscuro. Medianoche: casi negro, sin brillos. Contraste: calles y nombres más marcados	Harita koyuyken. Gece yarısı: neredeyse siyah, parlama yok. Kontrast: daha belirgin sokaklar ve adlar
+Limpio	Sade
+Medianoche	Gece yarısı
+Contraste	Kontrast
+Quitar la alerta	Uyarıyı gizle
+Se quita sola (y deja de pitar) tras este tiempo por encima; vuelve si bajas y la pasas otra vez	Bu süre boyunca üstünde kalınca kendiliğinden kaybolur (ve bip sesi durur); yavaşlayıp yeniden geçersen geri gelir
+No, mientras sigas por encima	Hayır, üstünde kaldığın sürece
+A los 30 s	30 sn sonra
+Al minuto	1 dakika sonra
+Cobalto con tu color de acento	Vurgu renginle Cobalto
+El brillo, el vidrio de las tarjetas y la barra toman este color en vez del azul	Parlama, kartların camı ve çubuk mavi yerine bu rengi alır
+Sonido del saludo	Karşılama sesi
+Si el saludo no suena, prueba «Como la navegación» y toca «Ver la bienvenida»	Karşılama duyulmuyorsa «Navigasyon gibi» seçeneğini dene ve «Karşılamayı izle»ye dokun
+Última vez: {}	Son kez: {}
+empezó	başladı
+terminó	bitti
+error del motor de voz	ses motoru hatası
+enviada al motor de voz, sin respuesta	ses motoruna gönderildi, yanıt yok
+Como la música	Müzik gibi
+Bluetooth con la misma canción de otra fuente: {}	Başka bir kaynakla aynı şarkıyı çalan Bluetooth: {}
+Nombres siempre al derecho	Adlar her zaman düz
+Calles, barrios y lugares se leen derechos al girar o inclinar el mapa. Si la pantalla va lenta, apágalo	Harita dönerken veya eğilirken sokak, mahalle ve yer adları düz kalır. Ekran yavaşlarsa kapat
+Nombres al derecho: {} ms por cuadro	Düz adlar: kare başına {} ms
+# 2.51: probar un tema de pago con un anuncio en el celular
+Puedes probar un tema con el carro detenido.	Bir temayı araç dururken deneyebilirsiniz.
+Probar {}	{} dene
+Ya probaste {} hoy en esta pantalla. Puedes probar cada tema 1 vez al día.	{} temasını bugün bu ekranda zaten denediniz. Her temayı günde 1 kez deneyebilirsiniz.
+Mira un anuncio corto en tu celular y prueba {} gratis durante {1} minutos en esta pantalla. Así apoyas a StradaOS sin pagar.	Telefonunuzda kısa bir reklam izleyin ve {} temasını bu ekranda {1} dakika ücretsiz deneyin. Böylece ödeme yapmadan StradaOS'u desteklersiniz.
+Solo hay anuncio cuando tú lo pides: StradaOS nunca muestra anuncios en la pantalla principal.	Reklam yalnızca siz isterseniz çıkar: StradaOS ana ekranda asla reklam göstermez.
+El anuncio lo pone Google en tu celular. StradaOS no recibe tus datos.	Reklamı telefonunuzda Google gösterir. StradaOS verilerinizi almaz.
+Puedes probar cada tema 1 vez al día. Los minutos solo cuentan con la pantalla encendida.	Her temayı günde 1 kez deneyebilirsiniz. Dakikalar yalnızca ekran açıkken sayılır.
+Ver el anuncio en el celular	Reklamı telefonda izle
+1. Escanea el código con la cámara de tu celular.	1. Kodu telefonunuzun kamerasıyla tarayın.
+2. Mira el anuncio en la página que se abre.	2. Açılan sayfada reklamı izleyin.
+3. {} se activa solo en esta pantalla si tiene internet. Si no tiene, toca «Escribir el código».	3. {} bu ekranda internet varsa kendiliğinden açılır. Yoksa «Kodu yaz»a dokunun.
+Esperando el anuncio…	Reklam bekleniyor…
+Escribir el código	Kodu yaz
+Esta pantalla no tiene internet: cuando el celular te dé el código, toca «Escribir el código».	Bu ekranda internet yok: telefon size kodu verdiğinde «Kodu yaz»a dokunun.
+Es el código de 8 letras y números que te muestra el celular después del anuncio.	Reklamdan sonra telefonun gösterdiği 8 harf ve rakamlı koddur.
+Escribe el código de la prueba	Deneme kodunu yazın
+No se pudo activar	Etkinleştirilemedi
+El código venció. Vuelve a tocar «Probar» para pedir uno nuevo.	Kodun süresi doldu. Yeni bir kod almak için tekrar «Dene»ye dokunun.
+Ese código no es el de esta prueba. Revisa que esté bien escrito y que sea el del último código QR.	Bu kod bu denemeye ait değil. Doğru yazıldığını ve son QR koduna ait olduğunu kontrol edin.
+Ver el código QR	QR kodunu göster
+¡Listo! Prueba de {} por {1} minutos.	Tamam! {} {1} dakika deneniyor.
+Quedan 2 minutos de la prueba de {}.	{} denemesinin bitmesine 2 dakika kaldı.
+La prueba de {} terminó. El tema cambia cuando el carro se detenga.	{} denemesi bitti. Tema, araç durduğunda değişir.
+Terminó la prueba de {}	{} denemesi bitti
+Gracias por probarlo. Si te gustó, puedes tenerlo para siempre en esta pantalla.	Denediğiniz için teşekkürler. Beğendiyseniz bu ekranda kalıcı olarak alabilirsiniz.
+Prueba · {} min	Deneme · {} dk
+Probar {} min gratis	{} dk ücretsiz dene
+Quedan {} min de prueba · Comprar	{} dk deneme kaldı · Satın al
+Prueba: el código no coincide	Test: kod eşleşmiyor
+Ver el anuncio en esta pantalla	Reklamı bu ekranda izle
+No se pudo abrir el navegador de esta pantalla.	Bu ekranın tarayıcısı açılamadı.

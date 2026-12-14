@@ -47,6 +47,13 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- 2.51: «Volver a StradaOS» de stradaos.org/probar (anuncio visto en el navegador de la misma pantalla) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="stradaos" android:host="probar"/>
+            </intent-filter>
         </activity>
         <activity android:name="com.stradaos.launcher.FakeHome" android:enabled="false" android:exported="true"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay">
@@ -65,6 +72,13 @@
         <provider android:name=".PriusLocalFileProvider" android:authorities="${applicationId}.prius.files"
             android:exported="false" android:grantUriPermissions="true"/>
         <service android:name="com.stradaos.launcher.ObdService" android:exported="false"/>
+        <!-- 2.49 (#127, #128): la música USB de las pantallas FYT (com.syu.music) avisa al launcher por este servicio -->
+        <service android:name="com.stradaos.launcher.FytMusicService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.fyt.launcher.music"/>
+                <action android:name="com.syu.widget.BtavService"/>
+            </intent-filter>
+        </service>
         <receiver android:name="com.stradaos.launcher.BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

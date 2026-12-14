@@ -1,13 +1,13 @@
 # Google Play — fichas y formularios (P6)
 
 Material listo para pegar en Play Console. Imágenes en esta misma carpeta (`strada/` y `link/`).
-Política de privacidad: https://lordnordic-debug.github.io/StradaOS/privacidad.html
+Política de privacidad: https://stradaos.org/privacidad.html
 
 ---
 
 ## 1. StradaOS — ficha principal
 
-**Categoría:** Auto y vehículos · **Etiquetas:** Launcher, Auto y vehículos · **Correo:** stradaoslauncher@gmail.com · **Sitio web:** https://lordnordic-debug.github.io/StradaOS/
+**Categoría:** Auto y vehículos · **Etiquetas:** Launcher, Auto y vehículos · **Correo:** stradaoslauncher@gmail.com · **Sitio web:** https://stradaos.org/
 
 ### Español (Latinoamérica, es-419) — idioma predeterminado
 
@@ -89,7 +89,7 @@ Note: StradaOS is not affiliated with Google, Apple or any vehicle maker. Androi
 
 ## 2. StradaOS Link — ficha principal
 
-**Categoría:** Auto y vehículos · **Correo:** stradaoslauncher@gmail.com · **Sitio web:** https://lordnordic-debug.github.io/StradaOS/#link
+**Categoría:** Auto y vehículos · **Correo:** stradaoslauncher@gmail.com · **Sitio web:** https://stradaos.org/#link
 
 ### Español (Latinoamérica, es-419)
 
@@ -159,7 +159,7 @@ You need a car screen with StradaOS (free on Google Play and at github.com/lordn
 
 | Formulario | Respuesta |
 |---|---|
-| Política de privacidad | https://lordnordic-debug.github.io/StradaOS/privacidad.html |
+| Política de privacidad | https://stradaos.org/privacidad.html |
 | Anuncios | No contiene anuncios |
 | Detalles de acceso (antes «Acceso a la app») | StradaOS: **Sí** (temas de pago = productos únicos) → Agrega detalles → «Temas de pago», sin usuario ni contraseña, instrucciones en inglés: sin cuenta; 5 temas cosméticos de compra única por Google Play Billing; verlos en Ajustes → Personalización → Temas premium (vista previa + diálogo de compra). StradaOS Link: **No**. |
 | Clasificación de contenido (IARC) | Categoría «Utilidad, productividad, comunicación u otro»: todo «No» (sin violencia, sexo, lenguaje, drogas, apuestas, compras de artículos aleatorios; sin interacción entre usuarios; no comparte la ubicación con otros usuarios). StradaOS: «¿Permite compras digitales?» → Sí. Resultado esperado: Para todos / PEGI 3. |

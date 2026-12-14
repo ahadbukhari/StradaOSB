@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /probar/
+
+Sitemap: https://stradaos.org/sitemap.xml
