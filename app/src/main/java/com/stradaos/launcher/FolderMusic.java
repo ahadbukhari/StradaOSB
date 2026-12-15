@@ -64,6 +64,8 @@ final class FolderMusic {
     private final AudioManager audio;
     private final Runnable changed;
     private List<Song> songs = Collections.emptyList();
+    private final List<Integer> playOrder = new ArrayList<>();
+    private boolean shuffle;
     private MediaPlayer player;
     private int index;
     private boolean ready;
@@ -83,7 +85,40 @@ final class FolderMusic {
     }
 
     private void changed() { changed.run(); }
-    void setSongs(List<Song> songs) { stop(); this.songs = songs; index = 0; }
+    void setSongs(List<Song> songs, boolean shuffle) {
+        stop();
+        this.songs = songs;
+        this.shuffle = shuffle;
+        rebuildOrder();
+        index = playOrder.isEmpty() ? 0 : playOrder.get(0);
+    }
+
+    void setShuffle(boolean enabled) {
+        if (shuffle == enabled) return;
+        shuffle = enabled;
+        rebuildOrder();
+        if (enabled && !playOrder.isEmpty()) Collections.swap(playOrder, 0, playOrder.indexOf(index));
+    }
+
+    private void rebuildOrder() {
+        playOrder.clear();
+        for (int i = 0; i < songs.size(); i++) playOrder.add(i);
+        if (shuffle) Collections.shuffle(playOrder);
+    }
+
+    String[] songNames() {
+        String[] names = new String[songs.size()];
+        for (int i = 0; i < names.length; i++) names[i] = songs.get(i).name;
+        return names;
+    }
+
+    int currentSong() { return songs.isEmpty() ? -1 : index; }
+
+    void playSong(int song) {
+        if (song < 0 || song >= songs.size()) return;
+        index = song;
+        play();
+    }
     String title() { return songs.isEmpty() ? "" : songs.get(index).name; }
     String state() { return ready ? (player.isPlaying() ? "Playing" : "Paused") : state; }
     boolean playing() { return ready && player.isPlaying(); }
@@ -110,7 +145,8 @@ final class FolderMusic {
 
     void skip(int delta) {
         if (songs.isEmpty()) return;
-        index = (index + delta + songs.size()) % songs.size();
+        int position = playOrder.indexOf(index);
+        index = playOrder.get((position + delta + playOrder.size()) % playOrder.size());
         play();
     }
 

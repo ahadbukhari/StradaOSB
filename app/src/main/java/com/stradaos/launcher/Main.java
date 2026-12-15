@@ -111,7 +111,9 @@ public class Main extends Activity {
     private static final String[] COMPACT_SHORTCUTS = {"nav", "bt", "radio", "aa"};
     private FrameLayout board;
     private FrameLayout drawer;
+    private GridView drawerGrid;
     private FrameLayout notificationShade;
+    private boolean shadeFromRight;
     private View outgoingHomeOverlay;
     private float s = 1f;
     private int builtW, builtH;
@@ -241,8 +243,8 @@ public class Main extends Activity {
 
         root = new FrameLayout(this) {
             private float swipeDownY, swipeDownX;
-            private boolean swipeDrawerAtDown, swipeFromBottom, swipeFromRight, swipeShadeAtDown;
-            private boolean swipeCaptured, openShadeFromSwipe, settingsDriveLockAtDown;
+            private boolean swipeDrawerAtDown, swipeFromBottom, swipeFromRight, swipeFromTop, swipeShadeAtDown;
+            private boolean swipeCaptured, openShadeFromSwipe, shadeSwipeFromRight, settingsDriveLockAtDown;
             private final int swipeSlop = android.view.ViewConfiguration.get(Main.this).getScaledTouchSlop();
 
             @Override public boolean onInterceptTouchEvent(MotionEvent e) {
@@ -253,14 +255,16 @@ public class Main extends Activity {
                     if (settingsDriveLockAtDown) return true;
                     swipeDownX = e.getX(); swipeDownY = e.getY();
                     swipeShadeAtDown = notificationShade != null && swipeDownY <= 90 * uiS;
-                    swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true);
+                    swipeDrawerAtDown = drawer != null && prefs.getBoolean("drawer_swipe", true)
+                        && (drawerGrid == null || swipeDownY < drawerGrid.getTop() || !drawerGrid.canScrollVertically(-1));
                     swipeCaptured = openShadeFromSwipe = false;
                     swipeFromBottom = drawer == null && notificationShade == null && prefs.getBoolean("drawer_swipe", true) && settingsView == null && idleView == null
                         && vpanel == null && (ppanel == null || !ppanel.isOpen())
                         && swipeDownY >= getHeight() - Math.max(swipeSlop * 2, 76 * uiS);
-                    swipeFromRight = SDK >= 20 && drawer == null && notificationShade == null && settingsView == null && idleView == null
-                        && vpanel == null && (ppanel == null || !ppanel.isOpen())
-                        && swipeDownX >= getWidth() - Math.max(swipeSlop * 3, 96 * uiS);
+                    boolean canOpenShade = SDK >= 20 && drawer == null && notificationShade == null && settingsView == null && idleView == null
+                        && vpanel == null && (ppanel == null || !ppanel.isOpen());
+                    swipeFromRight = canOpenShade && swipeDownX >= getWidth() - Math.max(swipeSlop * 3, 96 * uiS);
+                    swipeFromTop = canOpenShade && swipeDownY <= Math.max(swipeSlop * 3, 100 * uiS);
                     return false;
                 }
                 if (action == MotionEvent.ACTION_MOVE) captureHomeSwipe(e);
@@ -268,10 +272,12 @@ public class Main extends Activity {
             }
 
             private void captureHomeSwipe(MotionEvent event) {
-                if (swipeCaptured || !(swipeDrawerAtDown || swipeFromBottom || swipeFromRight || swipeShadeAtDown)) return;
+                if (swipeCaptured || !(swipeDrawerAtDown || swipeFromBottom || swipeFromRight || swipeFromTop || swipeShadeAtDown)) return;
                 float dx = event.getX() - swipeDownX, dy = event.getY() - swipeDownY;
                 float threshold = Math.max(swipeSlop * 2, 48 * uiS);
-                openShadeFromSwipe = swipeFromRight && dx <= -threshold && -dx > Math.abs(dy) * 1.2f;
+                shadeSwipeFromRight = swipeFromRight && dx <= -threshold && -dx > Math.abs(dy) * 1.2f;
+                openShadeFromSwipe = shadeSwipeFromRight
+                    || (swipeFromTop && dy >= threshold && dy > Math.abs(dx) * 1.2f);
                 boolean verticalDirection = (swipeFromBottom || swipeShadeAtDown) && dy < 0
                     || swipeDrawerAtDown && dy > 0;
                 swipeCaptured = openShadeFromSwipe || (verticalDirection
@@ -291,11 +297,11 @@ public class Main extends Activity {
                 if (!swipeCaptured) return super.onTouchEvent(e);
                 if (action == MotionEvent.ACTION_UP) {
                     if (swipeShadeAtDown) closeNotificationShade();
-                    else if (openShadeFromSwipe) showNotificationShade();
+                    else if (openShadeFromSwipe) showNotificationShade(shadeSwipeFromRight);
                     else if (swipeDrawerAtDown) closeDrawer(); else openDrawer();
                 }
                 if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    swipeCaptured = openShadeFromSwipe = swipeFromBottom = swipeFromRight = false;
+                    swipeCaptured = openShadeFromSwipe = swipeFromBottom = swipeFromRight = swipeFromTop = false;
                     swipeDrawerAtDown = swipeShadeAtDown = false;
                 }
                 return true;
@@ -856,10 +862,17 @@ public class Main extends Activity {
         // 2.51: «Volver a StradaOS» de la página de la prueba (stradaos://probar): no cierra nada, solo pregunta el código
         if (i != null && Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null && "stradaos".equals(i.getData().getScheme())) { trialPollNow(); return; }
         if (i != null && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)
-                && !i.getBooleanExtra("vehiculo", false) && !i.getBooleanExtra("celular", false) && i.getStringExtra("prueba") == null) goDashboard();
+                && !i.getBooleanExtra("vehiculo", false) && !i.getBooleanExtra("celular", false) && i.getStringExtra("prueba") == null) {
+            goDashboard();
+            if (Prem.studio()) selectStudioTab(CarStudioTabs.Tab.DASHBOARD);
+        }
         if (i != null && i.getBooleanExtra("vehiculo", false)) h.post(new Runnable() { public void run() { openVehiclePanel(); } });
         if (i != null && i.getBooleanExtra("celular", false)) h.post(new Runnable() { public void run() { openPhonePanel(); } });
-        testHook(i);
+        CarStudioTabs.Tab requested = CarStudioTabs.requested(i);
+        if (Prem.studio() && requested != null) {
+            goDashboard();
+            h.post(() -> selectStudioTab(requested, CarStudioTabs.previous(i)));
+        } else testHook(i);
     }
 
     /**
@@ -1544,6 +1557,10 @@ public class Main extends Activity {
             if (settingsSub != null && settingsCat == C_VEHICLE) { settingsBack(); return; }
             closeSettings(); return;
         }
+        if (drawer == null && Prem.studio() && studioTab != CarStudioTabs.Tab.DASHBOARD) {
+            selectStudioTab(CarStudioTabs.Tab.DASHBOARD);
+            return;
+        }
         closeDrawer(); // es la pantalla de inicio: atrás no la cierra
     }
 
@@ -1552,27 +1569,34 @@ public class Main extends Activity {
      * al pedir pantalla completa), StradaOS se reconstruiría sin parar. Tras 5 cambios en 6 s deja de pedir
      * pantalla completa y lo anota en el registro de fallos.
      */
-    private void showNotificationShade() {
+    private void showNotificationShade(boolean fromRight) {
         if (notificationShade != null || drawer != null || root == null) return;
         int brightness = prefs.getInt("prius_display_brightness", 75);
         notificationShade = NotificationShade.create(this, this::closeNotificationShade, brightness, level -> {
             prefs.edit().putInt("prius_display_brightness", level).apply();
             applyPriusBrightness(level);
+        }, this::openNavApp, () -> {
+            if (prefs.getBoolean("lock_settings_moving", false) && movingForUiLock()) {
+                toast("Settings are locked while driving");
+                return;
+            }
+            showSettings(C_LOOK);
         });
-        openHomeOverlay(notificationShade, true);
+        shadeFromRight = fromRight;
+        openHomeOverlay(notificationShade, fromRight, -1);
     }
 
     private void closeNotificationShade() {
         FrameLayout shade = notificationShade;
         if (shade == null) return;
         notificationShade = null;
-        closeHomeOverlay(shade, true);
+        closeHomeOverlay(shade, shadeFromRight, -1);
     }
 
-    private void openHomeOverlay(View overlay, boolean fromRight) {
+    private void openHomeOverlay(View overlay, boolean fromRight, int verticalDirection) {
         removeOutgoingHomeOverlay();
         if (fromRight) overlay.setTranslationX(root.getWidth());
-        else overlay.setTranslationY(root.getHeight());
+        else overlay.setTranslationY(verticalDirection * root.getHeight());
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
         android.view.ViewPropertyAnimator motion = overlay.animate();
         if (fromRight) motion.translationX(0);
@@ -1580,13 +1604,13 @@ public class Main extends Activity {
         motion.setDuration(240).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
 
-    private void closeHomeOverlay(View overlay, boolean toRight) {
+    private void closeHomeOverlay(View overlay, boolean toRight, int verticalDirection) {
         removeOutgoingHomeOverlay();
         overlay.animate().cancel();
         outgoingHomeOverlay = overlay;
         android.view.ViewPropertyAnimator motion = overlay.animate();
         if (toRight) motion.translationX(root.getWidth());
-        else motion.translationY(root.getHeight());
+        else motion.translationY(verticalDirection * root.getHeight());
         motion.setDuration(190)
             .setInterpolator(new android.view.animation.AccelerateInterpolator())
             .withEndAction(() -> {
@@ -1805,6 +1829,7 @@ public class Main extends Activity {
         dockLabels = prefs.getBoolean("dock_labels", true);
         // 2.24: tema premium «Aurora»: su propia distribución (la barra lateral y la compacta no aplican)
         premium = premiumActive();
+        studioStatus = null;
         priusMusicTitle = null;
         priusMusicPlay = null;
         Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
@@ -1854,7 +1879,7 @@ public class Main extends Activity {
         else {
         // pantallas más anchas que el lienzo (p. ej. 12,3" 1920x720): el mapa del centro se queda con el espacio extra
         ex = Math.max(0f, W / s - dw);
-        if (ex < 24 && !Prem.meridian()) ex = 0;
+        if (ex < 24 && !(Prem.meridian() || Prem.studio())) ex = 0;
         // con la barra lateral en pantallas que no son tan bajas (p. ej. 1024x600) las tarjetas crecen hasta llenar
         // el alto, en vez de dejar franjas vacías arriba y abajo
         if (sideDock && H / s > dh + 1) dh = H / s;
@@ -1868,8 +1893,8 @@ public class Main extends Activity {
         mapH = cardH;
         insL = insR = 0;
         }
-        if (Prem.meridian()) boardH = H / s;
-        if (vertical || Prem.meridian()) dh = boardH;
+        if (Prem.meridian() || Prem.studio()) boardH = H / s;
+        if (vertical || Prem.meridian() || Prem.studio()) dh = boardH;
         clActive = false; clCarb = false; clBaseL = clBaseR = 0; clL = clR = 0;
         if (premium) premiumMetrics(); else layoutColumns();
         getWindow().setBackgroundDrawable(new ColorDrawable(sim > 0 ? Color.BLACK : premium ? Prem.base(LIGHT) : BG));
@@ -1881,7 +1906,7 @@ public class Main extends Activity {
             premBgHolder.setBackground(ab);
         } else { premBg = null; premBgHolder = null; }
         board = new FrameLayout(this);
-        FrameLayout.LayoutParams blp = Prem.meridian()
+        FrameLayout.LayoutParams blp = (Prem.meridian() || Prem.studio())
             ? new FrameLayout.LayoutParams(W, H)
             : new FrameLayout.LayoutParams((int) ((dw + ex) * s), (int) (dh * s));
         blp.gravity = Gravity.CENTER;
@@ -1923,6 +1948,7 @@ public class Main extends Activity {
         if (!premium && vertical && showCar && !showPlayer && carCard != null) carCard.bringToFront();
 
         drawer = null;
+        drawerGrid = null;
         settingsView = null;
         updateClock();
         refreshStates();
@@ -2777,7 +2803,7 @@ public class Main extends Activity {
         if (oilValTv == null) return;
         if (!oilOn()) {
             oilValTv.setText(I18n.t("Configurar"));
-            oilValTv.setTextColor(Prem.prius() ? CarTheme.text(LIGHT) : MUTED);
+            oilValTv.setTextColor(Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : MUTED);
             oilBarBg.setVisibility(View.INVISIBLE);
             return;
         }
@@ -2789,7 +2815,7 @@ public class Main extends Activity {
             oilValTv.setTextColor(RED);
         } else {
             oilValTv.setText(fmtDist(left));
-            oilValTv.setTextColor(left < interval * 0.1f ? RED : Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
+            oilValTv.setTextColor(left < interval * 0.1f ? RED : Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
         }
         final float used = Math.max(0, Math.min(1, 1 - left / interval));
         final View scheduledBar = oilBar;
@@ -3677,12 +3703,12 @@ public class Main extends Activity {
         // fondo decorativo mientras no hay GPS; encima, el mapa en vivo (Faro: sin dibujo de relleno, el área queda limpia)
         if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, 20 * s), new FrameLayout.LayoutParams(-1, -1));
         if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); startCenterPager(); return; }
-        liveMap = new LiveMapView(this, s, 20 * s);
+        liveMap = new LiveMapView(this, s, Prem.studio() ? 0 : 20 * s);
         card.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
         // Aurora: esquinas redondas de verdad sobre el fondo y el mapa un poco translúcido
         // (Mirage Glass: el mapa va nítido dentro del vidrio; sus esquinas las tapa Mirage.Corners)
-        if (premium && premBg != null && !Prem.mirage()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
-        if (premium && Prem.faroFam()) { liveMap.setAttribution(14 * s, (Prem.cards() ? 82 : 70) * s); liveMap.setTone(Faro.mapTone(MAP_LIGHT)); }
+        if (premium && premBg != null && !Prem.mirage() && !Prem.studio()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
+        if (premium && Prem.faroFam()) { liveMap.setAttribution(14 * s, (Prem.cards() ? 82 : 70) * s); liveMap.setTone(Faro.mapTone(Prem.studio() ? false : MAP_LIGHT)); }
         // Cobalto: el mapa se difumina hasta donde empieza el reproductor (abajo, hacia las tarjetas, en vertical)
         if (premium && Prem.cob() && !mapOnly && premBg != null) liveMap.setFade(vertical ? 2 : 1, (vertical ? 150 : Math.max(260, mapW * 0.5f)) * s);
         liveMap.setVisibility(premium && Prem.faroFam() ? View.VISIBLE : View.INVISIBLE);
@@ -5916,9 +5942,10 @@ public class Main extends Activity {
         if (Prem.prius()) {
             if (Prem.meridian() && !vertical) {
                 faroCarX = faroCarY = 0;
-                faroCarW = Math.min(320, W0 * 0.30f);
+                faroCarW = Math.min(360, W0 * 0.36f);
                 faroCarH = boardH;
-                faroTopX = mapX = faroCarX + faroCarW + 12;
+                faroTopX = faroCarX + faroCarW + 12;
+                mapX = faroCarX + faroCarW;
             }
             faroPlH = showPlayer ? (Prem.priusTwoRowMusic() ? 102 : 74) : 0;
             faroPlY = bottom - faroPlH;
@@ -5929,7 +5956,7 @@ public class Main extends Activity {
                 faroPlX = vertical ? 0 : faroCarX + faroCarW;
                 faroPlW = W0 - faroPlX;
             }
-            float mapBottom = faroPlY - (showPlayer ? 10 : 0);
+            float mapBottom = faroPlY - (showPlayer && (!Prem.meridian() || vertical) ? 10 : 0);
             if (vertical) {
                 faroCarH = Math.min(285, boardH * 0.29f);
                 faroCarW = W0 - 24;
@@ -5944,7 +5971,141 @@ public class Main extends Activity {
         carX = audX = 16; audW = 248;
     }
 
+    private CarStudioTabs.Status studioStatus;
+    private CarStudioTabs.Tab studioTab = CarStudioTabs.Tab.DASHBOARD;
+
+    private CarStudioTabs.Tab studioPreviousTab;
+
+    private void selectStudioTab(CarStudioTabs.Tab tab) { selectStudioTab(tab, null); }
+
+    private void selectStudioTab(CarStudioTabs.Tab tab, CarStudioTabs.Tab previous) {
+        CarStudioTabs.Tab origin = previous == null ? studioTab : previous;
+        switch (tab) {
+            case APPS: openDrawer(); return;
+            case AUTO: openAndroidAuto(); return;
+            case FILES:
+            case BROWSER:
+                if (tab == CarStudioTabs.Tab.BROWSER &&
+                        (SDK < 27 || android.webkit.WebView.getCurrentWebViewPackage() == null)) {
+                    openBrowser();
+                    return;
+                }
+                startActivity(new Intent(this, tab == CarStudioTabs.Tab.FILES
+                    ? PriusFilesActivity.class : PriusBrowserActivity.class)
+                    .putExtra(CarStudioTabs.EXTRA, tab.name())
+                    .putExtra(CarStudioTabs.PREVIOUS_EXTRA, origin.name())
+                    .putExtra(CarStudioTabs.WEATHER_EXTRA, studioTemperature()));
+                return;
+            default:
+                if (studioTab == tab && origin == tab) return;
+                studioPreviousTab = origin;
+                studioTab = tab;
+                rebuild();
+        }
+    }
+
+    private void buildCarStudio() {
+        int contentStart = board.getChildCount();
+        clearPlayerViews();
+        premHeadViews.clear();
+        faroPillTv = null;
+        faroPillIc = null;
+        float width = premW();
+        float barHeight = Math.min(boardH * 0.25f, CarStudioTabs.barHeightPx(this) / s);
+        dockTop = boardH - barHeight;
+        if (studioTab == CarStudioTabs.Tab.MUSIC) {
+            showMap = false;
+            buildAaCard();
+            showMap = true;
+            buildStudioMusic(width);
+            buildFaroTop();
+        } else {
+            boolean split = !vertical;
+            float vehicleHeight = split ? dockTop : dockTop * 0.46f;
+            float vehicleWidth = split ? width * 0.40f : width;
+            mapX = split ? vehicleWidth : 0;
+            mapY = split ? 0 : vehicleHeight;
+            mapW = width - mapX;
+            mapH = Math.max(1, dockTop - mapY);
+            View mapSurface = new View(this);
+            mapSurface.setBackgroundColor(0xFF424340);
+            place(board, mapSurface, mapX, mapY, mapW, mapH);
+            buildAaCard();
+            View vehicleSurface = new View(this);
+            vehicleSurface.setBackgroundColor(0xFF141C24);
+            place(board, vehicleSurface, 0, 0, vehicleWidth, vehicleHeight);
+            faroCarX = 0;
+            faroCarY = 0;
+            faroCarW = vehicleWidth;
+            faroCarH = Math.max(1, vehicleHeight - faroCarY);
+            buildPriusVehicle();
+            buildFaroTop();
+        }
+        for (int i = contentStart; i < board.getChildCount(); i++)
+            CarStudioTabs.animateContent(board.getChildAt(i), studioPreviousTab, studioTab);
+        studioStatus = new CarStudioTabs.Status(this);
+        updateStudioStatus();
+        place(board, CarStudioTabs.bar(this, studioTab, studioPreviousTab, studioStatus, this::selectStudioTab),
+            0, dockTop, width, barHeight);
+        studioPreviousTab = null;
+    }
+
+    private void updateStudioStatus() {
+        if (studioStatus != null) studioStatus.update(studioTemperature());
+    }
+
+    private String studioTemperature() {
+        return prefs.getBoolean("weather_on", true) && weatherNow != null
+            ? Math.round(weatherNow.temp) + "°" + weatherNow.unit : null;
+    }
+
+    private void buildStudioMusic(float width) {
+        float areaHeight = Math.max(1, dockTop);
+        FrameLayout musicPage = new FrameLayout(this);
+        musicPage.setBackgroundColor(0xFF141C24);
+        place(board, musicPage, 0, 0, width, areaHeight);
+
+        boolean sideBySide = width >= 760;
+        float recordArea = sideBySide ? width * 0.42f : width;
+        float transportHeight = 58;
+        boolean separateTransport = sideBySide && areaHeight >= studioControlSize() + 260;
+        float record = Math.max(1, Math.min(recordArea * (sideBySide ? 0.84f : 0.43f),
+            areaHeight * (sideBySide ? 0.70f : 0.44f)));
+        float recordX = (recordArea - record) / 2;
+        float recordY = sideBySide ? (areaHeight - record - (separateTransport ? transportHeight + 12 : 0)) / 2
+            : areaHeight * 0.10f;
+        float meshHeight = sideBySide ? areaHeight : Math.min(areaHeight * 0.76f, record * 1.42f);
+        place(musicPage, new CarTheme.StudioMesh(this), recordArea * 0.04f,
+            sideBySide ? 0 : Math.max(0, recordY + (record - meshHeight) / 2),
+            recordArea * 0.92f, meshHeight);
+        place(musicPage, new CarTheme.StudioRecord(this), recordX, recordY, record, record);
+        if (separateTransport) {
+            faroPlX = recordArea + 12;
+            faroPlW = width - faroPlX - 12;
+            faroPlY = studioControlSize() + 22;
+            faroPlH = Math.max(150, dockTop - faroPlY - 12);
+        } else {
+            faroPlW = sideBySide ? width * 0.55f - 24 : Math.min(width - 28, 640);
+            faroPlH = 150;
+            faroPlX = sideBySide ? width * 0.43f : (width - faroPlW) / 2;
+            faroPlY = sideBySide ? (areaHeight - faroPlH) / 2
+                : Math.max(46, dockTop - faroPlH - 14);
+            TextView heading = tv("Music", 31, CarStudioTabs.INK, true);
+            place(board, heading, faroPlX + 11, Math.max(46, faroPlY - 56), faroPlW - 22, 45);
+        }
+        FrameLayout transport = null;
+        if (separateTransport) {
+            transport = new FrameLayout(this);
+            transport.setBackground(round(0xFF1E2934, 28));
+            float transportWidth = 200;
+            place(musicPage, transport, (recordArea - transportWidth) / 2,
+                recordY + record + 12, transportWidth, transportHeight);
+        }
+        buildPriusMusic(transport);
+    }
+
     private void buildFaro() {
+        if (Prem.studio()) { buildCarStudio(); return; }
         if (Prem.prius()) { buildPrius(); return; }
         premHeadViews.clear();
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; faroPillIc = null;
@@ -6004,7 +6165,11 @@ public class Main extends Activity {
         carTv = gpsTv = chipTv = null;
         gpsDot = null;
         speedTv = tv("", 12, TEXT, true);
-        float infoW = Math.min(w - 24, Prem.meridian() ? 286 : 260), infoH = 64;
+        boolean meridian = Prem.meridian();
+        boolean studio = Prem.studio();
+        float infoW = Math.min(w - 28, Prem.studio() ? 394 : meridian ? 326 : 260);
+        boolean showOil = prefs.getBoolean(CarTheme.OIL_PREF, true);
+        float infoH = meridian && !vertical ? (showOil ? 77 : 39) : 64;
         float infoX = x + (w - infoW) / 2, infoY = y + h - infoH - 14;
         if (Prem.nightfall() || Prem.meridian()) {
             View cluster = new View(this);
@@ -6018,12 +6183,14 @@ public class Main extends Activity {
             }
         }
         int artwork = Math.max(0, Math.min(PRIUS_ART.length - 1, prefs.getInt("prius_artwork", 0)));
-        float carH = Math.min(infoW * 0.51f, h * 0.37f);
-        float carY = infoY - carH - 3;
+        float carH = Math.min(infoW * 0.51f, h * (Prem.studio() ? 0.41f : 0.37f));
+        float carY = studio ? y + (h - carH) * 0.49f : infoY - carH - 3;
         float dial = Math.max(1, Math.min(w - 24, Math.min(h * 0.43f, carY - y - 65)));
         float dialY = carY - dial + 4;
-        place(board, premTopRow, x, carSpeed ? dialY - 63 : carY - 63, w, 59);
-        if (carSpeed) {
+        float clockY = carSpeed ? dialY - 63 : carY - 63;
+        if (meridian && !vertical) clockY = Math.max(y + 12, clockY - 12);
+        if (!studio) place(board, premTopRow, x, clockY, w, meridian && !vertical ? 65 : 59);
+        if (carSpeed && !studio) {
             faroGauge = new FaroGauge(this, s);
             faroGauge.setTheme(LIGHT, TEXT, MUTED);
             faroGauge.setOpenDial();
@@ -6034,6 +6201,13 @@ public class Main extends Activity {
         }
 
         if (prefs.getBoolean(CarTheme.ARTWORK_PREF, true)) {
+            if (studio) {
+                place(board, new CarTheme.StudioMesh(this), x + w * 0.09f, y + h * 0.12f,
+                    w * 0.82f, h * 0.73f);
+            } else if (meridian && !vertical) {
+                place(board, new CarTheme.MeridianGrid(this, LIGHT), x + 8,
+                    carY - 10, w - 16, carH + 14);
+            }
             float sidePadding = infoW * 0.04f;
             android.widget.ViewAnimator carousel = new android.widget.ViewAnimator(this);
             carousel.setAnimateFirstView(false);
@@ -6079,22 +6253,36 @@ public class Main extends Activity {
                     return true;
                 }
             });
+
         }
 
         String vehicleName = prefs.getString("car_name", "").trim();
         if (vehicleName.isEmpty()) vehicleName = "toyota_prius_2016".equals(prefs.getString("vehicle_profile", "generic"))
             ? "Toyota Prius 2016" : I18n.t("Mi vehículo");
+        if (studio) {
+            TextView heading = tv(vehicleName, 24, CarStudioTabs.INK, true);
+            heading.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            heading.setGravity(Gravity.CENTER);
+            heading.setSingleLine();
+            heading.setEllipsize(TextUtils.TruncateAt.END);
+            place(board, heading, infoX, y + 14, infoW, 40);
+            if (showOil) premOilStrip(board, x, y + h - 42, w, 42);
+            return;
+        }
         FrameLayout details = new FrameLayout(this);
-        if (!Prem.nightfall() && !Prem.meridian()) applyCarVehiclePanel(details, 17);
+        if (!Prem.nightfall() && !Prem.meridian() && !Prem.studio()) applyCarVehiclePanel(details, 17);
         place(board, details, infoX, infoY, infoW, infoH);
-        TextView name = tv(vehicleName, 17, CarTheme.text(LIGHT), true);
-        if (SDK >= 21) name.setLetterSpacing(0.06f);
+        TextView name = tv(vehicleName, meridian ? 20 : 17, CarTheme.text(LIGHT), true);
+        if (SDK >= 21) name.setLetterSpacing(meridian ? 0.025f : 0.06f);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setGravity(Gravity.CENTER);
         name.setSingleLine(true);
         name.setEllipsize(TextUtils.TruncateAt.END);
         place(details, name, 8, 3, infoW - 16, 25);
-        if (prefs.getBoolean(CarTheme.OIL_PREF, true)) premOilStrip(details, 8, 27, infoW - 16, 34);
+        if (showOil) {
+            boolean insetOil = meridian && !vertical;
+            premOilStrip(details, 8, insetOil ? 34 : 27, infoW - 16, insetOil ? 43 : 34);
+        }
     }
 
     private android.view.animation.Animation priusArtworkSlide(float from, float to) {
@@ -6106,18 +6294,30 @@ public class Main extends Activity {
         return slide;
     }
 
+    private float studioControlSize() {
+        return Math.max(44, 48 * getResources().getDisplayMetrics().density / s);
+    }
+
+    private float studioBrightnessWidth() {
+        return Math.max(132, 2.35f * studioControlSize());
+    }
+
     private FrameLayout priusBrightnessControl() {
         FrameLayout control = new FrameLayout(this);
-        Faro.Icon sun = new Faro.Icon(this, Faro.I_SUN, CarTheme.text(LIGHT));
-        place(control, sun, 10, 8, 16, 16);
+        boolean studio = Prem.studio();
+        float height = studio ? studioControlSize() : 32;
+        float width = studio ? studioBrightnessWidth() : 132;
+        Faro.Icon sun = new Faro.Icon(this, Faro.I_SUN, studio ? CarStudioTabs.INK : CarTheme.text(LIGHT));
+        float sunSize = studio ? 20 : 16;
+        place(control, sun, studio ? 14 : 10, (height - sunSize) / 2, sunSize, sunSize);
         android.widget.SeekBar slider = new android.widget.SeekBar(this);
         slider.setMax(90);
         if (SDK >= 21) {
-            int bronze = 0xFFE8B391;
-            android.content.res.ColorStateList accent = android.content.res.ColorStateList.valueOf(bronze);
+            int thumbColor = studio ? 0xFFA3D4E9 : 0xFFE8B391;
+            android.content.res.ColorStateList accent = android.content.res.ColorStateList.valueOf(thumbColor);
             slider.setProgressTintList(accent);
             slider.setThumbTintList(accent);
-            slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x60FFFFFF));
+            slider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(studio ? 0xFF435B6D : 0x60FFFFFF));
         }
         int current = brightnessPct();
         int initial = prefs.getInt("prius_display_brightness", current < 0 ? 75 : current);
@@ -6133,7 +6333,8 @@ public class Main extends Activity {
             public void onStartTrackingTouch(android.widget.SeekBar bar) { }
             public void onStopTrackingTouch(android.widget.SeekBar bar) { }
         });
-        place(control, slider, 27, 0, 102, 32);
+        float sliderInset = studio ? 38 : 27;
+        place(control, slider, sliderInset, 0, width - sliderInset - (studio ? 9 : 3), height);
         return control;
     }
 
@@ -6150,6 +6351,10 @@ public class Main extends Activity {
     }
 
     private void applyPriusPanel(View view, float radius, int opacity) {
+        if (Prem.studio()) {
+            view.setBackground(round(CarStudioTabs.CONTROL, Math.min(radius, 9)));
+            return;
+        }
         float corner = (Prem.meridian() ? Math.min(radius, 18) : radius) * s;
         int color = (CarTheme.background(this, LIGHT) & 0xFFFFFF) | (opacity << 24);
         view.setBackground(CarTheme.flatPanel(color, corner));
@@ -6167,16 +6372,20 @@ public class Main extends Activity {
     private TextView priusMusicTitle;
     private ImageView priusMusicPlay;
     private TextView priusBluetoothButton, priusFolderButton, priusMusicMode;
-    private boolean priusFolderSource;
+    private boolean priusFolderSource, studioMusicExpanded;
     private String priusFolderStatus = "Stopped";
     private Uri priusLoadedFolder, priusTemporaryFolder;
     private Thread priusFolderScan;
     private int priusFolderRequest;
+    private boolean priusBrowsePickedFolder;
+    private static final String FOLDER_SHUFFLE_PREF = "prius_folder_shuffle";
 
-    private void buildPriusMusic() {
+    private void buildPriusMusic() { buildPriusMusic(null); }
+
+    private void buildPriusMusic(FrameLayout transport) {
         FrameLayout card = faroCard(faroPlX, faroPlY, faroPlW, faroPlH);
         boolean twoRows = Prem.priusTwoRowMusic();
-        if (Prem.meridian()) card.setBackground(null);
+        if (Prem.meridian() || Prem.studio()) card.setBackground(null);
         else applyPriusPanel(card, 20, CAR_BOTTOM_PANEL_OPACITY);
         if (Prem.meridian()) {
             FrameLayout.LayoutParams bounds = (FrameLayout.LayoutParams) card.getLayoutParams();
@@ -6184,6 +6393,7 @@ public class Main extends Activity {
             bounds.height = (int) (dockTop * s) - bounds.topMargin;
             card.setLayoutParams(bounds);
         }
+        boolean meridian = Prem.meridian() || Prem.studio();
         float w = faroPlW, cy = twoRows ? 30 : faroPlH / 2;
         String[] icons = {"skip_previous", "play_arrow", "skip_next"};
         int[] keys = {KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
@@ -6195,20 +6405,33 @@ public class Main extends Activity {
             FrameLayout control = new FrameLayout(this);
             float size = i == 1 ? 25 : 21;
             ImageView glyph = icon(icons[i], size);
-            glyph.setColorFilter(i == 1 ? 0xFF191613 : CarTheme.text(LIGHT));
+            glyph.setColorFilter(i == 1 ? 0xFF191613 : Prem.studio() ? CarStudioTabs.INK : CarTheme.text(LIGHT));
             FrameLayout.LayoutParams glyphBounds = new FrameLayout.LayoutParams(
                 (int) (size * s), (int) (size * s), Gravity.CENTER);
             if (i == 1) {
                 View disk = new View(this);
-                disk.setBackground(priusButtonSurface(Prem.meridian() ? CarTheme.MERIDIAN_ACCENT : twoRows ? 0xFF78E6CF : 0xFFE8D6C7, button / 2));
+                if (Prem.studio()) {
+                    GradientDrawable accent = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[]{0xFFC1DFEF, 0xFF75ACC9});
+                    accent.setShape(GradientDrawable.OVAL);
+                    disk.setBackground(accent);
+                    if (SDK >= 21) control.setForeground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(0x33000000), null,
+                        round(Color.WHITE, button / 2)));
+                } else {
+                    disk.setBackground(priusButtonSurface(Prem.meridian() ? CarTheme.MERIDIAN_ACCENT
+                        : twoRows ? 0xFF78E6CF : 0xFFE8D6C7, button / 2));
+                }
                 int diameter = (int) ((button - 5) * s);
                 control.addView(disk, new FrameLayout.LayoutParams(diameter, diameter, Gravity.CENTER));
                 priusMusicPlay = glyph;
             }
-            if (Prem.meridian() && i != 1) control.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, button / 2));
+            if (Prem.studio() && i != 1) control.setBackground(studioMusicButton(false, 24));
+            else if (Prem.meridian() && i != 1) control.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, button / 2));
             control.addView(glyph, glyphBounds);
             control.setContentDescription(labels[i]);
-            place(card, control, 8 + i * button, cy - button / 2, button, button);
+            if (transport == null) place(card, control, 8 + i * button, cy - button / 2, button, button);
+            else place(transport, control, 26 + i * 50, 5, 48, 48);
             control.setOnClickListener(v -> {
                 if (!priusFolderSource) {
                     sendPriusBluetoothControl(keys[action]);
@@ -6224,33 +6447,50 @@ public class Main extends Activity {
                 return true;
             });
         }
-        float source = Math.min(twoRows ? 136 : 108, w * (twoRows ? 0.28f : 0.21f));
-        float sourceY = twoRows ? 61 : cy - 5;
-        float titleX = 16 + 3 * button;
-        priusMusicTitle = tv("", 15, CarTheme.text(LIGHT), true);
-        priusMusicTitle.setSingleLine(true);
+        boolean expanded = transport != null;
+        studioMusicExpanded = expanded;
+        float inset = expanded ? 22 : 8;
+        float source = expanded ? (w - 2 * inset - 12) / 2
+            : Math.min(twoRows ? 136 : 108, w * (twoRows ? 0.28f : 0.21f));
+        float sourceY = expanded ? faroPlH * 0.42f : twoRows ? 61 : cy - 5;
+        float sourceHeight = expanded ? faroPlH * 0.25f : meridian ? 36 : 31;
+        float actionY = expanded ? faroPlH * 0.73f : 104;
+        float actionHeight = expanded ? faroPlH - actionY - 4 : 38;
+        float titleX = expanded ? inset : 16 + 3 * button;
+        priusMusicTitle = tv("", expanded ? 30 : meridian ? 17 : 15, CarTheme.text(LIGHT), true);
+        if (Prem.studio()) priusMusicTitle.setTextColor(CarStudioTabs.INK);
+        priusMusicTitle.setSingleLine(!expanded);
+        if (expanded) priusMusicTitle.setMaxLines(2);
         priusMusicTitle.setGravity(Gravity.CENTER_VERTICAL);
         priusMusicTitle.setEllipsize(TextUtils.TruncateAt.END);
-        place(card, priusMusicTitle, titleX, cy - 18, Math.max(1, w - (twoRows ? 88 : 2 * source + 23) - titleX), 36);
+        float titleWidth = Math.max(1, w - (meridian ? 106 : twoRows ? 88 : 2 * source + 23) - titleX);
+        if (expanded) {
+            TextView playback = tv("Playback", 14, CarStudioTabs.MUTED, true);
+            place(card, playback, inset, 14, titleWidth, 22);
+            place(card, priusMusicTitle, titleX, 38, w - 2 * inset, sourceY - 54);
+        } else place(card, priusMusicTitle, titleX, cy - 18, titleWidth, 36);
 
         priusMusicMode = priusSourceButton("");
-        if (Prem.meridian()) priusMusicMode.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, 10));
-        place(card, priusMusicMode, w - 43, twoRows ? 16 : 2, 36, 27);
+        if (Prem.studio()) priusMusicMode.setBackground(studioMusicButton(false, 24));
+        else if (Prem.meridian()) priusMusicMode.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, 10));
+        place(card, priusMusicMode, w - (meridian ? 50 : 43), expanded ? 9 : meridian ? 7 : twoRows ? 16 : 2, meridian ? 42 : 36, meridian ? 43 : 27);
         priusMusicMode.setOnClickListener(v -> {
             prefs.edit().putBoolean(CarTheme.TITLE_PREF, !prefs.getBoolean(CarTheme.TITLE_PREF, true)).apply();
             renderPriusMusic();
         });
 
-        FrameLayout changeFolder = circleIcon("folder", 30, 15, 0);
-        ((ImageView) changeFolder.getChildAt(0)).setColorFilter(CarTheme.text(LIGHT));
-        if (Prem.meridian()) changeFolder.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, 10));
+        FrameLayout changeFolder = circleIcon("folder", meridian ? 42 : 30, 15, 0);
+        ((ImageView) changeFolder.getChildAt(0)).setColorFilter(Prem.studio() ? CarStudioTabs.INK : CarTheme.text(LIGHT));
+        if (Prem.studio()) changeFolder.setBackground(studioMusicButton(false, 24));
+        else if (Prem.meridian()) changeFolder.setBackground(priusButtonSurface(LIGHT ? 0x100F1925 : 0x12FFFFFF, 10));
         changeFolder.setContentDescription("Change music folder");
-        place(card, changeFolder, w - 75, twoRows ? 16 : 2, 30, 27);
+        place(card, changeFolder, w - (meridian ? 96 : 75), expanded ? 9 : meridian ? 7 : twoRows ? 16 : 2, meridian ? 42 : 30, meridian ? 43 : 27);
         changeFolder.setOnClickListener(v -> pickPriusFolder());
 
         priusBluetoothButton = priusSourceButton("Bluetooth");
-        setPriusButtonIcon(priusBluetoothButton, "bluetooth", 13);
-        place(card, priusBluetoothButton, w - 2 * source - 16, sourceY, source, 31);
+        setPriusButtonIcon(priusBluetoothButton, "bluetooth", expanded ? 26 : 13);
+        place(card, priusBluetoothButton, expanded ? inset : w - 2 * source - 16,
+            sourceY, source, sourceHeight);
         priusBluetoothButton.setOnClickListener(v -> {
             final int request = ++priusFolderRequest;
             if (priusFolderScan != null) priusFolderScan.interrupt();
@@ -6270,15 +6510,109 @@ public class Main extends Activity {
         });
 
         priusFolderButton = priusSourceButton("Folder");
-        setPriusButtonIcon(priusFolderButton, "folder", 14);
-        place(card, priusFolderButton, w - source - 10, sourceY, source, 31);
+        setPriusButtonIcon(priusFolderButton, "folder", expanded ? 26 : 14);
+        place(card, priusFolderButton, expanded ? w - inset - source : w - source - 10,
+            sourceY, source, sourceHeight);
         priusFolderButton.setOnClickListener(v -> {
             Uri saved = priusSelectedFolder();
             if (saved == null) pickPriusFolder();
             else if (priusFolderSource && saved.equals(priusLoadedFolder)) priusFolderMusic.resume();
             else loadPriusFolder(saved);
         });
+        if (Prem.studio()) {
+            float actionWidth = expanded ? source : (w - 26) / 2;
+            TextView songs = priusSourceButton("Folder songs");
+            setPriusButtonIcon(songs, "dehaze", expanded ? 23 : 16);
+            if (expanded) songs.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 15 * s);
+            if (expanded) styleStudioGlyph(songs, false, Math.min(42, actionHeight - 17));
+            else songs.setBackground(studioMusicButton(false, 24));
+            place(card, songs, inset, actionY, actionWidth, actionHeight);
+            songs.setOnClickListener(v -> browsePriusSongs());
+
+            TextView shuffle = priusSourceButton("");
+            if (SDK >= 21) setPriusButtonIcon(shuffle, getDrawable(R.drawable.prius_ic_shuffle), expanded ? 23 : 16);
+            else setPriusButtonIcon(shuffle, "autorenew", 16);
+            setStudioShuffleStyle(shuffle, expanded);
+            if (expanded) shuffle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, 15 * s);
+            place(card, shuffle, w - inset - actionWidth, actionY, actionWidth, actionHeight);
+            shuffle.setOnClickListener(v -> {
+                boolean enabled = !prefs.getBoolean(FOLDER_SHUFFLE_PREF, false);
+                prefs.edit().putBoolean(FOLDER_SHUFFLE_PREF, enabled).apply();
+                if (priusFolderMusic != null) priusFolderMusic.setShuffle(enabled);
+                setStudioShuffleStyle(shuffle, expanded);
+            });
+        }
         renderPriusMusic();
+    }
+
+    private void styleStudioGlyph(TextView button, boolean active, float diameter) {
+        Drawable glyph = button.getCompoundDrawables()[0];
+        if (glyph == null) {
+            android.graphics.drawable.LayerDrawable previous =
+                (android.graphics.drawable.LayerDrawable) button.getCompoundDrawables()[1];
+            glyph = previous.getDrawable(1);
+        }
+        glyph.setColorFilter(active ? CarStudioTabs.ACTIVE : CarStudioTabs.INK,
+            android.graphics.PorterDuff.Mode.SRC_IN);
+        Drawable disk = active ? round(0xFFA3D4E9, diameter / 2)
+            : studioMusicButton(false, diameter / 2);
+        android.graphics.drawable.LayerDrawable icon = new android.graphics.drawable.LayerDrawable(
+            new Drawable[]{disk, glyph});
+        int inset = Math.round(diameter * 0.27f * s);
+        icon.setLayerInset(1, inset, inset, inset, inset);
+        int pixels = Math.round(diameter * s);
+        icon.setBounds(0, 0, pixels, pixels);
+        button.setCompoundDrawables(null, icon, null, null);
+        button.setCompoundDrawablePadding(Math.round(3 * s));
+        button.setPadding(0, 0, 0, 0);
+        button.setGravity(Gravity.CENTER);
+    }
+
+    private Drawable studioMusicButton(boolean selected, float radius) {
+        GradientDrawable surface = round(selected ? 0xFF38546A : 0xFF283744, radius);
+        surface.setStroke(Math.max(1, Math.round(s)), selected ? 0xFF709BB6 : 0xFF3A4D5E);
+        if (SDK < 21) return surface;
+        return new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x3DA6D4EF), surface, null);
+    }
+
+    private void setStudioShuffleStyle(TextView button, boolean expanded) {
+        boolean enabled = prefs.getBoolean(FOLDER_SHUFFLE_PREF, false);
+        button.setText(enabled ? "Shuffle on" : "Shuffle off");
+        button.setContentDescription(enabled ? "Disable folder shuffle" : "Enable folder shuffle");
+        button.setSelected(enabled);
+        if (expanded) {
+            Drawable current = button.getCompoundDrawables()[1];
+            float diameter = current == null ? Math.min(42, faroPlH * 0.27f - 21)
+                : current.getBounds().width() / s;
+            styleStudioGlyph(button, enabled, diameter);
+        }
+        else button.setBackground(studioMusicButton(enabled, 24));
+    }
+
+    private void browsePriusSongs() {
+        Uri saved = priusSelectedFolder();
+        if (saved == null) pickPriusFolder(true);
+        else if (saved.equals(priusLoadedFolder)) showPriusSongs();
+        else loadPriusFolder(saved, true);
+    }
+
+    private void showPriusSongs() {
+        String[] names = priusFolderMusic.songNames();
+        new TB(this, dlg()).raw().setTitle("Folder songs")
+            .setSingleChoiceItems(names, priusFolderSource ? priusFolderMusic.currentSong() : -1, (dialog, which) -> {
+                dialog.dismiss();
+                pauseBluetoothForFolder();
+                priusFolderSource = true;
+                priusFolderMusic.playSong(which);
+            })
+            .setNegativeButton(I18n.t("Cancelar"), null).show();
+    }
+
+    private void pauseBluetoothForFolder() {
+        if (priusHasBluetoothMetadata() && Boolean.TRUE.equals(playingState)
+            && !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
+            sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
     }
 
     private Drawable priusButtonSurface(int color, float radius) {
@@ -6288,19 +6622,28 @@ public class Main extends Activity {
 
     private TextView priusSourceButton(String label) {
         TextView button = tv(label, 11, CarTheme.text(LIGHT), true);
+        if (Prem.studio()) button.setTextColor(CarStudioTabs.INK);
         button.setGravity(Gravity.CENTER);
         button.setSingleLine();
         return button;
     }
 
     private void setPriusButtonIcon(TextView button, String name, float size) {
-        Drawable glyph = new android.graphics.drawable.BitmapDrawable(getResources(), asset("ic/" + name + ".png"));
-        glyph.setColorFilter(CarTheme.text(LIGHT), android.graphics.PorterDuff.Mode.SRC_IN);
+        setPriusButtonIcon(button,
+            new android.graphics.drawable.BitmapDrawable(getResources(), asset("ic/" + name + ".png")), size);
+    }
+
+    private void setPriusButtonIcon(TextView button, Drawable glyph, float size) {
+        glyph.setColorFilter(Prem.studio() ? CarStudioTabs.INK : CarTheme.text(LIGHT), android.graphics.PorterDuff.Mode.SRC_IN);
         int px = Math.round(size * s);
         glyph.setBounds(0, 0, px, px);
-        if (button == priusMusicMode) {
+        if (button == priusMusicMode && Prem.studio()) {
+            button.setCompoundDrawables(glyph, null, null, null);
+            button.setCompoundDrawablePadding(0);
+            button.setPadding(Math.round((42 - size) * s / 2), 0, 0, 0);
+        } else if (button == priusMusicMode) {
             button.setCompoundDrawables(null, glyph, null, null);
-            button.setPadding(0, Math.round(5 * s), 0, 0);
+            button.setPadding(0, Math.round((Prem.meridian() ? 13 : 5) * s), 0, 0);
         } else {
             button.setCompoundDrawables(glyph, null, null, null);
             button.setCompoundDrawablePadding(Math.round(5 * s));
@@ -6321,12 +6664,20 @@ public class Main extends Activity {
         setPriusButtonIcon(priusMusicMode, showTitle ? "music_note" : "info", 15);
         priusMusicMode.setContentDescription(showTitle ? "Show playback status" : "Show song title");
         int selectedColor = Prem.meridian() ? 0x48FFBD79 : Prem.nightfall() ? 0x4678E6CF : 0x43E9CCB2;
-        priusBluetoothButton.setBackground(priusButtonSurface(!priusFolderSource ? selectedColor : LIGHT ? 0x100F1925 : 0x16FFFFFF, 12));
-        priusFolderButton.setBackground(priusButtonSurface(priusFolderSource ? selectedColor : LIGHT ? 0x100F1925 : 0x16FFFFFF, 12));
+        if (Prem.studio() && studioMusicExpanded) {
+            styleStudioGlyph(priusBluetoothButton, !priusFolderSource, 54);
+            styleStudioGlyph(priusFolderButton, priusFolderSource, 54);
+        } else if (Prem.studio()) {
+            priusBluetoothButton.setBackground(studioMusicButton(!priusFolderSource, 24));
+            priusFolderButton.setBackground(studioMusicButton(priusFolderSource, 24));
+        } else {
+            priusBluetoothButton.setBackground(priusButtonSurface(!priusFolderSource ? selectedColor : LIGHT ? 0x100F1925 : 0x16FFFFFF, 12));
+            priusFolderButton.setBackground(priusButtonSurface(priusFolderSource ? selectedColor : LIGHT ? 0x100F1925 : 0x16FFFFFF, 12));
+        }
         priusBluetoothButton.setSelected(!priusFolderSource);
         priusFolderButton.setSelected(priusFolderSource);
-        priusMusicTitle.setText(showTitle && title != null && !title.isEmpty()
-            ? title : status);
+        boolean titleVisible = showTitle && title != null && !title.isEmpty();
+        priusMusicTitle.setText(titleVisible ? title : status);
         priusMusicPlay.setImageBitmap(asset(playing ? "ic/pause.png" : "ic/play_arrow.png"));
     }
 
@@ -6347,20 +6698,28 @@ public class Main extends Activity {
         return saved.isEmpty() ? null : Uri.parse(saved);
     }
 
-    private void pickPriusFolder() {
+    private void pickPriusFolder() { pickPriusFolder(false); }
+
+    private void pickPriusFolder(boolean browse) {
         if (SDK < 21) {
             toast("Folder selection needs Android 5 or later");
             return;
         }
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
         picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        priusBrowsePickedFolder = browse;
         try { startActivityForResult(picker, REQ_PRIUS_MUSIC); }
-        catch (android.content.ActivityNotFoundException e) { toast("No folder picker is available"); }
+        catch (android.content.ActivityNotFoundException e) {
+            priusBrowsePickedFolder = false;
+            toast("No folder picker is available");
+        }
     }
 
-    private void loadPriusFolder(final Uri uri) {
+    private void loadPriusFolder(final Uri uri) { loadPriusFolder(uri, false); }
+
+    private void loadPriusFolder(final Uri uri, boolean browse) {
         final int request = ++priusFolderRequest;
-        priusFolderSource = true;
+        if (!browse) priusFolderSource = true;
         priusLoadedFolder = null;
         priusFolderStatus = "Loading folder";
         if (priusFolderMusic != null) priusFolderMusic.stop();
@@ -6388,12 +6747,15 @@ public class Main extends Activity {
                     return;
                 }
                 if (priusFolderMusic == null) priusFolderMusic = new FolderMusic(this, this::renderPriusMusic);
-                if (priusHasBluetoothMetadata() && Boolean.TRUE.equals(playingState)
-                    && !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
-                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE);
-                priusFolderMusic.setSongs(found);
+                priusFolderMusic.setSongs(found, prefs.getBoolean(FOLDER_SHUFFLE_PREF, false));
                 priusLoadedFolder = uri;
-                priusFolderMusic.play();
+                if (browse) {
+                    renderPriusMusic();
+                    if (Prem.studio() && studioTab == CarStudioTabs.Tab.MUSIC) showPriusSongs();
+                } else {
+                    pauseBluetoothForFolder();
+                    priusFolderMusic.play();
+                }
             });
         }, "Prius audio folder");
         priusFolderScan.start();
@@ -6425,7 +6787,8 @@ public class Main extends Activity {
             if (LIGHT) d.setStroke(Math.max(1, (int) s), 0x14000000);
             f.setBackground(d);
         }
-        Faro.Icon i = new Faro.Icon(this, type, Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
+        Faro.Icon i = new Faro.Icon(this, type, Prem.studio() ? CarStudioTabs.INK
+            : Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (ic * s), (int) (ic * s));
         lp.gravity = Gravity.CENTER;
         f.addView(i, lp);
@@ -6440,8 +6803,13 @@ public class Main extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         greetTv = tv("", 13, MUTED, false);   // no se muestra (el reloj lo actualiza)
         int clockColor = Prem.prius() ? CarTheme.text(LIGHT) : TEXT;
-        timeTv = tv("", Prem.prius() ? 32 : 17, clockColor, true);
+        timeTv = tv("", Prem.meridian() ? 37 : Prem.prius() ? 32 : 17, clockColor, true);
         dateTv = tv("", Prem.prius() ? 17 : 13, Prem.prius() ? clockColor : MUTED, false);
+        if (Prem.meridian()) {
+            timeTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            dateTv.setTextColor(CarTheme.muted(LIGHT));
+            if (SDK >= 21) dateTv.setLetterSpacing(0.04f);
+        }
         dateTv.setPadding(Prem.prius() ? 0 : (int) (10 * s), 0, 0, 0);
         row.addView(timeTv);
         row.addView(dateTv);
@@ -6454,30 +6822,34 @@ public class Main extends Activity {
         topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
         topNavPill = null; topNavIc = null; topNavDistTv = null;
 
+        boolean studio = Prem.studio();
+        float controlsHeight = studio ? studioControlSize() : 32;
         LinearLayout right = new LinearLayout(this);
         right.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         wifiIc = null;
         btIc = null;
         addCarData(right);
         if (Prem.prius()) {
-            FrameLayout wallpaper = new FrameLayout(this);
-            int glyphSize = Math.round(21 * s);
-            wallpaper.addView(new CarTheme.WallpaperRefresh(this, CarTheme.background(this, LIGHT), CarTheme.text(LIGHT)),
-                new FrameLayout.LayoutParams(glyphSize, glyphSize, Gravity.CENTER));
-            wallpaper.setContentDescription("Change car wallpaper");
-            right.addView(wallpaper, new LinearLayout.LayoutParams(Math.round(32 * s), Math.round(32 * s)));
-            stylePriusTopControl(wallpaper);
-            wallpaper.setOnClickListener(v -> selectPriusWallpaper(
-                (CarTheme.wallpaperIndex(prefs) + 1) % CarTheme.WALLPAPER_NAMES.length));
-            wallpaper.setOnLongClickListener(v -> {
-                new TB(this, dlg()).raw().setTitle("Car wallpaper")
-                    .setSingleChoiceItems(CarTheme.WALLPAPER_NAMES, CarTheme.wallpaperIndex(prefs),
-                        (dialog, which) -> { dialog.dismiss(); selectPriusWallpaper(which); })
-                    .setNegativeButton(I18n.t("Cancelar"), null).show();
-                return true;
-            });
+            if (!Prem.studio()) {
+                FrameLayout wallpaper = new FrameLayout(this);
+                int glyphSize = Math.round(21 * s);
+                wallpaper.addView(new CarTheme.WallpaperRefresh(this, CarTheme.background(this, LIGHT), CarTheme.text(LIGHT)),
+                    new FrameLayout.LayoutParams(glyphSize, glyphSize, Gravity.CENTER));
+                wallpaper.setContentDescription("Change car wallpaper");
+                right.addView(wallpaper, new LinearLayout.LayoutParams(Math.round(32 * s), Math.round(32 * s)));
+                stylePriusTopControl(wallpaper);
+                wallpaper.setOnClickListener(v -> selectPriusWallpaper(
+                    (CarTheme.wallpaperIndex(prefs) + 1) % CarTheme.WALLPAPER_NAMES.length));
+                wallpaper.setOnLongClickListener(v -> {
+                    new TB(this, dlg()).raw().setTitle("Car wallpaper")
+                        .setSingleChoiceItems(CarTheme.WALLPAPER_NAMES, CarTheme.wallpaperIndex(prefs),
+                            (dialog, which) -> { dialog.dismiss(); selectPriusWallpaper(which); })
+                        .setNegativeButton(I18n.t("Cancelar"), null).show();
+                    return true;
+                });
+            }
             FrameLayout brightness = priusBrightnessControl();
-            right.addView(brightness, new LinearLayout.LayoutParams(Math.round(132 * s), Math.round(32 * s)));
+            right.addView(brightness, new LinearLayout.LayoutParams(Math.round((studio ? studioBrightnessWidth() : 132) * s), Math.round(controlsHeight * s)));
             stylePriusTopControl(brightness);
         }
         if (prefs.getBoolean("status_icons", true)) {
@@ -6492,14 +6864,14 @@ public class Main extends Activity {
                 } });
             right.addView(st);
         }
-        if (noDock) {
+        if (noDock && !studio) {
             FrameLayout apps = faroIconBtn(Faro.I_APPS, 32, 16, Faro.tile(LIGHT));
             LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams((int) (32 * s), (int) (32 * s));
             alp.leftMargin = (int) (8 * s);
             right.addView(apps, alp);
             apps.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openDrawer(); } });
         }
-        FrameLayout gear = circleIcon("settings", 32, 18, 0);
+        FrameLayout gear = circleIcon("settings", controlsHeight, studio ? 23 : 18, 0);
         GradientDrawable gd = round(Faro.tile(LIGHT), 16);
         if (LIGHT) gd.setStroke(Math.max(1, (int) s), 0x14000000);
         gear.setBackground(gd);
@@ -6512,7 +6884,12 @@ public class Main extends Activity {
             if (wifiIc != null) stylePriusTopControl((View) wifiIc.getParent());
             if (btIc != null) stylePriusTopControl((View) btIc.getParent());
         }
-        place(board, right, x + w * 0.4f, 9, w * 0.6f, 32);
+        if (studio) {
+            boolean onMap = studioTab == CarStudioTabs.Tab.DASHBOARD;
+            float left = onMap ? mapX : 0;
+            place(board, right, left + 8, (onMap ? mapY : 0) + 8,
+                W0 - left - 16, controlsHeight);
+        } else place(board, right, x + w * 0.4f, 9, w * 0.6f, 32);
     }
 
     private void selectPriusWallpaper(int index) {
@@ -6523,12 +6900,17 @@ public class Main extends Activity {
 
     private void stylePriusTopControl(View control) {
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) control.getLayoutParams();
-        params.height = Math.round(32 * s);
+        if (Prem.studio()) {
+            int target = Math.round(studioControlSize() * s);
+            params.height = target;
+            params.width = Math.max(params.width, target);
+        } else params.height = Math.round(32 * s);
         params.leftMargin = Math.round(6 * s);
         control.setLayoutParams(params);
-        applyPriusPanel(control, 16);
+        if (Prem.studio()) control.setBackground(studioMusicButton(false, studioControlSize() / 2));
+        else applyPriusPanel(control, 16);
         if (control instanceof FrameLayout && ((FrameLayout) control).getChildAt(0) instanceof ImageView) {
-            ((ImageView) ((FrameLayout) control).getChildAt(0)).setColorFilter(CarTheme.text(LIGHT));
+            ((ImageView) ((FrameLayout) control).getChildAt(0)).setColorFilter(Prem.studio() ? CarStudioTabs.INK : CarTheme.text(LIGHT));
         }
     }
 
@@ -6966,7 +7348,8 @@ public class Main extends Activity {
                 place(board, bg, px - 8, py - 8, pillW + 16, pillH + 16);
             }
         }
-        float tsz = Math.min(Math.min(itemW - 14, pillH - 12) * ik, pillH - 6);
+        float iconArea = Prem.meridian() && itemW >= 48 ? pillH - 19 : pillH - 6;
+        float tsz = Math.min(Math.min(itemW - 14, pillH - 12) * ik, iconArea);
         final boolean appStyle = "apps".equals(prefs.getString("dock_style", "circle"));
         for (int i = 0; i < n; i++) {
             final int idx = i;
@@ -6987,7 +7370,12 @@ public class Main extends Activity {
                 if (!priusDock) tile.setBackground(d);
                 View g;
                 float gs;
-                if ("apps".equals(id)) { g = new Faro.Icon(this, Faro.I_APPS, priusDock ? CarTheme.text(LIGHT) : Faro.pillIcon(LIGHT)); gs = tsz * 0.52f; }
+                if ("apps".equals(id)) {
+                    int color = Prem.meridian() ? (LIGHT ? 0xFFA44F22 : CarTheme.MERIDIAN_ACCENT)
+                        : priusDock ? CarTheme.text(LIGHT) : Faro.pillIcon(LIGHT);
+                    g = new Faro.Icon(this, Faro.I_APPS, color);
+                    gs = tsz * 0.52f;
+                }
                 else if (priusDock && "settings".equals(id)) {
                     g = new CarTheme.SettingsCog(this, CarTheme.text(LIGHT));
                     gs = tsz * 0.53f;
@@ -7003,8 +7391,20 @@ public class Main extends Activity {
                 inner = tile;
             }
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (tsz * s), (int) (tsz * s));
-            lp.gravity = Gravity.CENTER;
+            boolean labeled = Prem.meridian() && itemW >= 48;
+            lp.gravity = labeled ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER;
+            if (labeled) lp.topMargin = Math.round(1 * s);
             b.addView(inner, lp);
+            if (labeled) {
+                String label = dockName(i);
+                TextView caption = tv(label, 9, CarTheme.muted(LIGHT), false);
+                caption.setGravity(Gravity.CENTER);
+                caption.setSingleLine(true);
+                caption.setEllipsize(TextUtils.TruncateAt.END);
+                caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                place(b, caption, 2, pillH - 18, itemW - 4, 15);
+                b.setContentDescription(label);
+            }
             place(board, b, px + 8 + itemW * i, py, itemW, pillH);
             b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { runDock(idx); } });
             b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { dockMenu(idx, null); return true; } });
@@ -7018,31 +7418,62 @@ public class Main extends Activity {
     private void buildFaroMapTop(FrameLayout card) {
         FrameLayout box = new FrameLayout(this);
         place(card, box, 0, 0, mapW, mapH);
+        boolean studio = Prem.studio();
+        float buttonSize = studio ? studioControlSize() : 40;
+        float offset = studio ? buttonSize + 6 : 0;
+        float zoomY = 12 + offset + buttonSize + 8;
+        float orientationY = zoomY + (studio ? 2 * buttonSize + 16 : 94);
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable pd = round(LIGHT ? 0xF2FFFFFF : 0xEB1C1E23, 12);
         if (LIGHT) pd.setStroke(Math.max(1, (int) s), 0x14000000);
         pill.setBackground(pd);
-        if (Prem.prius()) applyPriusPanel(pill, 20);
+        if (studio) pill.setBackground(studioMusicButton(false, buttonSize / 2));
+        else if (Prem.prius()) applyPriusPanel(pill, 20);
         pill.setPadding((int) (12 * s), 0, (int) (12 * s), 0);
-        faroPillIc = new Faro.Icon(this, Faro.I_SEARCH, Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
+        faroPillIc = new Faro.Icon(this, Faro.I_SEARCH, Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : TEXT);
         pill.addView(faroPillIc, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
-        faroPillTv = tv("", 14, Prem.prius() ? CarTheme.text(LIGHT) : TEXT, false);
+        faroPillTv = tv("", 14, Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : TEXT, false);
         faroPillTv.setPadding((int) (10 * s), 0, 0, 0);
         pill.addView(faroPillTv, new LinearLayout.LayoutParams(0, -2, 1f));
-        float pw = Math.min(250, Math.max(140, mapW - 12 - 12 - 40 - 12));
-        place(box, pill, 12, 12, pw, 40);
+        float pw = Math.min(250, Math.max(studio ? 1 : 140, mapW - 36 - buttonSize));
+        if (studio) {
+            faroPillTv.setSingleLine(true);
+            faroPillTv.setEllipsize(TextUtils.TruncateAt.END);
+        }
+        place(box, pill, 12, 12 + offset, pw, buttonSize);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if ("internal".equals(prefs.getString("nav_app", null))) openNavSearch(); else openNavApp();
         }});
         pill.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("nav_app", "Navegación"); return true; } });
         // centrar + acercar / alejar
-        FrameLayout loc = faroIconBtn(Faro.I_LOCATE, 40, 19, LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
-        if (Prem.prius()) applyPriusPanel(loc, 20);
-        place(box, loc, mapW - 12 - 40, 12, 40, 40);
+        FrameLayout loc = faroIconBtn(Faro.I_LOCATE, buttonSize, studio ? 22 : 19, LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
+        if (studio) loc.setBackground(studioMusicButton(false, buttonSize / 2));
+        else if (Prem.prius()) applyPriusPanel(loc, 20);
+        place(box, loc, mapW - 12 - buttonSize, 12 + offset, buttonSize, buttonSize);
         loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
-        if (Prem.prius()) {
+        boolean visibleOrientation = (Prem.meridian() || Prem.studio()) && mapW >= 230 && mapH >= (studio ? orientationY + buttonSize + 12 : 235);
+        if (visibleOrientation) {
+            loc.setContentDescription("Recenter map");
+            TextView orientation = tv("", 12, CarTheme.text(LIGHT), true);
+            orientation.setGravity(Gravity.CENTER);
+            if (studio) {
+                orientation.setTextColor(CarStudioTabs.INK);
+                orientation.setBackground(studioMusicButton(false, buttonSize / 2));
+            } else applyPriusPanel(orientation, 18);
+            updateMeridianOrientation(orientation, LiveMapView.headingUp);
+            float orientationWidth = studio ? Math.max(104, buttonSize * 2) : 92;
+            place(box, orientation, mapW - 12 - orientationWidth, orientationY,
+                orientationWidth, studio ? buttonSize : 42);
+            orientation.setOnClickListener(v -> {
+                boolean follow = !LiveMapView.headingUp;
+                prefs.edit().putBoolean(mapHeadingKey(), follow).apply();
+                LiveMapView.headingUp = follow;
+                if (liveMap != null) liveMap.autoZoom();
+                updateMeridianOrientation(orientation, follow);
+            });
+        } else if (Prem.prius()) {
             loc.setContentDescription("Recenter map. Long press to change map orientation");
             loc.setOnLongClickListener(v -> {
                 boolean follow = !mapHeadingPreference();
@@ -7053,22 +7484,42 @@ public class Main extends Activity {
                 return true;
             });
         }
-        LinearLayout zc = new LinearLayout(this);
-        zc.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable zd = round(LIGHT ? 0xF2FFFFFF : 0xEB1C1E23, 12);
-        if (LIGHT) zd.setStroke(Math.max(1, (int) s), 0x14000000);
-        zc.setBackground(zd);
-        if (Prem.prius()) applyPriusPanel(zc, 20);
-        FrameLayout zin = faroIconBtn(Faro.I_PLUS, 40, 18, 0), zout = faroIconBtn(Faro.I_MINUS, 40, 18, 0);
-        zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
-        zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
-        place(box, zc, mapW - 12 - 40, 60, 40, 84);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
-        if (mapH < 200) zc.setVisibility(View.GONE);
+        float zoomHeight = studio ? buttonSize : 42;
+        FrameLayout zin = faroIconBtn(Faro.I_PLUS, buttonSize, studio ? 22 : 18, 0);
+        FrameLayout zout = faroIconBtn(Faro.I_MINUS, buttonSize, studio ? 22 : 18, 0);
+        zin.setContentDescription("Zoom in");
+        zout.setContentDescription("Zoom out");
+        zin.setOnClickListener(v -> { if (liveMap != null) liveMap.zoomBy(1); });
+        zout.setOnClickListener(v -> { if (liveMap != null) liveMap.zoomBy(-1); });
+        if (studio) {
+            if (mapH >= zoomY + 2 * zoomHeight + 16) {
+                float right = mapW - 12 - buttonSize;
+                zin.setBackground(studioMusicButton(false, buttonSize / 2));
+                zout.setBackground(studioMusicButton(false, buttonSize / 2));
+                place(box, zin, right, zoomY, buttonSize, zoomHeight);
+                place(box, zout, right, zoomY + zoomHeight + 8, buttonSize, zoomHeight);
+            }
+        } else {
+            LinearLayout zc = new LinearLayout(this);
+            zc.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable zd = round(LIGHT ? 0xF2FFFFFF : 0xEB1C1E23, 12);
+            if (LIGHT) zd.setStroke(Math.max(1, (int) s), 0x14000000);
+            zc.setBackground(zd);
+            if (Prem.prius()) applyPriusPanel(zc, 20);
+            zc.addView(zin, new LinearLayout.LayoutParams((int) (buttonSize * s), (int) (zoomHeight * s)));
+            zc.addView(zout, new LinearLayout.LayoutParams((int) (buttonSize * s), (int) (zoomHeight * s)));
+            place(box, zc, mapW - 12 - buttonSize, zoomY, buttonSize, 2 * zoomHeight);
+            if (mapH < 200) zc.setVisibility(View.GONE);
+        }
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va en el buscador
         navSearchBtn = null;
         mapTagBox = box;
+    }
+
+    private void updateMeridianOrientation(TextView control, boolean follow) {
+        control.setText(follow ? "Heading up" : "North up");
+        control.setContentDescription(follow
+            ? "Map heading up. Switch to north up" : "Map north up. Follow driving direction");
     }
 
     /** Faro: botón de Android Auto / CarPlay en un recuadro neutro con borde fino; el acento solo en el ícono. */
@@ -7086,11 +7537,11 @@ public class Main extends Activity {
         boolean fix = liveMap != null && liveMap.hasFix();
         if (!fix) {
             faroPillTv.setText(mapTagTv != null ? mapTagTv.getText() : "");
-            faroPillTv.setTextColor(Prem.prius() ? CarTheme.text(LIGHT) : MUTED);
+            faroPillTv.setTextColor(Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : MUTED);
             faroPillIc.set(Faro.I_LOCATE);
         } else {
             faroPillTv.setText(I18n.t("internal".equals(prefs.getString("nav_app", null)) ? "Ir a…" : "Navegar"));
-            faroPillTv.setTextColor(Prem.prius() ? CarTheme.text(LIGHT) : Prem.cards() || Prem.cockpit() ? MUTED : TEXT);   // Premium Cards: la ciudad arriba, esto debajo
+            faroPillTv.setTextColor(Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : Prem.cards() || Prem.cockpit() ? MUTED : TEXT);   // Premium Cards: la ciudad arriba, esto debajo
             faroPillIc.set(Faro.I_SEARCH);
         }
     }
@@ -10646,25 +11097,29 @@ public class Main extends Activity {
     private void premOilStrip(FrameLayout card, float x, float y, float w, float h) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        if (!Prem.prius()) col.setBackground(round(Prem.soft(LIGHT), 11));
+        if (Prem.meridian()) {
+            col.setBackground(priusButtonSurface(LIGHT ? 0x170F1925 : 0x20FFFFFF, 12));
+        } else if (!Prem.prius()) col.setBackground(round(Prem.soft(LIGHT), 11));
         col.setPadding((int) (9 * s), (int) (5 * s), (int) (9 * s), (int) (6 * s));
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         ImageView ic = icon("water_drop", 13);
-        if (Prem.prius()) ic.setColorFilter(CarTheme.text(LIGHT));
+        if (Prem.studio()) ic.setColorFilter(CarStudioTabs.MUTED);
+        else if (Prem.meridian()) ic.setColorFilter(LIGHT ? 0xFFA44F22 : CarTheme.MERIDIAN_ACCENT);
+        else if (Prem.prius()) ic.setColorFilter(CarTheme.text(LIGHT));
         else ic.setAlpha(0.75f);
         row.addView(ic, new LinearLayout.LayoutParams((int) (13 * s), (int) (13 * s)));
-        TextView t = tv("Aceite", 11, Prem.prius() ? CarTheme.text(LIGHT) : MUTED, false);
+        TextView t = tv("Aceite", 11, Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : MUTED, false);
         t.setPadding((int) (5 * s), 0, (int) (5 * s), 0);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         oilLblTv = t;
         oilIc = ic;
-        oilValTv = tv("", 12, Prem.prius() ? CarTheme.text(LIGHT) : TEXT, true);
+        oilValTv = tv("", 12, Prem.studio() ? CarStudioTabs.INK : Prem.prius() ? CarTheme.text(LIGHT) : TEXT, true);
         row.addView(oilValTv, new LinearLayout.LayoutParams(-2, -2));
         col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
         FrameLayout bar = new FrameLayout(this);
         oilBarBg = bar;
-        bar.setBackground(round(LIGHT && !Prem.prius() ? 0x1F000000 : 0x29FFFFFF, 2));
+        bar.setBackground(round(LIGHT && !Prem.studio() && (Prem.meridian() || !Prem.prius()) ? 0x1F000000 : 0x29FFFFFF, 2));
         oilBar = new View(this);
         bar.addView(oilBar, new FrameLayout.LayoutParams(0, -1));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, (int) (3 * s));
@@ -12741,6 +13196,7 @@ public class Main extends Activity {
 
     private void updateClock() {
         updateIdleClock();
+        updateStudioStatus();
         if (timeTv == null) return;
         Date now = new Date();
         String fmt = prefs.getString("clock", "auto");
@@ -13081,7 +13537,12 @@ public class Main extends Activity {
         if (mapGauge != null) mapGauge.setSpeed(kmh < 2 ? 0 : v, ok);
         if (faroGauge != null) {
             faroGauge.setSpeed(kmh < 2 ? 0 : v, ok);
-            if (premium && Prem.prius()) faroGauge.setGpsFix(lastOk);
+            if (premium && Prem.prius()) {
+                faroGauge.setGpsFix(lastOk);
+                if (Prem.meridian()) faroGauge.setMeridianSource(
+                    !Float.isNaN(speedSim) ? "Demo" : fromObd || obdOnly ? "OBD-II" : "GPS",
+                    ok);
+            }
             faroGauge.setLimit(limitShown());
         }
         if (mgGauge != null) mgGauge.setSpeed(kmh < 2 ? 0 : v, ok);
@@ -14270,13 +14731,15 @@ public class Main extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_PRIUS_MUSIC) {
+            boolean browse = priusBrowsePickedFolder;
+            priusBrowsePickedFolder = false;
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 Uri uri = data.getData();
                 try {
                     try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
                     catch (SecurityException e) {
                         priusTemporaryFolder = uri;
-                        loadPriusFolder(uri);
+                        loadPriusFolder(uri, browse);
                         toast("Folder access is temporary. You may need to select it again after restarting.");
                         return;
                     }
@@ -14286,7 +14749,7 @@ public class Main extends Activity {
                     priusFolderSource = false;
                     if (priusFolderMusic != null) priusFolderMusic.stop();
                     if (!previous.isEmpty() && !previous.equals(uri.toString())) releasePriusFolder(Uri.parse(previous));
-                    loadPriusFolder(uri);
+                    loadPriusFolder(uri, browse);
                 } catch (SecurityException e) { toast("Could not keep access to this folder"); }
             }
             return;
@@ -15003,6 +15466,7 @@ public class Main extends Activity {
     private void refreshWeatherNow() { weatherAt = 0; weatherNow = null; maybeWeather(); }
 
     private void showWeather() {
+        updateStudioStatus();
         showPanelWeather();
         if (ppanel != null) ppanel.refreshCards();
         if (weatherBox == null) return;
@@ -16007,7 +16471,7 @@ public class Main extends Activity {
 
     private void carDashboardSettings(LinearLayout body) {
         LinearLayout car = section(body, "Car dashboards");
-        row(car, "Shared across Car, Car Nightfall, and Car Meridian", null, null, null);
+        row(car, "Shared across the Car themes", null, null, null);
         dashboardToggle(car, "Photo wallpaper", CarTheme.WALLPAPER_ENABLED);
         choice(car, "Wallpaper", null, CarTheme.WALLPAPER_NAMES, CarTheme.wallpaperIndex(prefs), this::selectPriusWallpaper);
         dashboardToggle(car, "Vehicle artwork", CarTheme.ARTWORK_PREF);
@@ -18839,7 +19303,7 @@ public class Main extends Activity {
         drawer.setBackgroundColor((BG & 0x00FFFFFF) | 0xF5000000);
         drawer.setClickable(true);
 
-        TextView title = tv("Aplicaciones  ·  Android " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")", 18, TEXT, true);
+        TextView title = tv("Aplicaciones", 18, TEXT, true);
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(-2, -2);
         tlp.leftMargin = (int) (28 * s);
         tlp.topMargin = (int) (20 * s);
@@ -18898,6 +19362,8 @@ public class Main extends Activity {
         }
         TextView close = tv("Cerrar  ✕", 15, SOFT, false);
         close.setGravity(Gravity.CENTER);
+        int touchTarget = Math.round(48 * getResources().getDisplayMetrics().density);
+        close.setMinHeight(touchTarget);
         close.setBackground(round(BTN, 18));
         close.setPadding((int) (16 * s), (int) (8 * s), (int) (16 * s), (int) (8 * s));
         bar.addView(close, new LinearLayout.LayoutParams(-2, -2));
@@ -18930,7 +19396,9 @@ public class Main extends Activity {
         final ResolveInfo[] moving = new ResolveInfo[1];
         final PackageManager pm = getPackageManager();
         GridView grid = new GridView(this);
-        grid.setNumColumns(vertical ? 4 : 6);
+        drawerGrid = grid;
+        int columnWidth = Math.round(86 * getResources().getDisplayMetrics().density);
+        grid.setNumColumns(Math.max(2, Math.min(vertical ? 4 : 6, root.getWidth() / columnWidth)));
         grid.setVerticalSpacing((int) (18 * s));
         grid.setSelector(new ColorDrawable(Color.TRANSPARENT));
         final BaseAdapter adapter = new BaseAdapter() {
@@ -18947,6 +19415,7 @@ public class Main extends Activity {
                     cell = new LinearLayout(Main.this);
                     cell.setOrientation(LinearLayout.VERTICAL);
                     cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                    cell.setMinimumHeight(touchTarget);
                     cell.setPadding(0, (int) (6 * s), 0, (int) (6 * s));
                     im = new ImageView(Main.this);
                     cell.addView(im, new LinearLayout.LayoutParams((int) (56 * s), (int) (56 * s)));
@@ -19051,7 +19520,7 @@ public class Main extends Activity {
         glp.rightMargin = (int) (16 * s);
         drawer.addView(grid, glp);
 
-        openHomeOverlay(drawer, false);
+        openHomeOverlay(drawer, false, 1);
     }
 
     // ── apps ocultas del cajón ──
@@ -19175,7 +19644,8 @@ public class Main extends Activity {
         FrameLayout tray = drawer;
         if (tray == null) return;
         drawer = null;
-        closeHomeOverlay(tray, false);
+        drawerGrid = null;
+        closeHomeOverlay(tray, false, 1);
     }
 
     // ── ícono propio de una app (cajón → dejar presionada → «Editar ícono») ──

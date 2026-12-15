@@ -19,10 +19,111 @@ final class CarTheme {
     static final String NIGHTFALL_ID = "prius2016_nightfall";
 
     static final String MERIDIAN_ID = "prius2016_meridian";
+    static final String STUDIO_ID = "car_studio";
     static final int MERIDIAN_ACCENT = 0xFFFFBD79;
 
+    /** Faint grid behind the vehicle portrait, sized to the vehicle column. */
+    static final class MeridianGrid extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean light;
+
+        MeridianGrid(Context context, boolean light) {
+            super(context);
+            this.light = light;
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float width = getWidth(), height = getHeight();
+            if (width <= 0 || height <= 0) return;
+            float step = width / 6f;
+            paint.setShader(new RadialGradient(width / 2, height * 0.52f, width * 0.66f,
+                light ? 0x24233950 : 0x32C5D5E4, 0x00000000, Shader.TileMode.CLAMP));
+            for (int i = 1; i < 6; i++) {
+                float x = i * step;
+                canvas.drawLine(x, 0, x, height, paint);
+            }
+            for (float y = height / 2 % step; y < height; y += step) {
+                canvas.drawLine(0, y, width, y, paint);
+            }
+            paint.setShader(null);
+        }
+    }
+
+    /** Edge-faded mesh and a soft spotlight behind the Car Studio artwork. */
+    static final class StudioMesh extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private RadialGradient glow;
+        private RadialGradient mesh;
+
+        StudioMesh(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+            if (w <= 0 || h <= 0) return;
+            glow = new RadialGradient(0, 0, 1,
+                new int[]{0x3D7996A7, 0x167996A7, 0x007996A7},
+                new float[]{0, 0.49f, 1}, Shader.TileMode.CLAMP);
+            mesh = new RadialGradient(w * 0.5f, h * 0.52f, Math.max(w, h) * 0.63f,
+                new int[]{0x54A0AFB7, 0x32A0AFB7, 0x00A0AFB7},
+                new float[]{0, 0.53f, 1}, Shader.TileMode.CLAMP);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (mesh == null || glow == null) return;
+            float w = getWidth(), h = getHeight();
+            canvas.save();
+            canvas.translate(w * 0.5f, h * 0.53f);
+            canvas.scale(w * 0.54f, h * 0.43f);
+            paint.setShader(glow);
+            canvas.drawCircle(0, 0, 1, paint);
+            canvas.restore();
+
+            paint.setShader(mesh);
+            float step = w / 6f;
+            for (int column = 0; column <= 6; column++) {
+                float x = column * step;
+                canvas.drawLine(x, 0, x, h, paint);
+            }
+            for (float y = h / 2 % step; y < h; y += step) {
+                canvas.drawLine(0, y, w, y, paint);
+            }
+            paint.setShader(null);
+        }
+    }
+
+    /** Instrument-style record graphic for the dedicated music screen. */
+    static final class StudioRecord extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        StudioRecord(Context context) {
+            super(context);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float x = getWidth() / 2f, y = getHeight() / 2f;
+            float radius = Math.min(x, y) * 0.90f;
+            paint.setColor(0xFF0C1015);
+            canvas.drawCircle(x, y, radius, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(0xFF343E47);
+            for (int groove = 4; groove <= 11; groove++)
+                canvas.drawCircle(x, y, radius * groove / 12f, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF39536A);
+            canvas.drawCircle(x, y, radius * 0.32f, paint);
+            paint.setColor(0xFF8EBBD7);
+            canvas.drawCircle(x, y, radius * 0.14f, paint);
+            paint.setColor(0xFF0C1015);
+            canvas.drawCircle(x, y, radius * 0.035f, paint);
+        }
+    }
+
     static boolean matches(String id) {
-        return ID.equals(id) || NIGHTFALL_ID.equals(id) || MERIDIAN_ID.equals(id);
+        return ID.equals(id) || NIGHTFALL_ID.equals(id) || MERIDIAN_ID.equals(id) || STUDIO_ID.equals(id);
     }
 
     static boolean retired(String id) {
@@ -306,7 +407,7 @@ final class CarTheme {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Bitmap car;
         private final float scale;
-        private final boolean light, nightfall, meridian;
+        private final boolean light, nightfall, meridian, studio;
         boolean selected;
 
         Thumb(Context context, float scale, boolean light, String id) {
@@ -315,6 +416,7 @@ final class CarTheme {
             this.light = light;
             nightfall = NIGHTFALL_ID.equals(id);
             meridian = MERIDIAN_ID.equals(id);
+            studio = STUDIO_ID.equals(id);
             car = CarPhoto.loadPrius(context);
             setMinimumHeight((int) (92 * scale));
         }
@@ -327,19 +429,20 @@ final class CarTheme {
             android.graphics.Path clip = new android.graphics.Path();
             clip.addRoundRect(new RectF(0, 0, w, h), 12 * scale, 12 * scale, android.graphics.Path.Direction.CW);
             canvas.clipPath(clip);
-            if (meridian) canvas.drawColor(0xFF242629);
+            if (studio) canvas.drawColor(0xFF192C3C);
+            else if (meridian) canvas.drawColor(0xFF242629);
             else if (nightfall) canvas.drawColor(light ? 0xFFD3E8E7 : 0xFF10283A);
             else CarTheme.paint(canvas, w, h, light);
             canvas.restore();
-            int accent = meridian ? MERIDIAN_ACCENT : nightfall ? nightfallAccent(light) : 0xFFFE3211;
+            int accent = studio ? 0xFF96D6FF : meridian ? MERIDIAN_ACCENT : nightfall ? nightfallAccent(light) : 0xFFFE3211;
             p.setColor(accent);
             canvas.drawRoundRect(new RectF(10 * scale, 11 * scale, 13 * scale, h - 11 * scale), 2 * scale, 2 * scale, p);
-            p.setColor(light && !meridian ? 0xFF222831 : 0xFFF4F5F7);
+            p.setColor(light && !meridian && !studio ? 0xFF222831 : 0xFFF4F5F7);
             p.setTextSize(11 * scale);
             p.setFakeBoldText(true);
-            canvas.drawText(meridian ? "CAR MERIDIAN" : nightfall ? "CAR NIGHTFALL" : "CAR", 20 * scale, 24 * scale, p);
+            canvas.drawText(studio ? "CAR STUDIO" : meridian ? "CAR MERIDIAN" : nightfall ? "CAR NIGHTFALL" : "CAR", 20 * scale, 24 * scale, p);
             p.setFakeBoldText(false);
-            p.setColor(light && !meridian ? 0xFF69717C : 0xFF9AA3AF);
+            p.setColor(light && !meridian && !studio ? 0xFF69717C : 0xFF9AA3AF);
             p.setTextSize(8 * scale);
             canvas.drawText("LIVE DASHBOARD", 20 * scale, 37 * scale, p);
             float carH = Math.min(h * 0.78f, w * 0.31f);

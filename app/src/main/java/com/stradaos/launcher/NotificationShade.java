@@ -10,6 +10,7 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.media.AudioManager;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import android.text.format.DateFormat;
@@ -42,8 +43,9 @@ final class NotificationShade {
     private final LinearLayout notificationRows;
     private final TextView clear;
 
-    static FrameLayout create(Activity activity, Runnable close, int brightness, Main.IntCb setBrightness) {
-        return new NotificationShade(activity, close).build(brightness, setBrightness);
+    static FrameLayout create(Activity activity, Runnable close, int brightness, Main.IntCb setBrightness,
+            Runnable navigate, Runnable launcherSettings) {
+        return new NotificationShade(activity, close).build(brightness, setBrightness, navigate, launcherSettings);
     }
 
     private NotificationShade(Activity activity, Runnable close) {
@@ -58,12 +60,14 @@ final class NotificationShade {
         clear = label("Clear all", 13, text, true);
     }
 
-    private FrameLayout build(int brightness, Main.IntCb setBrightness) {
+    private FrameLayout build(int brightness, Main.IntCb setBrightness, Runnable navigate, Runnable launcherSettings) {
         FrameLayout overlay = new FrameLayout(activity);
         overlay.setBackground(CarTheme.flatPanel(0xF1000000 | (palette & 0xFFFFFF), 0));
         overlay.setClickable(true);
 
-        boolean wide = activity.getResources().getConfiguration().screenWidthDp >= 640;
+        android.content.res.Configuration screen = activity.getResources().getConfiguration();
+        boolean wide = screen.screenWidthDp >= 640
+            || (screen.screenWidthDp >= 480 && screen.screenWidthDp > screen.screenHeightDp);
         LinearLayout sheet = column();
         sheet.setPadding(dp(wide ? 24 : 14), dp(6), dp(wide ? 24 : 14), dp(12));
         overlay.addView(sheet, new FrameLayout.LayoutParams(-1, -1));
@@ -83,18 +87,22 @@ final class NotificationShade {
         header.addView(date, new LinearLayout.LayoutParams(0, dp(52), 1));
         TextView done = button("Done");
         done.setOnClickListener(v -> close.run());
-        header.addView(done, new LinearLayout.LayoutParams(dp(72), dp(38)));
+        header.addView(done, new LinearLayout.LayoutParams(dp(72), dp(48)));
         sheet.addView(header);
 
         LinearLayout content = wide ? row() : column();
         content.setGravity(Gravity.TOP);
         sheet.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout controls = controls(brightness, setBrightness);
+        LinearLayout controls = controls(brightness, setBrightness, navigate, launcherSettings);
+        ScrollView controlsScroll = new ScrollView(activity);
+        controlsScroll.setClipToPadding(false);
+        controlsScroll.addView(controls);
         LinearLayout.LayoutParams controlsSize = wide
-            ? new LinearLayout.LayoutParams(0, -2, 1) : new LinearLayout.LayoutParams(-1, -2);
+            ? new LinearLayout.LayoutParams(0, -1, 1)
+            : new LinearLayout.LayoutParams(-1, dp(Math.min(306, Math.max(110, screen.screenHeightDp / 2))));
         if (wide) controlsSize.rightMargin = dp(12);
         else controlsSize.bottomMargin = dp(8);
-        content.addView(controls, controlsSize);
+        content.addView(controlsScroll, controlsSize);
 
         LinearLayout notifications = notifications();
         content.addView(notifications, wide ? new LinearLayout.LayoutParams(0, -1, 1.25f)
@@ -102,30 +110,49 @@ final class NotificationShade {
         return overlay;
     }
 
-    private LinearLayout controls(int brightness, Main.IntCb setBrightness) {
+    private LinearLayout controls(int brightness, Main.IntCb setBrightness, Runnable navigate, Runnable launcherSettings) {
         LinearLayout group = panel();
         if (activity.getResources().getConfiguration().screenWidthDp >= 640) {
             group.addView(label("Quick controls", 17, text, true), new LinearLayout.LayoutParams(-1, dp(34)));
         }
-        LinearLayout first = row(), second = row();
-        addTile(first, "wifi", "Wi-Fi", Settings.ACTION_WIFI_SETTINGS, true, true);
-        addTile(first, "bluetooth", "Bluetooth", Settings.ACTION_BLUETOOTH_SETTINGS, true, false);
-        addTile(second, "music_note", "Sound", Settings.ACTION_SOUND_SETTINGS, false, true);
-        addTile(second, "settings", "System settings", Settings.ACTION_SETTINGS, false, false);
+        LinearLayout first = row(), second = row(), third = row();
+        addTile(first, "wifi", "Wi-Fi", () -> open(Settings.ACTION_WIFI_SETTINGS), true, true);
+        addTile(first, "bluetooth", "Bluetooth", () -> open(Settings.ACTION_BLUETOOTH_SETTINGS), true, false);
+        addTile(second, "navigation", "Navigation", navigate, false, true);
+        addTile(second, "settings", "Launcher settings", launcherSettings, false, false);
+        addTile(third, "music_note", "Sound settings", () -> open(Settings.ACTION_SOUND_SETTINGS), false, true);
+        addTile(third, "phone_android", "System settings", () -> open(Settings.ACTION_SETTINGS), false, false);
         group.addView(first);
-        LinearLayout.LayoutParams secondSize = new LinearLayout.LayoutParams(-1, -2);
-        secondSize.topMargin = dp(5);
-        group.addView(second, secondSize);
+        addControl(group, second, 5);
+        addControl(group, third, 5);
 
-        LinearLayout brightnessRow = row();
-        brightnessRow.setPadding(dp(12), 0, dp(6), 0);
-        brightnessRow.setBackground(pill(tile, 22));
-        brightnessRow.addView(new Faro.Icon(activity, Faro.I_SUN, text),
-            new LinearLayout.LayoutParams(dp(23), dp(23)));
+        addSlider(group, "Brightness", 95, Math.max(0, brightness - 5), progress -> setBrightness.on(progress + 5));
+        AudioManager audio = (AudioManager) activity.getSystemService(Activity.AUDIO_SERVICE);
+        if (audio != null && !audio.isVolumeFixed()) {
+            int stream = AudioManager.STREAM_MUSIC;
+            addSlider(group, "Media volume", audio.getStreamMaxVolume(stream), audio.getStreamVolume(stream),
+                value -> audio.setStreamVolume(stream, value, 0));
+        }
+        return group;
+    }
+
+    private void addControl(LinearLayout group, View control, int top) {
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, -2);
+        size.topMargin = dp(top);
+        group.addView(control, size);
+    }
+
+    private void addSlider(LinearLayout group, String name, int max, int value, Main.IntCb onChange) {
+        LinearLayout controls = row();
+        controls.setMinimumHeight(dp(48));
+        controls.setPadding(dp(12), 0, dp(7), 0);
+        controls.setBackground(pill(tile, 18));
+        TextView title = label(name, 13, text, true);
+        controls.addView(title, new LinearLayout.LayoutParams(-2, -2));
         SeekBar slider = new SeekBar(activity);
-        slider.setMax(95);
-        slider.setProgress(Math.max(0, brightness - 5));
-        slider.setContentDescription("Screen brightness");
+        slider.setMax(max);
+        slider.setProgress(value);
+        slider.setContentDescription(name);
         if (Build.VERSION.SDK_INT >= 21) {
             ColorStateList tint = ColorStateList.valueOf(text);
             slider.setThumbTintList(tint);
@@ -133,19 +160,16 @@ final class NotificationShade {
         }
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser) setBrightness.on(progress + 5);
+                if (fromUser) onChange.on(progress);
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
-        brightnessRow.addView(slider, new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, dp(40));
-        size.topMargin = dp(8);
-        group.addView(brightnessRow, size);
-        return group;
+        controls.addView(slider, new LinearLayout.LayoutParams(0, dp(48), 1));
+        addControl(group, controls, 7);
     }
 
-    private void addTile(LinearLayout parent, String asset, String title, String action,
+    private void addTile(LinearLayout parent, String asset, String title, Runnable action,
             boolean primary, boolean first) {
         LinearLayout button = row();
         button.setPadding(dp(11), 0, dp(5), 0);
@@ -159,11 +183,11 @@ final class NotificationShade {
         TextView name = label(title, 13, text, true);
         name.setPadding(dp(8), 0, 0, 0);
         button.addView(name, new LinearLayout.LayoutParams(0, -1, 1));
-        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(primary ? 48 : 43), 1);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(50), 1);
         if (first) size.rightMargin = dp(5);
         parent.addView(button, size);
         button.setContentDescription(title);
-        button.setOnClickListener(v -> open(action));
+        button.setOnClickListener(v -> { close.run(); action.run(); });
     }
 
     private LinearLayout notifications() {
@@ -173,7 +197,7 @@ final class NotificationShade {
         clear.setGravity(Gravity.CENTER);
         clear.setPadding(dp(12), 0, dp(12), 0);
         clear.setBackground(pill(tile, 14));
-        header.addView(clear, new LinearLayout.LayoutParams(-2, dp(32)));
+        header.addView(clear, new LinearLayout.LayoutParams(-2, dp(48)));
         group.addView(header);
 
         ScrollView scroll = new ScrollView(activity);
@@ -205,6 +229,7 @@ final class NotificationShade {
         boolean connected = MediaListener.connected;
         TextView empty = label(connected ? "You’re all caught up" : "Enable notification access", 15, muted, true);
         empty.setGravity(Gravity.CENTER);
+        empty.setMinimumHeight(dp(48));
         empty.setPadding(dp(8), dp(12), dp(8), dp(12));
         notificationRows.addView(empty, new LinearLayout.LayoutParams(-1, -2));
         if (!connected) {
@@ -248,7 +273,7 @@ final class NotificationShade {
         if (note.isClearable()) {
             TextView dismiss = button("×");
             dismiss.setContentDescription("Dismiss notification");
-            card.addView(dismiss, new LinearLayout.LayoutParams(dp(36), dp(36)));
+            card.addView(dismiss, new LinearLayout.LayoutParams(dp(48), dp(48)));
             dismiss.setOnClickListener(v -> {
                 MediaListener.dismiss(note.getKey());
                 notes.remove(note);

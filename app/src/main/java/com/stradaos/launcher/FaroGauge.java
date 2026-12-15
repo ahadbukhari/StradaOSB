@@ -36,6 +36,8 @@ public class FaroGauge extends View {
     private int limit;
     private int carBackground = CarTheme.backgroundColors(false)[0];
     private boolean gpsFix;
+    private boolean meridianSourceReady;
+    private String meridianSource = "GPS";
     private int text = 0xFFF2F3F5, muted = 0xFF8C919A, track = 0xFF2A2D33;
 
     private final Paint pTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -92,6 +94,13 @@ public class FaroGauge extends View {
     }
 
     /** 0 digital, 1 analógico, 2 mixto (el valor de la preferencia «speedo»). */
+    void setMeridianSource(String source, boolean ready) {
+        if (meridianSource.equals(source) && meridianSourceReady == ready) return;
+        meridianSource = source;
+        meridianSourceReady = ready;
+        invalidate();
+    }
+
     public void setMode(int m) { mode = m; invalidate(); }
 
     public void setUnit(boolean isMph) {
@@ -162,7 +171,7 @@ public class FaroGauge extends View {
         float frac = Math.max(0, Math.min(1, val / max));
         String num = ok ? String.valueOf(Math.round(val < 1.5f && target == 0 ? 0 : val)) : "--";
         String unit = mph ? "mph" : "km/h";
-        if (mode == 0) { drawDigital(c, w, h, cx, cy, d, frac, num, unit); return; }
+        if (mode == 0 && !(openDial && Prem.meridian())) { drawDigital(c, w, h, cx, cy, d, frac, num, unit); return; }
 
         if (openDial) {
             String display = ok ? num : "0";
@@ -241,34 +250,61 @@ public class FaroGauge extends View {
 
     private void drawMeridian(Canvas canvas, float cx, float cy, float size,
             float fraction, String speed, String unit) {
-        float y = cy + size * 0.275f;
-        float width = size * 0.92f;
-        float left = cx - width / 2f;
-        float step = width / 24f;
+        float radius = size * 0.418f;
+        float start = 146f, sweep = 248f;
+        int accent = light ? 0xFFA44F22 : CarTheme.MERIDIAN_ACCENT;
+        rect.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        pTrack.setStrokeCap(Paint.Cap.ROUND);
+        pTrack.setStrokeWidth(size * 0.018f);
+        pTrack.setColor(light ? 0x34292C32 : 0x44FFFFFF);
+        canvas.drawArc(rect, start, sweep, false, pTrack);
+        pTrack.setColor(accent);
+        if (ok && fraction > 0) canvas.drawArc(rect, start, sweep * fraction, false, pTrack);
+        float endpoint = (float) Math.toRadians(start + sweep * (ok ? fraction : 0));
+        pDot.setColor(accent);
+        canvas.drawCircle(cx + radius * (float) Math.cos(endpoint),
+            cy + radius * (float) Math.sin(endpoint), size * 0.018f, pDot);
+
+        pTrack.setStrokeWidth(size * 0.006f);
+        pUnit.setTextSize(size * 0.049f);
+        pUnit.setColor(CarTheme.muted(light));
+        for (int i = 0; i <= 18; i++) {
+            double angle = Math.toRadians(start + sweep * i / 18f);
+            float dx = (float) Math.cos(angle), dy = (float) Math.sin(angle);
+            boolean major = i % 6 == 0;
+            float inner = size * (major ? 0.348f : 0.368f);
+            float outer = size * 0.386f;
+            pTrack.setColor(ok && i / 18f < fraction ? accent
+                : major ? CarTheme.muted(light) : light ? 0x54292C32 : 0x60FFFFFF);
+            canvas.drawLine(cx + dx * inner, cy + dy * inner,
+                cx + dx * outer, cy + dy * outer, pTrack);
+            if (major) canvas.drawText(String.valueOf(Math.round(max * i / 18f)),
+                cx + dx * size * 0.306f,
+                cy + dy * size * 0.306f - (pUnit.ascent() + pUnit.descent()) / 2, pUnit);
+        }
 
         pBig.setColor(CarTheme.text(light));
-        pBig.setTextSize(size * 0.40f);
-        canvas.drawText(speed, cx, cy + size * 0.10f, pBig);
+        pBig.setTextSize(size * (speed.length() > 2 ? 0.27f : 0.33f));
+        canvas.drawText(speed, cx, cy + size * 0.108f, pBig);
+        pUnit.setTextSize(size * 0.061f);
+        canvas.drawText(unit, cx, cy + size * 0.208f, pUnit);
+        pUnit.setTextSize(size * 0.057f);
+        float sourceWidth = pUnit.measureText(meridianSource);
+        float dotRadius = size * 0.012f;
+        float gap = size * 0.035f;
+        float badgeWidth = sourceWidth + gap + dotRadius * 2 + size * 0.10f;
+        float badgeY = cy - size * 0.19f;
+        float badgeLeft = cx - badgeWidth / 2;
+        rect.set(badgeLeft, badgeY - size * 0.054f, badgeLeft + badgeWidth, badgeY + size * 0.054f);
+        pDot.setColor(light ? 0x140F1925 : 0x1EFFFFFF);
+        canvas.drawRoundRect(rect, size * 0.054f, size * 0.054f, pDot);
+        pDot.setColor(meridianSourceReady ? (light ? 0xFF247151 : 0xFF90C5A6)
+            : (light ? 0xFF9A5129 : CarTheme.MERIDIAN_ACCENT));
+        canvas.drawCircle(badgeLeft + size * 0.05f + dotRadius, badgeY, dotRadius, pDot);
+        canvas.drawText(meridianSource, cx + (gap + dotRadius * 2) / 2,
+            badgeY - (pUnit.ascent() + pUnit.descent()) / 2, pUnit);
 
-        pUnit.setColor(CarTheme.muted(light));
-        pUnit.setTextSize(size * 0.064f);
-        canvas.drawText(unit, cx, cy + size * 0.21f, pUnit);
-        pDot.setColor(gpsFix ? 0xFF90C5A6 : CarTheme.MERIDIAN_ACCENT);
-        canvas.drawCircle(cx - size * 0.063f, cy - size * 0.29f, size * 0.012f, pDot);
-        canvas.drawText("GPS", cx + size * 0.031f, cy - size * 0.27f, pUnit);
-
-        for (int i = 0; i < 24; i++) {
-            pDot.setColor(ok && (i + 1) / 24f <= fraction ? CarTheme.MERIDIAN_ACCENT : light ? 0xFFA2ABB4 : 0xFF515257);
-            float x = left + i * step;
-            float height = size * (i % 4 == 0 ? 0.062f : 0.043f);
-            canvas.drawRect(x, y, x + step * 0.73f, y + height, pDot);
-        }
-        pUnit.setTextSize(size * 0.053f);
-        canvas.drawText("0", left + step, y + size * 0.145f, pUnit);
-        canvas.drawText(String.valueOf(Math.round(max / 3)), left + width / 3, y + size * 0.145f, pUnit);
-        canvas.drawText(String.valueOf(Math.round(max * 2 / 3)), left + width * 2 / 3, y + size * 0.145f, pUnit);
-        canvas.drawText(String.valueOf(Math.round(max)), left + width - step, y + size * 0.145f, pUnit);
-        drawLimit(canvas, cx + size * 0.40f, cy - size * 0.25f, size * 0.08f);
+        drawLimit(canvas, cx + size * 0.30f, cy + size * 0.33f, size * 0.065f);
     }
 
     private void drawPriusDial(Canvas canvas, float cx, float cy, float diameter,

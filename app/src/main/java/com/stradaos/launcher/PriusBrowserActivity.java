@@ -51,9 +51,10 @@ public final class PriusBrowserActivity extends Activity {
             AMBER = CarTheme.MERIDIAN_ACCENT;
     private static final String HOME = "", PREF = "prius_browser", BOOKMARKS = "bookmarks";
     private int backgroundColor;
+    private boolean studio;
     private LinearLayout root, tabStrip, webHost;
     private EditText address;
-    private TextView pageTitle;
+    private TextView pageStatus;
     private ProgressBar progress;
     private final ArrayList<BrowserTab> tabs = new ArrayList<>();
     private BrowserTab active;
@@ -75,10 +76,11 @@ public final class PriusBrowserActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        backgroundColor = CarTheme.background(this, false);
+        studio = CarStudioTabs.requested(getIntent()) == CarStudioTabs.Tab.BROWSER;
+        backgroundColor = studio ? 0xFF141C24 : CarTheme.background(this, false);
         getWindow().setStatusBarColor(backgroundColor);
         getWindow().setNavigationBarColor(backgroundColor);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setImmersive();
         buildUi();
         try {
@@ -110,10 +112,10 @@ public final class PriusBrowserActivity extends Activity {
     private ImageView iconAction(int resource, int color) {
         ImageView i = new ImageView(this);
         i.setImageResource(resource);
-        i.setColorFilter(color);
+        i.setColorFilter(studio && color == AMBER ? 0xFFA3D4E9 : color);
         i.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         i.setPadding(dp(7), dp(7), dp(7), dp(7));
-        i.setBackground(bg(PANEL2, 10, LINE));
+        i.setBackground(bg(PANEL2, studio ? 24 : 10, LINE));
         i.setFocusable(true);
         return i;
     }
@@ -127,6 +129,12 @@ public final class PriusBrowserActivity extends Activity {
     }
 
     private android.graphics.drawable.Drawable bg(int color, int radius, int stroke) {
+        if (studio) {
+            int fill = color == BG ? backgroundColor : color == AMBER ? 0xFFA3D4E9
+                : color == PANEL2 ? 0xFF283744 : color == PANEL ? 0xFF1E2934 : color;
+            int outline = stroke == AMBER ? 0xFF709BB6 : stroke == LINE ? 0xFF3A4D5E : 0;
+            return CarStudioTabs.utilitySurface(this, fill, radius == 0 ? 0 : Math.max(radius, 14), outline);
+        }
         GradientDrawable surface = new GradientDrawable();
         int tinted = color == BG ? backgroundColor : CarTheme.mix(backgroundColor, color, 0.32f);
         surface.setColor(color == AMBER ? color : (color & 0xFF000000) | (tinted & 0xFFFFFF));
@@ -152,7 +160,7 @@ public final class PriusBrowserActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
-        t.setTextColor(color);
+        t.setTextColor(studio && color == AMBER ? 0xFFA3D4E9 : color);
         t.setGravity(Gravity.CENTER_VERTICAL);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
@@ -170,108 +178,81 @@ public final class PriusBrowserActivity extends Activity {
         root = col();
         root.setBackground(bg(BG, 0, 0));
         root.setPadding(dp(12), dp(8), dp(12), dp(7));
-        setContentView(root);
+        CarStudioTabs.setUtilityContent(this, root, CarStudioTabs.Tab.BROWSER);
         LinearLayout bar = row();
-        root.addView(bar, lp(-1, 43));
-        ImageView launcherHome = iconAction(R.drawable.prius_ic_home, AMBER);
-        bar.addView(launcherHome, lp(34, 36));
-        launcherHome.setContentDescription("Launcher home");
-        launcherHome.setOnClickListener(v -> goLauncherHome());
-        TextView brand = text("PRIUS", 16, WHITE, true);
-        brand.setLetterSpacing(.12f);
-        LinearLayout.LayoutParams brandLp = lp(56, -1);
-        brandLp.leftMargin = dp(5);
-        bar.addView(brand, brandLp);
-        TextView sub = text("BROWSER", 9, AMBER, true);
-        sub.setLetterSpacing(.14f);
-        bar.addView(sub, lp(54, -1));
-        ImageView back = iconAction(R.drawable.prius_ic_back, WHITE);
-        LinearLayout.LayoutParams bp = lp(34, 36);
-        bp.leftMargin = dp(7);
-        bar.addView(back, bp);
-        back.setOnClickListener(v -> goBack());
-        ImageView forward = iconAction(R.drawable.prius_ic_forward, WHITE);
-        LinearLayout.LayoutParams fp = lp(34, 36);
-        fp.leftMargin = dp(4);
-        bar.addView(forward, fp);
-        forward.setOnClickListener(
-                v -> {
-                    if (active != null && active.view != null && active.view.canGoForward())
-                        active.view.goForward();
-                });
-        ImageView reload = iconAction(R.drawable.prius_ic_refresh, WHITE);
-        LinearLayout.LayoutParams rp = lp(34, 36);
-        rp.leftMargin = dp(4);
-        bar.addView(reload, rp);
-        reload.setOnClickListener(v -> reloadPage());
-        ImageView home = iconAction(R.drawable.prius_ic_home, WHITE);
-        LinearLayout.LayoutParams hp = lp(34, 36);
-        hp.leftMargin = dp(4);
-        bar.addView(home, hp);
-        home.setOnClickListener(v -> loadHome());
+        root.addView(bar, lp(-1, 50));
+        if (CarStudioTabs.requested(getIntent()) != CarStudioTabs.Tab.BROWSER)
+            addToolbarIcon(bar, R.drawable.prius_ic_home, AMBER, "Launcher home", this::goLauncherHome);
+        addToolbarIcon(bar, R.drawable.prius_ic_back, WHITE, "Back", this::goBack);
+
         address = new EditText(this);
         address.setSingleLine(true);
-        address.setTextSize(13);
+        address.setTextSize(16);
         address.setTextColor(WHITE);
         address.setHintTextColor(MUTED);
         address.setHint("Search or enter website");
         address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         address.setImeOptions(EditorInfo.IME_ACTION_GO);
-        address.setPadding(dp(12), 0, dp(8), 0);
+        address.setSelectAllOnFocus(true);
+        address.setPadding(dp(10), 0, dp(6), 0);
         address.setBackground(bg(PANEL, 10, LINE));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(0, dp(36), 1);
-        ap.leftMargin = dp(7);
-        bar.addView(address, ap);
-        address.setOnEditorActionListener(
-                (v, id, event) -> {
-                    if (id == EditorInfo.IME_ACTION_GO
-                            || id == EditorInfo.IME_ACTION_DONE
-                            || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-                        navigate(address.getText().toString());
-                        return true;
-                    }
-                    return false;
-                });
-        TextView go = action("GO", 11, AMBER);
-        LinearLayout.LayoutParams gp = lp(40, 36);
-        gp.leftMargin = dp(4);
-        bar.addView(go, gp);
+        LinearLayout.LayoutParams addressSize = new LinearLayout.LayoutParams(0, dp(48), 1);
+        addressSize.leftMargin = dp(5);
+        bar.addView(address, addressSize);
+        address.setOnEditorActionListener((v, id, event) -> {
+            if (id == EditorInfo.IME_ACTION_GO || id == EditorInfo.IME_ACTION_DONE
+                    || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                navigate(address.getText().toString());
+                return true;
+            }
+            return false;
+        });
+        TextView go = action("Go", 15, AMBER);
+        LinearLayout.LayoutParams goSize = lp(48, 48);
+        goSize.leftMargin = dp(5);
+        bar.addView(go, goSize);
         go.setOnClickListener(v -> navigate(address.getText().toString()));
-        ImageView bookmark = iconAction(R.drawable.prius_ic_bookmark, AMBER);
-        LinearLayout.LayoutParams sp = lp(34, 36);
-        sp.leftMargin = dp(4);
-        bar.addView(bookmark, sp);
-        bookmark.setOnClickListener(v -> bookmarkCurrent());
-        ImageView newtab = iconAction(R.drawable.prius_ic_add, AMBER);
-        LinearLayout.LayoutParams ntp = lp(36, 36);
-        ntp.leftMargin = dp(4);
-        bar.addView(newtab, ntp);
-        newtab.setOnClickListener(v -> newTab());
-        ImageView menu = iconAction(R.drawable.prius_ic_more, WHITE);
-        LinearLayout.LayoutParams mp = lp(32, 36);
-        mp.leftMargin = dp(4);
-        bar.addView(menu, mp);
-        menu.setOnClickListener(v -> showMenu());
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        LinearLayout.LayoutParams tvp = lp(-1, 36);
-        tvp.topMargin = dp(6);
-        root.addView(hsv, tvp);
+        addToolbarIcon(bar, R.drawable.prius_ic_more, WHITE, "Browser menu", this::showMenu);
+
+        LinearLayout tabsRow = row();
+        LinearLayout.LayoutParams tabsSize = lp(-1, 50);
+        tabsSize.topMargin = dp(4);
+        root.addView(tabsRow, tabsSize);
+        HorizontalScrollView tabsScroll = new HorizontalScrollView(this);
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsRow.addView(tabsScroll, new LinearLayout.LayoutParams(0, -1, 1));
         tabStrip = row();
-        tabStrip.setPadding(dp(1), 0, dp(2), 0);
-        hsv.addView(tabStrip);
+        tabsScroll.addView(tabStrip);
+        addToolbarIcon(tabsRow, R.drawable.prius_ic_refresh, WHITE, "Reload page", this::reloadPage);
+        addToolbarIcon(tabsRow, R.drawable.prius_ic_add, AMBER, "New tab", this::newTab);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
-        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(AMBER));
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(studio ? 0xFFA3D4E9 : AMBER));
         progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(BG));
         root.addView(progress, lp(-1, 2));
         webHost = col();
         LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, 0, 1);
         wlp.topMargin = dp(3);
         root.addView(webHost, wlp);
-        pageTitle = text("Ready for the road", 10, MUTED, false);
-        pageTitle.setGravity(Gravity.CENTER_VERTICAL);
-        root.addView(pageTitle, lp(-1, 20));
+        pageStatus = text("", 13, WHITE, false);
+        pageStatus.setPadding(dp(8), dp(4), dp(8), dp(4));
+        pageStatus.setVisibility(View.GONE);
+        root.addView(pageStatus, lp(-1, -2));
+    }
+
+    private void showPageStatus(String message) {
+        pageStatus.setText(message);
+        pageStatus.setVisibility(View.VISIBLE);
+    }
+
+    private void addToolbarIcon(LinearLayout bar, int icon, int color, String description, Runnable action) {
+        ImageView button = iconAction(icon, color);
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
+        button.setContentDescription(description);
+        LinearLayout.LayoutParams size = lp(48, 48);
+        if (bar.getChildCount() > 0) size.leftMargin = dp(5);
+        bar.addView(button, size);
+        button.setOnClickListener(v -> action.run());
     }
 
     private void newTab() {
@@ -293,7 +274,7 @@ public final class PriusBrowserActivity extends Activity {
         ensureView(next);
         renderTabs();
         address.setText(next.url.isEmpty() ? "" : next.url);
-        pageTitle.setText(next.title);
+        pageStatus.setVisibility(View.GONE);
     }
 
     private void ensureView(BrowserTab tab) {
@@ -311,7 +292,7 @@ public final class PriusBrowserActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(false);
         s.setSupportZoom(true);
-        s.setBuiltInZoomControls(false);
+        s.setBuiltInZoomControls(true);
         s.setDisplayZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -350,6 +331,7 @@ public final class PriusBrowserActivity extends Activity {
                                         ? Color.TRANSPARENT
                                         : Color.WHITE);
                         if (tab == active) {
+                            pageStatus.setVisibility(View.GONE);
                             progress.setVisibility(View.VISIBLE);
                             progress.setProgress(8);
                             if (url != null
@@ -379,7 +361,7 @@ public final class PriusBrowserActivity extends Activity {
                             WebView view, WebResourceRequest request, WebResourceError error) {
                         if (request.isForMainFrame() && tab == active) {
                             progress.setVisibility(View.GONE);
-                            pageTitle.setText("Page unavailable · check connection");
+                            showPageStatus("Page unavailable · check connection");
                         }
                     }
 
@@ -389,7 +371,7 @@ public final class PriusBrowserActivity extends Activity {
                         webHost.removeView(view);
                         tab.view = null;
                         if (tab == active) {
-                            pageTitle.setText("Page closed to free memory · reload to continue");
+                            showPageStatus("Page closed to free memory · reload to continue");
                         }
                         view.destroy();
                         return true;
@@ -412,10 +394,7 @@ public final class PriusBrowserActivity extends Activity {
                                     (title.equalsIgnoreCase("about:blank")
                                             ? "Start page"
                                             : title.trim());
-                            if (tab == active) {
-                                pageTitle.setText(tab.title);
-                                renderTabs();
-                            }
+                            if (tab == active) renderTabs();
                         }
                     }
                 });
@@ -504,7 +483,7 @@ public final class PriusBrowserActivity extends Activity {
         active.title = "New tab";
         address.setText("");
         loadHomeIn(active.view);
-        pageTitle.setText("Ready for the road");
+        pageStatus.setVisibility(View.GONE);
         renderTabs();
     }
 
@@ -536,17 +515,18 @@ public final class PriusBrowserActivity extends Activity {
             LinearLayout chip = row();
             chip.setPadding(dp(9), 0, dp(4), 0);
             chip.setBackground(bg(t == active ? PANEL2 : PANEL, 9, t == active ? AMBER : LINE));
-            LinearLayout.LayoutParams cp = lp(150, 30);
+            LinearLayout.LayoutParams cp = lp(152, 48);
             cp.rightMargin = dp(5);
             tabStrip.addView(chip, cp);
             TextView name =
-                    text(truncate(t.title, 17), 11, t == active ? WHITE : MUTED, t == active);
+                    text(truncate(t.title, 17), 13, t == active ? WHITE : MUTED, t == active);
             chip.addView(name, new LinearLayout.LayoutParams(0, -1, 1));
             ImageView close = new ImageView(this);
             close.setImageResource(R.drawable.prius_ic_close);
             close.setColorFilter(MUTED);
-            close.setPadding(dp(5), dp(5), dp(5), dp(5));
-            chip.addView(close, lp(24, 24));
+            close.setPadding(dp(13), dp(13), dp(13), dp(13));
+            close.setContentDescription("Close " + t.title);
+            chip.addView(close, lp(48, 48));
             chip.setOnClickListener(
                     v -> {
                         if (active != t) activate(t);
@@ -645,7 +625,10 @@ public final class PriusBrowserActivity extends Activity {
             "New tab",
             "Desktop site: " + (desktopMode ? "On" : "Off"),
             "Clear browsing data",
-            "Downloads"
+            "Downloads",
+            "Forward",
+            "Start page",
+            "Save bookmark"
         };
         new AlertDialog.Builder(this)
                 .setItems(
@@ -656,6 +639,9 @@ public final class PriusBrowserActivity extends Activity {
                             if (n == 2) toggleDesktop();
                             if (n == 3) confirmClear();
                             if (n == 4) openDownloads();
+                            if (n == 5 && active != null && active.view != null && active.view.canGoForward()) active.view.goForward();
+                            if (n == 6) loadHome();
+                            if (n == 7) bookmarkCurrent();
                         })
                 .show();
     }

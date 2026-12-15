@@ -13,7 +13,7 @@ final class Prem {
     static final String[] IDS = ids();
     /** Upstream's themes plus StradaOSB's own (see LiteTheme). */
     private static String[] ids() {
-        String[] base = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, CarTheme.ID, CarTheme.NIGHTFALL_ID, CarTheme.MERIDIAN_ID, Mirage.ID};
+        String[] base = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, CarTheme.ID, CarTheme.NIGHTFALL_ID, CarTheme.MERIDIAN_ID, CarTheme.STUDIO_ID, Mirage.ID};
         String[] all = new String[base.length + LiteTheme.ALL.length];
         System.arraycopy(base, 0, all, 0, base.length);
         for (int i = 0; i < LiteTheme.ALL.length; i++) all[base.length + i] = LiteTheme.ALL[i].id();
@@ -42,7 +42,8 @@ final class Prem {
     static boolean prius() { return CarTheme.matches(style); }
     static boolean nightfall() { return CarTheme.NIGHTFALL_ID.equals(style); }
     static boolean meridian() { return CarTheme.MERIDIAN_ID.equals(style); }
-    static boolean priusTwoRowMusic() { return nightfall() || meridian(); }
+    static boolean studio() { return CarTheme.STUDIO_ID.equals(style); }
+    static boolean priusTwoRowMusic() { return nightfall() || meridian() || studio(); }
     static boolean carb() { return Carbono.ID.equals(style); }
     static boolean cards() { return Cards.ID.equals(style); }
     static boolean cockpit() { return Cockpit.ID.equals(style); }
@@ -54,10 +55,12 @@ final class Prem {
     static boolean mapOnlyOk() { return Aurora.ID.equals(style) || (lite() != null && !lite().usesCobalto()); }
 
     static String name(String id) {
+        if (CarTheme.STUDIO_ID.equals(id)) return "Car Studio";
         if (CarTheme.MERIDIAN_ID.equals(id)) return "Car Meridian";
         return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : CarTheme.NIGHTFALL_ID.equals(id) ? "Car Nightfall" : CarTheme.ID.equals(id) ? "Car" : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
     static String desc(String id) {
         if (LiteTheme.byId(id) != null) return LiteTheme.byId(id).desc();
+        if (CarTheme.STUDIO_ID.equals(id)) return "A split vehicle and map dashboard with Music, Files, and Browser tabs.";
         if (CarTheme.MERIDIAN_ID.equals(id)) return "A graphite cockpit with amber instruments, a wide map, and a compact vehicle and maintenance display.";
         if (CarTheme.NIGHTFALL_ID.equals(id)) return "A midnight-blue cockpit with mint instrumentation, a framed vehicle display, and a dedicated music source row.";
         if (CarTheme.ID.equals(id)) return "An open dashboard with a vehicle display, live speedometer, map, music, and maintenance.";

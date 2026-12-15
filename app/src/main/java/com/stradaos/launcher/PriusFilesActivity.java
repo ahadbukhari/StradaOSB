@@ -49,6 +49,7 @@ public class PriusFilesActivity extends Activity {
             AMBER = CarTheme.MERIDIAN_ACCENT,
             LINE = Color.rgb(47, 58, 71);
     private int backgroundColor;
+    private boolean studio;
     private LinearLayout root, storageRow, listBox, crumbs;
     private TextView status, title;
     private EditText search;
@@ -82,10 +83,11 @@ public class PriusFilesActivity extends Activity {
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
-        backgroundColor = CarTheme.background(this, false);
+        studio = CarStudioTabs.requested(getIntent()) == CarStudioTabs.Tab.FILES;
+        backgroundColor = studio ? 0xFF141C24 : CarTheme.background(this, false);
         getWindow().setStatusBarColor(backgroundColor);
         getWindow().setNavigationBarColor(backgroundColor);
-        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         setImmersive();
         buildShell();
         loadTree();
@@ -133,7 +135,7 @@ public class PriusFilesActivity extends Activity {
     private ImageView iconView(int resource, int color) {
         ImageView v = new ImageView(this);
         v.setImageResource(resource);
-        v.setColorFilter(color);
+        v.setColorFilter(studio && color == AMBER ? 0xFFA3D4E9 : color);
         v.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         return v;
     }
@@ -143,6 +145,12 @@ public class PriusFilesActivity extends Activity {
     }
 
     private android.graphics.drawable.Drawable shape(int color, int radius, int stroke) {
+        if (studio) {
+            int fill = color == BG ? backgroundColor : color == AMBER ? 0xFFA3D4E9
+                : color == PANEL2 ? 0xFF283744 : color == PANEL ? 0xFF1E2934 : color;
+            int outline = stroke == AMBER ? 0xFF709BB6 : stroke == LINE ? 0xFF3A4D5E : 0;
+            return CarStudioTabs.utilitySurface(this, fill, radius == 0 ? 0 : Math.max(radius, 14), outline);
+        }
         GradientDrawable surface = new GradientDrawable();
         int tinted = color == BG ? backgroundColor : CarTheme.mix(backgroundColor, color, 0.32f);
         surface.setColor(color == AMBER ? color : (color & 0xFF000000) | (tinted & 0xFFFFFF));
@@ -155,7 +163,7 @@ public class PriusFilesActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextSize(size);
-        t.setTextColor(color);
+        t.setTextColor(studio && color == AMBER ? 0xFFA3D4E9 : color);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         t.setGravity(Gravity.CENTER_VERTICAL);
         return t;
@@ -180,38 +188,34 @@ public class PriusFilesActivity extends Activity {
 
     private void buildShell() {
         root = col();
-        root.setPadding(dp(22), dp(14), dp(22), dp(12));
+        boolean wide = getResources().getConfiguration().screenWidthDp >= 720;
+        root.setPadding(dp(8), dp(6), dp(8), dp(6));
         root.setBackground(shape(BG, 0, 0));
-        setContentView(root);
+        CarStudioTabs.setUtilityContent(this, root, CarStudioTabs.Tab.FILES);
         LinearLayout top = row();
-        root.addView(top, lp(-1, 44));
+        root.addView(top, lp(-1, 50));
         ImageView launcherHome = iconView(R.drawable.prius_ic_home, AMBER);
         launcherHome.setPadding(dp(7), dp(7), dp(7), dp(7));
         launcherHome.setBackground(shape(PANEL2, 10, LINE));
-        top.addView(launcherHome, lp(38, 38));
+        if (CarStudioTabs.requested(getIntent()) != CarStudioTabs.Tab.FILES)
+            top.addView(launcherHome, lp(48, 48));
         launcherHome.setContentDescription("Launcher home");
         launcherHome.setOnClickListener(v -> goLauncherHome());
-        TextView brand = label("PRIUS", 19, WHITE, true);
-        brand.setLetterSpacing(.15f);
-        LinearLayout.LayoutParams brandLp = lp(80, -1);
-        brandLp.leftMargin = dp(8);
-        top.addView(brand, brandLp);
-        TextView files = label("FILES", 11, AMBER, true);
-        files.setLetterSpacing(.18f);
-        top.addView(files, lp(48, -1));
         ImageView up = iconView(R.drawable.prius_ic_back, WHITE);
         up.setPadding(dp(8), dp(8), dp(8), dp(8));
-        up.setBackground(shape(PANEL2, 10, LINE));
-        LinearLayout.LayoutParams upP = lp(36, 36);
+        up.setBackground(shape(PANEL2, studio ? 24 : 10, LINE));
+        LinearLayout.LayoutParams upP = lp(48, 48);
         upP.leftMargin = dp(8);
         top.addView(up, upP);
+        up.setContentDescription("Parent folder");
         up.setOnClickListener(v -> goUp());
-        View spacer = new View(this);
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        TextView toolbarTitle = label("Files", 17, WHITE, true);
+        toolbarTitle.setPadding(dp(9), 0, 0, 0);
+        top.addView(toolbarTitle, new LinearLayout.LayoutParams(0, -1, 1));
         LinearLayout usb = row();
         usb.setGravity(Gravity.CENTER);
         usb.setPadding(dp(12), 0, dp(12), 0);
-        usb.setBackground(shape(AMBER, 10, 0));
+        usb.setBackground(shape(AMBER, studio ? 24 : 10, 0));
         ImageView usbPlus = iconView(R.drawable.prius_ic_add, BG);
         usb.addView(usbPlus, lp(20, 20));
         TextView usbText = label("ADD USB", 12, BG, true);
@@ -219,62 +223,62 @@ public class PriusFilesActivity extends Activity {
         ubp.leftMargin = dp(5);
         usb.addView(usbText, ubp);
         usb.setOnClickListener(v -> pickUsb());
-        top.addView(usb, lp(132, 38));
+        top.addView(usb, lp(94, 48));
         ImageView refresh = iconView(R.drawable.prius_ic_refresh, WHITE);
         refresh.setPadding(dp(8), dp(8), dp(8), dp(8));
-        refresh.setBackground(shape(PANEL2, 10, LINE));
-        LinearLayout.LayoutParams rp = lp(42, 38);
+        refresh.setBackground(shape(PANEL2, studio ? 24 : 10, LINE));
+        LinearLayout.LayoutParams rp = lp(48, 48);
         rp.leftMargin = dp(8);
         top.addView(refresh, rp);
+        refresh.setContentDescription("Refresh files");
         refresh.setOnClickListener(v -> refreshStorage());
         storageRow = row();
-        LinearLayout.LayoutParams sr = lp(-1, 80);
-        sr.topMargin = dp(10);
-        sr.bottomMargin = dp(12);
+        LinearLayout.LayoutParams sr = lp(-1, 54);
+        sr.topMargin = dp(5);
+        sr.bottomMargin = dp(5);
         root.addView(storageRow, sr);
         LinearLayout content = row();
         content.setGravity(Gravity.TOP);
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout side = col();
-        side.setPadding(dp(8), dp(9), dp(8), dp(8));
-        side.setBackground(shape(PANEL, 18, LINE));
-        LinearLayout.LayoutParams sl = lp(194, -1);
-        sl.rightMargin = dp(14);
-        content.addView(side, sl);
-        TextView nav = label("LOCATIONS", 10, MUTED, true);
-        nav.setLetterSpacing(.12f);
-        side.addView(nav, lp(-1, 26));
-        addNav(side, "⌂", "Internal storage", false, () -> showInternal());
-        addNav(
-                side,
-                "▣",
-                "USB drive",
-                true,
-                () -> {
-                    if (treeUri != null) showUsbRoot();
-                    else pickUsb();
-                });
-        TextView note = label("Tip: choose a USB drive once to grant access.", 11, MUTED, false);
-        note.setPadding(dp(8), dp(12), dp(8), 0);
-        note.setGravity(Gravity.TOP);
-        side.addView(note, lp(-1, 68));
+        if (wide) {
+            LinearLayout side = col();
+            side.setPadding(dp(8), dp(9), dp(8), dp(8));
+            side.setBackground(shape(PANEL, 18, LINE));
+            LinearLayout.LayoutParams sl = lp(194, -1);
+            sl.rightMargin = dp(14);
+            content.addView(side, sl);
+            TextView nav = label("LOCATIONS", 10, MUTED, true);
+            nav.setLetterSpacing(.12f);
+            side.addView(nav, lp(-1, 26));
+            addNav(side, "⌂", "Internal storage", false, () -> showInternal());
+            addNav(
+                    side,
+                    "▣",
+                    "USB drive",
+                    true,
+                    () -> {
+                        if (treeUri != null) showUsbRoot();
+                        else pickUsb();
+                    });
+        }
         LinearLayout main = col();
         content.addView(main, new LinearLayout.LayoutParams(0, -1, 1));
         LinearLayout heading = row();
-        main.addView(heading, lp(-1, 42));
-        title = label("Internal storage", 20, WHITE, true);
+        main.addView(heading, lp(-1, 30));
+        title = label("Internal storage", 17, WHITE, true);
         heading.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
         status = label("", 11, MUTED, false);
         heading.addView(status, lp(-2, -1));
         LinearLayout tools = row();
-        LinearLayout.LayoutParams tl = lp(-1, 42);
+        LinearLayout.LayoutParams tl = lp(-1, 48);
         tl.topMargin = dp(6);
         tl.bottomMargin = dp(8);
         main.addView(tools, tl);
         TextView path = label("/", 13, MUTED, false);
         path.setPadding(dp(12), 0, dp(12), 0);
         path.setBackground(shape(PANEL, 10, LINE));
-        tools.addView(path, lp(42, -1));
+        tools.addView(path, lp(48, -1));
+        path.setContentDescription("Storage root");
         path.setOnClickListener(
                 v -> {
                     if (usbMode) showUsbRoot();
@@ -282,13 +286,13 @@ public class PriusFilesActivity extends Activity {
                 });
         search = new EditText(this);
         search.setSingleLine(true);
-        search.setTextSize(13);
+        search.setTextSize(16);
         search.setTextColor(WHITE);
         search.setHintTextColor(MUTED);
         search.setHint("Search this folder");
         search.setPadding(dp(13), 0, dp(12), 0);
         search.setBackground(shape(PANEL, 10, LINE));
-        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0, dp(42), 1);
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(0, dp(48), 1);
         ep.leftMargin = dp(8);
         tools.addView(search, ep);
         search.addTextChangedListener(
@@ -308,12 +312,7 @@ public class PriusFilesActivity extends Activity {
         listBox = col();
         listBox.setPadding(dp(8), dp(7), dp(8), dp(7));
         scroll.addView(listBox);
-        LinearLayout foot = row();
-        foot.setPadding(dp(2), dp(5), 0, 0);
-        root.addView(foot, lp(-1, 24));
-        TextView footText = label("LOCAL FILES  ·  NO GOOGLE SERVICES", 9, MUTED, true);
-        footText.setLetterSpacing(.08f);
-        foot.addView(footText, lp(-2, -1));
+
     }
 
     private void goLauncherHome() {
@@ -324,7 +323,7 @@ public class PriusFilesActivity extends Activity {
         LinearLayout item = row();
         item.setPadding(dp(9), 0, dp(8), 0);
         item.setBackground(shape(PANEL2, 11, 0));
-        LinearLayout.LayoutParams ip = lp(-1, 43);
+        LinearLayout.LayoutParams ip = lp(-1, 48);
         ip.topMargin = dp(6);
         host.addView(item, ip);
         ImageView ic = iconView(usb ? R.drawable.prius_ic_usb : R.drawable.prius_ic_home, AMBER);
@@ -515,7 +514,7 @@ public class PriusFilesActivity extends Activity {
         boolean dir = f.isDirectory();
         LinearLayout line = row();
         line.setPadding(dp(9), 0, dp(8), 0);
-        LinearLayout.LayoutParams p = lp(-1, 52);
+        LinearLayout.LayoutParams p = lp(-1, 54);
         p.bottomMargin = dp(3);
         listBox.addView(line, p);
         ImageView ico =
@@ -530,11 +529,12 @@ public class PriusFilesActivity extends Activity {
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -1, 1);
         np.leftMargin = dp(11);
         line.addView(name, np);
-        name.addView(label(f.getName(), 13, WHITE, dir), lp(-1, 21));
+        name.addView(label(f.getName(), 15, WHITE, dir), lp(-1, 21));
         name.addView(label(dir ? "FOLDER" : human(f.length()), 10, MUTED, false), lp(-1, 17));
         ImageView more = iconView(R.drawable.prius_ic_more, MUTED);
-        more.setPadding(dp(6), dp(6), dp(6), dp(6));
-        line.addView(more, lp(32, 36));
+        more.setPadding(dp(13), dp(13), dp(13), dp(13));
+        line.addView(more, lp(48, 48));
+        more.setContentDescription("File actions");
         line.setOnClickListener(
                 v -> {
                     if (dir) {
@@ -607,7 +607,7 @@ public class PriusFilesActivity extends Activity {
         boolean dir = DocumentsContract.Document.MIME_TYPE_DIR.equals(r[2]);
         LinearLayout line = row();
         line.setPadding(dp(9), 0, dp(8), 0);
-        LinearLayout.LayoutParams p = lp(-1, 52);
+        LinearLayout.LayoutParams p = lp(-1, 54);
         p.bottomMargin = dp(3);
         listBox.addView(line, p);
         ImageView ico =
@@ -622,12 +622,13 @@ public class PriusFilesActivity extends Activity {
         LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -1, 1);
         np.leftMargin = dp(11);
         line.addView(name, np);
-        name.addView(label(r[1], 13, WHITE, dir), lp(-1, 21));
+        name.addView(label(r[1], 15, WHITE, dir), lp(-1, 21));
         name.addView(
                 label(dir ? "FOLDER" : human(Long.parseLong(r[3])), 10, MUTED, false), lp(-1, 17));
         ImageView more = iconView(R.drawable.prius_ic_more, MUTED);
-        more.setPadding(dp(6), dp(6), dp(6), dp(6));
-        line.addView(more, lp(32, 36));
+        more.setPadding(dp(13), dp(13), dp(13), dp(13));
+        line.addView(more, lp(48, 48));
+        more.setContentDescription("File actions");
         line.setOnClickListener(
                 v -> {
                     if (dir) {
@@ -965,7 +966,7 @@ public class PriusFilesActivity extends Activity {
         LinearLayout r = row();
         r.setPadding(dp(10), 0, dp(8), 0);
         r.setBackground(shape(PANEL2, 9, 0));
-        LinearLayout.LayoutParams p = lp(-1, 43);
+        LinearLayout.LayoutParams p = lp(-1, 48);
         p.bottomMargin = dp(4);
         list.addView(r, p);
         ImageView ico = iconView(R.drawable.prius_ic_folder, AMBER);
