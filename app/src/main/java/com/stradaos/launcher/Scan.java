@@ -58,8 +58,19 @@ public class Scan {
         return "PID " + k;
     }
 
-    /** Valor legible de los PIDs más comunes (null = solo bytes crudos). */
-    static String value(int pid, byte[] b) {
+    /** 2.52 (#115): el nombre traducido con la unidad elegida en el paréntesis («(°F)», «(psi)», «(mph)»…). */
+    static String label(int pid) {
+        String t = I18n.t(name(pid));
+        String[] us = {"°C", "kPa", "km/h", "L/h"};
+        for (String u : us) if (Units.converts(u)) t = t.replace("(" + u + ")", "(" + Units.unit(u) + ")");
+        return t;
+    }
+
+    /** Valor legible de los PIDs más comunes en la unidad elegida (null = solo bytes crudos). */
+    static String value(int pid, byte[] b) { return Units.text(raw(pid, b)); }
+
+    /** Valor legible en métricas, como lo entrega el auto. */
+    private static String raw(int pid, byte[] b) {
         if (b == null || b.length == 0) return null;
         int a = b[0] & 0xFF, c = b.length > 1 ? b[1] & 0xFF : 0;
         switch (pid) {
@@ -143,7 +154,7 @@ public class Scan {
             p.on("Modo 01 · PID " + String.format(Locale.US, "%02X", pid));
             byte[] b = elm.pid(pid);
             String v = value(pid, b);
-            r.append(String.format(Locale.US, "01%02X  ", pid)).append(I18n.t(name(pid))).append(": ")
+            r.append(String.format(Locale.US, "01%02X  ", pid)).append(label(pid)).append(": ")
                 .append(b == null ? I18n.t("sin respuesta") : (v != null ? v + "   [" + hex(b) + "]" : "[" + hex(b) + "]")).append('\n');
             n++;
         }

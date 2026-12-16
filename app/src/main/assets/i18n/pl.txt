@@ -1243,7 +1243,7 @@ Este equipo no tiene Bluetooth	To urządzenie nie ma Bluetooth
 No se pudo conectar	Nie udało się połączyć
 Motor sobrecalentado: {}	Przegrzanie silnika: {}
 Refrigerante alto: {}	Wysoka temperatura płynu chłodzącego: {}
-El refrigerante sube rápido: {} °C	Płyn chłodzący szybko się nagrzewa: {} °C
+El refrigerante sube rápido: {}	Płyn chłodzący szybko się nagrzewa: {}
 Voltaje alto: {}	Wysokie napięcie: {}
 Voltaje bajo: {}	Niskie napięcie: {}
 RPM muy altas: {}	Bardzo wysokie obroty: {}
@@ -2354,3 +2354,32 @@ Quedan {} min de prueba · Comprar	Zostało {} min próby · Kup
 Prueba: el código no coincide	Test: kod się nie zgadza
 Ver el anuncio en esta pantalla	Obejrzyj reklamę na tym ekranie
 No se pudo abrir el navegador de esta pantalla.	Nie udało się otworzyć przeglądarki tego ekranu.
+Consumo instantáneo	Spalanie chwilowe
+Consumo promedio	Spalanie średnie
+Nivel de combustible	Poziom paliwa
+Encendida	Włączona
+Datos del motor en la barra	Dane silnika na pasku
+Datos del motor arriba	Dane silnika u góry
+Datos del motor ocultos	Dane silnika ukryte
+En pantalla	Na ekranie
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	Do 4 danych silnika na żywo u góry, w każdym motywie
+Para los datos del escáner, los gráficos y las alertas	Dla danych skanera, wykresów i alertów
+Automáticas	Automatyczne
+Automáticas: como el resto de StradaOS	Automatyczne: jak w reszcie StradaOS
+Métricas	Metryczne
+EE. UU.	USA
+Reino Unido	Wielka Brytania
+Esperando datos del escáner	Oczekiwanie na dane ze skanera
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	Na górnym pasku każdego motywu. Dotknij, aby otworzyć panel pojazdu
+Botón en la barra	Przycisk na pasku
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Obok Wi-Fi: dotknij, aby pokazać lub ukryć dane; przytrzymaj, aby przejść tutaj
+Datos (hasta 4)	Dane (do 4)
+Lugar {}	Pozycja {}
+Ya hay {}: quita uno para elegir este	Wybrano już {}: usuń jeden, aby wybrać ten
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	Wyświetlają się w kolejności wyboru. Jeśli nie mieszczą się wszystkie naraz na ekranie, zmieniają się co kilka sekund
+Reiniciar el consumo promedio	Wyzeruj spalanie średnie
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	Zaczyna też sam od zera po uruchomieniu, jeśli auto było wyłączone dłużej niż 30 minut
+Consumo promedio en cero	Spalanie średnie wyzerowane
+Reiniciar el escáner al conectar	Resetuj skaner przy łączeniu
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Twój skaner rozłączał się przy resecie: StradaOS łączy się bez resetu. Włącz, aby spróbować ponownie
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	Normalne ustawienie. Wyłącz, jeśli skaner ciągle się łączy i rozłącza

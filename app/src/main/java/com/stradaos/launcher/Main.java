@@ -974,6 +974,10 @@ public class Main extends Activity {
                 else if (v.startsWith("explorar:")) { if (liveMap != null) { if (v.endsWith("1")) liveMap.explore(); else liveMap.follow(); } }
                 else if (v.startsWith("explorar-zoom:")) { if (liveMap != null) { int d = Integer.parseInt(v.substring(14)); for (int k = 0; k < Math.abs(d); k++) liveMap.zoomBy(d > 0 ? 1 : -1); } }
                 else if ("obd-panel".equals(v)) openVehiclePanel();
+                // 2.52 (#105): datos del motor en la barra de arriba («obd-barra:1» / «obd-barra:0»), el botón y el promedio
+                else if (v.startsWith("obd-barra:")) { prefs.edit().putBoolean("obd_bar", v.endsWith("1")).apply(); obdBarChanged(); }
+                else if ("obd-barra-boton".equals(v)) toggleObdBar();
+                else if ("obd-viaje-cero".equals(v)) Obd.tripReset(Main.this);
                 // 2.44: pantalla del celular (StradaOS Link)
                 else if ("celular-panel".equals(v)) openPhonePanel();
                 else if ("celular-cerrar".equals(v)) { if (ppanel != null) ppanel.closeNow(); }
@@ -1923,6 +1927,9 @@ public class Main extends Activity {
         }
 
         carbMaintBox = null; carbRpm = null;
+        obdBar = null; obdBtnIc = null; obdHide.clear(); obdShortDate = false; obdParent = null; obdLeftViews = null; obdRightView = null;
+        builtObdOn = obdOn();
+        Units.load(prefs);
         cardsClock = false; cdMaintBox = null; cdPlayerOuter = null; cdPlayerTab = null; cdPosTv = null; cdDurTv = null;
         cdVolTv = null; cdCityTv = null; cdTopWxTv = null; cdWxIc = null; cdMapShadow = null;
         if (cdAnim != null) { cdAnim.cancel(); cdAnim = null; }
@@ -2301,6 +2308,7 @@ public class Main extends Activity {
             LinearLayout st = new LinearLayout(this);
             st.setGravity(Gravity.CENTER_VERTICAL);
             st.setPadding(0, 0, (int) (8 * s), 0);
+            addObdBtn(st);
             wifiIc = statusIcon(st, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(st, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -2316,7 +2324,11 @@ public class Main extends Activity {
         right.addView(greetTv);
         // sin la tarjeta del vehículo, la velocidad y el aceite ocupan la barra de arriba: el saludo se oculta
         if (!showCar || vertical) greetTv.setVisibility(View.GONE);
+        // 2.52: con los datos del motor arriba, el saludo (y su separador) les deja el espacio
+        if (greetTv.getVisibility() == View.VISIBLE) obdHide.add(greetTv);
+        if (sep.getVisibility() == View.VISIBLE) obdHide.add(sep);
         place(board, right, ox + 400 + ex - (noDock || compactHome ? 50 : 0), 14, 552, 32);
+        obdBarAttach(board, new View[]{row}, right, Float.NaN, 14, 32, false);
         // #81 (shaharyarz): la fecha y la velocidad van alineadas por la base del texto de la hora; el clima y el saludo
         // iban centrados en su caja y quedaban ~6 px más altos. Se bajan a la misma línea (con la métrica real de la
         // fuente, así cuadra también con los textos más grandes). Wi-Fi, Bluetooth y el engranaje no se mueven.
@@ -6855,6 +6867,7 @@ public class Main extends Activity {
         if (prefs.getBoolean("status_icons", true)) {
             LinearLayout st = new LinearLayout(this);
             st.setGravity(Gravity.CENTER_VERTICAL);
+            addObdBtn(st);
             wifiIc = statusIcon(st, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(st, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -6881,15 +6894,26 @@ public class Main extends Activity {
         settingsButton(gear);
         if (Prem.prius()) {
             stylePriusTopControl(gear);
+            if (obdBtnIc != null) stylePriusTopControl((View) obdBtnIc.getParent());
             if (wifiIc != null) stylePriusTopControl((View) wifiIc.getParent());
             if (btIc != null) stylePriusTopControl((View) btIc.getParent());
         }
         if (studio) {
             boolean onMap = studioTab == CarStudioTabs.Tab.DASHBOARD;
             float left = onMap ? mapX : 0;
-            place(board, right, left + 8, (onMap ? mapY : 0) + 8,
-                W0 - left - 16, controlsHeight);
-        } else place(board, right, x + w * 0.4f, 9, w * 0.6f, 32);
+            float top = (onMap ? mapY : 0) + 8;
+            place(board, right, left + 8, top, W0 - left - 16, controlsHeight);
+            if (obdOn()) {
+                View mapEdge = new View(this);
+                place(board, mapEdge, left, top, 1, 1);
+                obdBarAttach(board, new View[]{mapEdge}, right, Float.NaN, top, controlsHeight, false);
+                if (obdBar != null) obdBar.setColors(CarStudioTabs.INK, CarStudioTabs.MUTED);
+            }
+        } else {
+            place(board, right, x + w * 0.4f, 9, w * 0.6f, 32);
+            obdShortDate = true;
+            obdBarAttach(board, new View[]{row}, right, Float.NaN, 9, 32, false);
+        }
     }
 
     private void selectPriusWallpaper(int index) {
@@ -7699,6 +7723,7 @@ public class Main extends Activity {
             lt.setPadding((int) (8 * s), 0, 0, 0);
             logo.addView(lt);
             place(board, logo, x + w / 2 - 80, y, 160, cdTopH);
+            obdHide.add(logo);   // 2.52: con los datos del motor arriba, el logo deja el centro libre
         }
         LinearLayout proj = new LinearLayout(this);
         proj.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
@@ -7734,6 +7759,7 @@ public class Main extends Activity {
         wifiIc = null;
         btIc = null;
         if (prefs.getBoolean("status_icons", true)) {
+            addObdBtn(right);
             wifiIc = statusIcon(right, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(right, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -7772,6 +7798,7 @@ public class Main extends Activity {
         premTopRow = right;
         float rx = vertical ? x + w * 0.5f : x + w / 2 + 88;
         place(board, right, rx, y, xr - rx, cdTopH);
+        obdBarAttach(board, new View[]{proj}, right, Float.NaN, y, cdTopH, false);
     }
 
     /** Un botón de la barra de apps: el ícono (el de la app o el de la función) y, si se quiere, su nombre debajo. */
@@ -8753,6 +8780,8 @@ public class Main extends Activity {
         LinearLayout icons = new LinearLayout(this);
         icons.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         if (prefs.getBoolean("status_icons", true)) {
+            addObdBtn(icons);
+            if (obdBtnIc != null && LIGHT) obdBtnIc.setColorFilter(Mirage.text(true));
             wifiIc = statusIcon(icons, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(icons, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -8777,11 +8806,13 @@ public class Main extends Activity {
         gear.setContentDescription(I18n.t("Ajustes"));
         icons.addView(gear, new LinearLayout.LayoutParams((int) (36 * s), (int) (32 * s)));
         settingsButton(gear);
-        float iw = (prefs.getBoolean("status_icons", true) ? 72 : 0) + (noDock ? 34 : 0) + 36;
+        float iw = (prefs.getBoolean("status_icons", true) ? 72 : 0) + (obdBtnIc != null ? 36 : 0) + (noDock ? 34 : 0) + 36;
         // la hora tan grande como quepa (sin el tamaño de letra de Apariencia: ya llena la tarjeta)
         float dateH = 18, wxH = withWx ? 22 : 0;
         float em = Math.min((w - 2 * p) / (vertical ? 3.4f : 3.9f), (hh - 2 * p + 6 - dateH - 8 - (wxH > 0 ? wxH + 8 : 0)) / 1.0f);
         em = Math.max(30, Math.min(withWx ? 54 : 64, em));
+        // 2.52 (#105): con los datos del motor a la derecha de la hora, la hora un poco más chica para que quepan grandes
+        if (obdBarOn() && !vertical) em = Math.min(em, 50);
         timeTv = mgTv("", 1, false, false);
         timeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, em * s);
         timeTv.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
@@ -8793,6 +8824,9 @@ public class Main extends Activity {
         // Wi-Fi, Bluetooth y Ajustes a la derecha de la fecha (así nunca chocan con la hora grande)
         place(card, icons, w - 8 - iw, y0 + em * 1.02f + 8 + dateH / 2 - 16, iw, 32);
         mgClock = true;
+        // 2.52 (#105): los datos del motor a la derecha de la hora (en dos filas si hace falta)
+        obdBarAttach(card, new View[]{timeTv}, null, w - p, y0, em * 1.02f, true);
+        if (obdBar != null) obdBar.setColors(Mirage.text(LIGHT), dateTv.getCurrentTextColor());
         if (withWx) {
             LinearLayout r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
@@ -9539,6 +9573,7 @@ public class Main extends Activity {
         wifiIc = null;
         btIc = null;
         if (prefs.getBoolean("status_icons", true)) {
+            addObdBtn(right);
             wifiIc = statusIcon(right, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(right, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -9564,6 +9599,7 @@ public class Main extends Activity {
         settingsButton(gear);
         premTopRow = right;
         place(board, right, x + w * 0.6f, y, w * 0.4f, ckTopH);
+        obdBarAttach(board, new View[]{proj}, right, Float.NaN, y, ckTopH, false);
     }
 
     /** Barra de apps a un costado: una tarjeta alta con los botones de arriba abajo (si no caben, se desliza). */
@@ -10285,6 +10321,7 @@ public class Main extends Activity {
         wifiIc = null;
         btIc = null;
         if (prefs.getBoolean("status_icons", true)) {
+            addObdBtn(left);
             wifiIc = statusIcon(left, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(left, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -10349,6 +10386,8 @@ public class Main extends Activity {
         right.addView(gear, glp);
         settingsButton(gear);
         place(board, right, x + w * 0.36f, y, w * 0.64f, cbTopH);
+        obdShortDate = true;
+        obdBarAttach(board, new View[]{left, proj}, right, Float.NaN, y, cbTopH, false);
     }
 
     /**
@@ -10809,6 +10848,7 @@ public class Main extends Activity {
             LinearLayout st = new LinearLayout(this);
             st.setGravity(Gravity.CENTER_VERTICAL);
             st.setPadding(0, 0, (int) (4 * s), 0);
+            addObdBtn(st);
             wifiIc = statusIcon(st, "wifi", new Runnable() { public void run() { toggleWifi(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
             btIc = statusIcon(st, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
@@ -10859,6 +10899,7 @@ public class Main extends Activity {
             appsBtn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openDrawer(); } });
         }
         place(board, right, bx - 10 - 560, 16, 560, 32);
+        obdBarAttach(board, new View[]{row}, right, Float.NaN, 16, 32, false);
     }
 
     /** Con «Solo mapa» no hay tarjetas: la velocidad y el GPS se siguen calculando (para la de arriba) sin mostrarse. */
@@ -13212,7 +13253,7 @@ public class Main extends Activity {
                 timeTv.setText(ss);
             }
         }
-        String d = I18n.sdf(ckClock || mgClock || (vertical && !(premium && !mapOnly)) ? "EEE d MMM" : I18n.datePattern()).format(now);
+        String d = I18n.sdf(ckClock || mgClock || (vertical && !(premium && !mapOnly)) || (obdShortDate && obdBarOn()) ? "EEE d MMM" : I18n.datePattern()).format(now);
         dateTv.setText(d.substring(0, 1).toUpperCase(I18n.loc) + d.substring(1));
         greetTv.setText(greetingText());
     }
@@ -15217,6 +15258,183 @@ public class Main extends Activity {
         String t = carDataText();
         carDataTv.setText(t);
         carDataTv.setVisibility(t.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    // ── 2.52 (#105): datos del escáner OBD-II en la barra de arriba ──
+    private ObdBar obdBar;
+    private ImageView obdBtnIc;
+    /**
+     * Lo que se esconde mientras se ven los datos, para dejarles espacio: el logo de Premium Cards (va justo en el
+     * centro) y el saludo del inicio clásico.
+     */
+    private final List<View> obdHide = new ArrayList<View>();
+    /** Faro y Carbono: con los datos arriba, la fecha corta («Lun 14 dic») para que quepan sin achicarse. */
+    private boolean obdShortDate;
+    private View[] obdLeftViews;
+    private View obdRightView;
+    private ViewGroup obdParent;
+    private float obdRightLimit, obdY, obdH;
+
+    /** ¿Se ven los datos en la barra? (el monitor del motor encendido y el botón o el ajuste en «sí»). */
+    private boolean obdBarOn() { return obdOn() && prefs.getBoolean("obd_bar", false); }
+
+    /**
+     * El botón de la barra (al lado del Wi-Fi): enciende y apaga los datos; sostenido, abre sus ajustes. Solo con el
+     * monitor del motor encendido y si no se escondió en Ajustes.
+     */
+    private void addObdBtn(LinearLayout parent) {
+        if (!obdOn() || !prefs.getBoolean("obd_bar_btn", true)) return;
+        obdBtnIc = statusIcon(parent, "speed", new Runnable() { public void run() { toggleObdBar(); } },
+            new Runnable() { public void run() { openObdBarSettings(); } });
+        ((View) obdBtnIc.getParent()).setContentDescription(I18n.t("Datos del motor en la barra"));
+        updateObdBtn();
+    }
+
+    private void updateObdBtn() {
+        if (obdBtnIc == null) return;
+        obdBtnIc.setAlpha(obdBarOn() ? 1f : 0.45f);
+    }
+
+    private void toggleObdBar() {
+        boolean on = !prefs.getBoolean("obd_bar", false);
+        prefs.edit().putBoolean("obd_bar", on).apply();
+        if (on && !Obd.running() && prefs.contains("obd_addr")) obdDialogs().reconnect();
+        obdBarChanged();
+        toast(on ? "Datos del motor arriba" : "Datos del motor ocultos");
+    }
+
+    /** Se encendieron o apagaron los datos: Mirage vuelve a armar la tarjeta de la hora (cambia su tamaño); los demás, solo se muestran u ocultan. */
+    private void obdBarChanged() {
+        if (premium && Prem.mirage()) rebuild();
+        else showObdBar();
+    }
+
+    private void openObdBarSettings() { settingsSub = "obd_bar"; showSettings(C_VEHICLE); }
+
+    /**
+     * Pone los datos en el hueco libre de la barra: entre lo de la izquierda («lefts», donde termina su contenido) y lo
+     * de la derecha («right», donde empieza el suyo) o «rightLimit» (en unidades de diseño, dentro de «parent»). Se
+     * recalcula solo cada vez que la barra cambia (la hora, el clima, la canción…).
+     */
+    private void obdBarAttach(ViewGroup parent, View[] lefts, View right, float rightLimit, float y, float h, boolean twoRows) {
+        obdBar = null;
+        if (!obdOn()) return;
+        ObdBar b = new ObdBar(this, s);
+        b.setColors(TEXT, MUTED).setTwoRows(twoRows);
+        b.setActions(new Runnable() { public void run() { openVehiclePanel(); } },
+            new Runnable() { public void run() { openObdBarSettings(); } });
+        obdBar = b;
+        obdParent = parent;
+        obdLeftViews = lefts;
+        obdRightView = right;
+        obdRightLimit = rightLimit;
+        obdY = y;
+        obdH = h;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(1, (int) (h * s));
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.topMargin = (int) (y * s);
+        parent.addView(b, lp);
+        final ViewGroup par = parent;
+        parent.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            public void onLayoutChange(View v, int l, int t, int r, int bo, int ol, int ot, int or, int ob) {
+                if (obdBar == null || obdParent != par) { par.removeOnLayoutChangeListener(this); return; }
+                par.post(obdFit);
+            }
+        });
+        showObdBar();
+    }
+
+    /** Muestra u oculta los datos según el ajuste (sin volver a armar el inicio). */
+    private void showObdBar() {
+        boolean on = obdBarOn();
+        if (obdBar != null) {
+            obdBar.reload();
+            obdBar.setVisibility(on && obdBar.count() > 0 ? View.VISIBLE : View.GONE);
+        }
+        for (View v : obdHide) v.setVisibility(on && obdBar != null ? View.GONE : View.VISIBLE);
+        if (obdShortDate && dateTv != null) updateClock();
+        updateObdBtn();
+        if (obdParent != null) obdParent.post(obdFit);
+    }
+
+    private final Runnable obdFit = new Runnable() { public void run() { fitObdBar(); } };
+
+    /** Acomoda los datos en el hueco que queda libre en la barra. */
+    private void fitObdBar() {
+        if (obdBar == null || obdParent == null || obdBar.getParent() != obdParent) return;
+        float m = 14 * s, L = 0, R = obdParent.getWidth();
+        if (obdLeftViews != null) for (View v : obdLeftViews) if (v != null) L = Math.max(L, contentRight(v, obdParent));
+        if (obdRightView != null) R = Math.min(R, contentLeft(obdRightView, obdParent));
+        if (!Float.isNaN(obdRightLimit)) R = Math.min(R, obdRightLimit * s);
+        int x = (int) (L + m), w = (int) (R - m - x);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) obdBar.getLayoutParams();
+        boolean room = w >= 64 * s;
+        if (!room) w = 1;
+        if (lp.leftMargin != x || lp.width != w) {
+            lp.leftMargin = x;
+            lp.width = w;
+            obdBar.setLayoutParams(lp);
+        }
+        obdBar.setVisibility(obdBarOn() && room && obdBar.count() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    /** X (en «top») de la esquina izquierda de «v». */
+    private static float relX(View v, View top) {
+        float x = 0;
+        View c = v;
+        while (c != null && c != top) {
+            x += c.getLeft() + c.getTranslationX();
+            if (!(c.getParent() instanceof View)) break;
+            c = (View) c.getParent();
+        }
+        return x;
+    }
+
+    private static boolean shown(View v) { return v.getVisibility() == View.VISIBLE && v.getWidth() > 0; }
+
+    /** Hasta dónde llega lo que se ve de «v» (el texto, no la caja, en los textos de ancho fijo). Sin nada: 0. */
+    private static float contentRight(View v, View top) {
+        if (!shown(v)) return 0;
+        if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
+            float r = 0;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) r = Math.max(r, contentRight(g.getChildAt(i), top));
+            return r;
+        }
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            android.text.Layout l = t.getLayout();
+            if (l != null && t.getText().length() > 0) {
+                float w = 0;
+                for (int i = 0; i < l.getLineCount(); i++) w = Math.max(w, l.getLineRight(i));
+                return relX(v, top) + t.getTotalPaddingLeft() + w;
+            }
+            if (t.getText().length() == 0) return 0;
+        }
+        return relX(v, top) + v.getWidth();
+    }
+
+    /** Dónde empieza lo que se ve de «v». Sin nada: el ancho de «top». */
+    private static float contentLeft(View v, View top) {
+        float none = top.getWidth();
+        if (!shown(v)) return none;
+        if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
+            float l = none;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) l = Math.min(l, contentLeft(g.getChildAt(i), top));
+            return l;
+        }
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            android.text.Layout l = t.getLayout();
+            if (l != null && t.getText().length() > 0) {
+                float x = Float.MAX_VALUE;
+                for (int i = 0; i < l.getLineCount(); i++) x = Math.min(x, l.getLineLeft(i));
+                return relX(v, top) + t.getTotalPaddingLeft() + x;
+            }
+            if (t.getText().length() == 0) return none;
+        }
+        return relX(v, top);
     }
 
     /** Guarda la ubicación para el amanecer/atardecer solo si cambió bastante (~25 km): no escribe a cada lectura. */
@@ -20181,6 +20399,7 @@ public class Main extends Activity {
     static final String[][] OBD_PAGES = {
         {"obd", "Escáner OBD-II"}, {"obd_conn", "Conexión"}, {"obd_alerts", "Alertas"}, {"obd_codes", "Códigos de falla"},
         {"obd_live", "Datos en vivo"}, {"obd_ai", "Inteligencia artificial"}, {"obd_adv", "Avanzado"},
+        {"obd_bar", "Barra de arriba"},
     };
 
     private boolean obdOn() { return prefs.getBoolean("obd_on", false); }
@@ -20192,9 +20411,13 @@ public class Main extends Activity {
 
     /** Después de un cambio hecho en una ventana del escáner: redibuja Ajustes y el panel o la pestaña. */
     private void obdChanged() {
+        // 2.52: al encender o apagar el monitor, el botón y los datos de la barra de arriba aparecen o se van
+        if (builtObdOn != obdOn()) { rebuild(); return; }
         if (settingsView != null && settingsCat == C_VEHICLE) showSettings(C_VEHICLE);
         attachVehicle();
     }
+
+    private boolean builtObdOn;
 
     private boolean vehicleLeft() {
         String side = prefs.getString("obd_panel_side", "auto");
@@ -20299,7 +20522,7 @@ public class Main extends Activity {
     private String obdLiveValue(String key) {
         if ("status".equals(key)) return obdStateText();
         Obd.Sensor x = ObdDialogs.sensorOf(key);
-        return x == null ? null : x.has() ? x.text() + " " + x.unit : "—";
+        return x == null ? null : x.full();
     }
 
     /** Fila cuyo valor se actualiza solo (estado o un dato del motor). */
@@ -20311,6 +20534,93 @@ public class Main extends Activity {
 
     private Runnable obdGo(final String sub) {
         return new Runnable() { public void run() { settingsSub = sub; showSettings(C_VEHICLE); } };
+    }
+
+    static final String[] OBD_UNITS = {"auto", "metric", "us", "uk"};
+
+    private String obdUnitsName() {
+        int i = Math.max(0, java.util.Arrays.asList(OBD_UNITS).indexOf(prefs.getString("obd_units", "auto")));
+        return I18n.t(new String[]{"Automáticas", "Métricas", "EE. UU.", "Reino Unido"}[i]);
+    }
+
+    /** 2.52 (#115): unidades del escáner (se guarda todo en métricas; solo cambia cómo se ve). */
+    private void pickObdUnits() {
+        Units.load(prefs);
+        String[] o = {
+            I18n.t("Automáticas: como el resto de StradaOS") + " (" + Units.summaryFor(prefs, "auto") + ")",
+            I18n.t("Métricas") + " (" + Units.summaryFor(prefs, "metric") + ")",
+            I18n.t("EE. UU.") + " (" + Units.summaryFor(prefs, "us") + ")",
+            I18n.t("Reino Unido") + " (" + Units.summaryFor(prefs, "uk") + ")"};
+        int sel = Math.max(0, java.util.Arrays.asList(OBD_UNITS).indexOf(prefs.getString("obd_units", "auto")));
+        new TB(this, dlg()).raw().setTitle(I18n.t("Unidades"))
+            .setSingleChoiceItems(o, sel, new DialogInterface.OnClickListener() { public void onClick(DialogInterface dd, int w) {
+                dd.dismiss();
+                prefs.edit().putString("obd_units", OBD_UNITS[w]).apply();
+                Units.load(prefs);
+                showObdBar();
+                if (vpanel != null) vpanel.onObd();
+                showSettings(C_VEHICLE);
+            }}).show();
+    }
+
+    /** Ajustes → Tu vehículo → Escáner OBD-II → Barra de arriba (2.52, #105). */
+    private void obdBarPage(LinearLayout body) {
+        LinearLayout pv = section(body, "Vista previa");
+        ObdBar prev = new ObdBar(this, s);
+        prev.setColors(TEXT, MUTED);
+        pv.addView(prev, new LinearLayout.LayoutParams(-1, (int) (52 * s)));
+        if (!Obd.running() || Obd.status != Obd.LIVE)
+            noteLine(pv, Obd.running() ? "Esperando datos del escáner" : "Conecta el escáner para ver los datos");
+        LinearLayout bs = section(body, "Barra de arriba");
+        toggle(bs, "Datos del motor arriba", "En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo",
+            prefs.getBoolean("obd_bar", false), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("obd_bar", i == 1).apply(); obdBarChanged(); showSettings(C_VEHICLE); }});
+        toggle(bs, "Botón en la barra", "Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí",
+            prefs.getBoolean("obd_bar_btn", true), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("obd_bar_btn", i == 1).apply(); rebuild(); }});
+        final List<String> ch = ObdBar.chosen(prefs);
+        LinearLayout ds = section(body, "Datos (hasta 4)");
+        for (final String key : ObdBar.KEYS) {
+            final int at = ch.indexOf(key);
+            String now = ObdBar.value(key);
+            String sub = (at >= 0 ? I18n.t("Lugar {}").replace("{}", String.valueOf(at + 1)) : "")
+                + (!"—".equals(now) ? (at >= 0 ? " · " : "") + now + " " + ObdBar.unitOf(key) : "");
+            String full = at < 0 && ch.size() >= ObdBar.MAX ? I18n.t("Ya hay {}: quita uno para elegir este").replace("{}", String.valueOf(ObdBar.MAX)) : null;
+            rowIcToggle(ds, ObdBar.icon(key), ObdBar.label(key), sub, at >= 0, full, new IntCb() { public void on(int i) {
+                List<String> cur = ObdBar.chosen(prefs);
+                if (i == 1 && !cur.contains(key)) cur.add(key);
+                if (i == 0) cur.remove(key);
+                prefs.edit().putString("obd_bar_items", android.text.TextUtils.join(",", cur)).apply();
+                showObdBar();
+                showSettings(C_VEHICLE);
+            }});
+        }
+        noteLine(ds, "Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos");
+        LinearLayout av = section(body, "Consumo promedio");
+        double km = Obd.tripKm();
+        String dist = Units.miles ? String.format(I18n.num, "%.1f mi", km / Units.MI) : String.format(I18n.num, "%.1f km", km);
+        row(av, "Reiniciar el consumo promedio", "También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos",
+            Obd.AVG.full() + " · " + dist, new Runnable() { public void run() {
+                Obd.tripReset(Main.this); toast("Consumo promedio en cero"); showSettings(C_VEHICLE); }});
+        LinearLayout un = section(body, "Unidades");
+        row(un, "Unidades", Units.summary(), obdUnitsName(), new Runnable() { public void run() { pickObdUnits(); } });
+    }
+
+    /** Una nota suave al final de una tarjeta de Ajustes. */
+    private void noteLine(LinearLayout card, String text) {
+        TextView t = tv(text, 12, MUTED, false);
+        t.setSingleLine(false);
+        t.setPadding(0, (int) (8 * s), 0, (int) (10 * s));
+        card.addView(t, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Fila con ícono a la izquierda e interruptor (los datos de la barra). */
+    private void rowIcToggle(LinearLayout card, String ic, String title, String sub, boolean on, String dimWhy, IntCb cb) {
+        int before = 0;
+        for (int i = 0; i < card.getChildCount(); i++) if (card.getChildAt(i) instanceof LinearLayout) before++;
+        toggle(card, title, sub, on, cb);
+        dimLast(card, dimWhy);          // antes del ícono: dimLast pone el motivo debajo del título (el primer hijo de la fila)
+        addIcon(card, before, ic);
     }
 
     private void settingsBack() {
@@ -20372,10 +20682,17 @@ public class Main extends Activity {
             row(dg, "Códigos de falla", "Qué significan y qué hacer; borrarlos con el motor apagado",
                 nc == 0 ? I18n.t(Obd.lastDtcCheck > 0 ? "Ninguno" : "—") : String.valueOf(nc), obdGo("obd_codes"));
             row(dg, "Datos en vivo", "Cada dato que entrega tu auto, con gráficos", null, obdGo("obd_live"));
+            // 2.52 (#105, #115): los datos en la barra de arriba y las unidades
+            LinearLayout pa = section(body, "En pantalla");
+            rowIc(pa, "speed", "Barra de arriba", "Hasta 4 datos del motor en vivo arriba, en cualquier tema",
+                obdBarOn() ? I18n.t("Encendida") + " · " + ObdBar.chosen(prefs).size() : I18n.t("Apagada"), obdGo("obd_bar"));
+            row(pa, "Unidades", "Para los datos del escáner, los gráficos y las alertas", obdUnitsName(), new Runnable() { public void run() { pickObdUnits(); } });
             LinearLayout mo = section(body, "Más");
             row(mo, "Inteligencia artificial", "Opcional: explica los códigos para tu auto en particular",
                 I18n.t(DtcInfo.aiReady(this) ? "Configurada" : "Sin configurar"), obdGo("obd_ai"));
             row(mo, "Avanzado", "Motor, protocolo, panel y escaneo completo", null, obdGo("obd_adv"));
+        } else if ("obd_bar".equals(sub)) {
+            obdBarPage(body);
         } else if ("obd_conn".equals(sub)) {
             LinearLayout c = section(body, "Escáner");
             row(c, "Escáner", "Bluetooth emparejado, Wi-Fi (IP y puerto), cable USB o un auto simulado para probar", ObdDialogs.deviceName(this),
@@ -20450,7 +20767,7 @@ public class Main extends Activity {
             for (final Obd.Sensor x : Obd.ALL) {
                 if (!x.has()) continue;
                 n++;
-                liveRow(c, I18n.t(x.label) + (x.pid == -2 ? " (" + I18n.t("calculado") + ")" : ""), null, x.key,
+                liveRow(c, I18n.t(x.label) + (x.calc() ? " (" + I18n.t("calculado") + ")" : ""), null, x.key,
                     new Runnable() { public void run() { openObdChart(x.key); } });
             }
             if (n == 0) row(c, Obd.status == Obd.LIVE ? "Esperando datos" : "Conecta el escáner para ver los datos", null, null, null);
@@ -20490,6 +20807,16 @@ public class Main extends Activity {
                     : "Más rápido. Apágalo si tu escáner se desconecta a cada rato",
                 prefs.getBoolean("obd_multi", true) && !multiBad, new IntCb() { public void on(int i) {
                     prefs.edit().putBoolean("obd_multi", i == 1).remove("obd_multi_bad").apply();
+                    d.reconnect(); }});
+            // 2.52 (#137): escáneres Wi-Fi que se cortan al reiniciarlos con ATZ; se detecta solo y se puede cambiar a mano
+            final String addrNow = prefs.getString("obd_addr", "demo");
+            final boolean noReset = addrNow.equals(prefs.getString("obd_noreset", ""));
+            toggle(m, "Reiniciar el escáner al conectar", noReset
+                    ? "Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar"
+                    : "Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar",
+                !noReset, new IntCb() { public void on(int i) {
+                    if (i == 1) prefs.edit().remove("obd_noreset").apply();
+                    else prefs.edit().putString("obd_noreset", addrNow).apply();
                     d.reconnect(); }});
             LinearLayout ve = section(body, "Velocímetro");
             toggle(ve, "Usar la velocidad del escáner", "Con el escáner conectado, el inicio muestra la velocidad del carro en vez de la del GPS: más exacta y sin retraso",

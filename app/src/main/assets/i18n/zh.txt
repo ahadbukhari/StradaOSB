@@ -1338,7 +1338,7 @@ Este equipo no tiene Bluetooth	此设备没有蓝牙
 No se pudo conectar	无法连接
 Motor sobrecalentado: {}	发动机过热：{}
 Refrigerante alto: {}	冷却液温度高：{}
-El refrigerante sube rápido: {} °C	冷却液温度快速上升：{} °C
+El refrigerante sube rápido: {}	冷却液温度快速上升：{}
 Voltaje alto: {}	电压过高：{}
 Voltaje bajo: {}	电压过低：{}
 RPM muy altas: {}	转速过高：{}
@@ -2375,3 +2375,32 @@ Quedan {} min de prueba · Comprar	试用还剩 {} 分钟 · 购买
 Prueba: el código no coincide	测试：代码不匹配
 Ver el anuncio en esta pantalla	在这块屏幕上看广告
 No se pudo abrir el navegador de esta pantalla.	无法打开这块屏幕的浏览器。
+Consumo instantáneo	瞬时油耗
+Consumo promedio	平均油耗
+Nivel de combustible	油量
+Encendida	已开启
+Datos del motor en la barra	顶栏显示发动机数据
+Datos del motor arriba	发动机数据显示在顶部
+Datos del motor ocultos	已隐藏发动机数据
+En pantalla	屏幕显示
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	在任意主题顶部显示最多 4 项实时发动机数据
+Para los datos del escáner, los gráficos y las alertas	用于扫描仪数据、图表和警报
+Automáticas	自动
+Automáticas: como el resto de StradaOS	自动：与 StradaOS 其他部分一致
+Métricas	公制
+EE. UU.	美制
+Reino Unido	英制
+Esperando datos del escáner	正在等待扫描仪数据
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	显示在任意主题的顶栏。点按可打开车辆面板
+Botón en la barra	顶栏按钮
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	位于 Wi-Fi 旁边：点按可显示或隐藏数据；长按可进入此页
+Datos (hasta 4)	数据（最多 4 项）
+Lugar {}	第 {} 位
+Ya hay {}: quita uno para elegir este	已选 {} 项：请先移除一项再选择此项
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	按你选择的顺序显示。如果屏幕放不下全部，会每隔几秒轮流显示
+Reiniciar el consumo promedio	重置平均油耗
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	如果车辆熄火超过 30 分钟，再次启动时也会自动从零开始
+Consumo promedio en cero	平均油耗已重置
+Reiniciar el escáner al conectar	连接时重置扫描仪
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	你的扫描仪在重置时会断开：StradaOS 现在不重置直接连接。开启可再次尝试
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	常规设置。如果扫描仪不停地连接又断开，请关闭

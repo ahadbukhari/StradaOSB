@@ -1338,7 +1338,7 @@ Este equipo no tiene Bluetooth	Bu cihazda Bluetooth yok
 No se pudo conectar	Bağlanılamadı
 Motor sobrecalentado: {}	Motor aşırı ısındı: {}
 Refrigerante alto: {}	Soğutma suyu yüksek: {}
-El refrigerante sube rápido: {} °C	Soğutma suyu hızla yükseliyor: {} °C
+El refrigerante sube rápido: {}	Soğutma suyu hızla yükseliyor: {}
 Voltaje alto: {}	Voltaj yüksek: {}
 Voltaje bajo: {}	Voltaj düşük: {}
 RPM muy altas: {}	Devir çok yüksek: {}
@@ -2377,3 +2377,32 @@ Quedan {} min de prueba · Comprar	{} dk deneme kaldı · Satın al
 Prueba: el código no coincide	Test: kod eşleşmiyor
 Ver el anuncio en esta pantalla	Reklamı bu ekranda izle
 No se pudo abrir el navegador de esta pantalla.	Bu ekranın tarayıcısı açılamadı.
+Consumo instantáneo	Anlık tüketim
+Consumo promedio	Ortalama tüketim
+Nivel de combustible	Yakıt seviyesi
+Encendida	Açık
+Datos del motor en la barra	Çubukta motor verileri
+Datos del motor arriba	Motor verileri üstte
+Datos del motor ocultos	Motor verileri gizlendi
+En pantalla	Ekranda
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	Her temada üstte en fazla 4 canlı motor verisi
+Para los datos del escáner, los gráficos y las alertas	Tarayıcı verileri, grafikler ve uyarılar için
+Automáticas	Otomatik
+Automáticas: como el resto de StradaOS	Otomatik: StradaOS'un geri kalanı gibi
+Métricas	Metrik
+EE. UU.	ABD
+Reino Unido	Birleşik Krallık
+Esperando datos del escáner	Tarayıcı verileri bekleniyor
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	Her temanın üst çubuğunda. Araç panelini açmak için dokunun
+Botón en la barra	Çubukta düğme
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Wi-Fi'nin yanında: verileri göstermek veya gizlemek için dokunun; buraya gelmek için basılı tutun
+Datos (hasta 4)	Veriler (en fazla 4)
+Lugar {}	Sıra {}
+Ya hay {}: quita uno para elegir este	Zaten {} tane var: bunu seçmek için birini kaldırın
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	Seçtiğiniz sırayla görünürler. Ekranınıza hepsi birden sığmazsa birkaç saniyede bir sırayla gösterilirler
+Reiniciar el consumo promedio	Ortalama tüketimi sıfırla
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	Araç 30 dakikadan uzun süre kapalı kaldıysa çalıştırınca kendiliğinden sıfırdan başlar
+Consumo promedio en cero	Ortalama tüketim sıfırlandı
+Reiniciar el escáner al conectar	Bağlanırken tarayıcıyı sıfırla
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Tarayıcınız sıfırlanınca bağlantıyı kesiyordu: StradaOS sıfırlamadan bağlanıyor. Yeniden denemek için açın
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	Normal olan. Tarayıcınız sürekli bağlanıp kopuyorsa kapatın

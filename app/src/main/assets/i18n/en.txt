@@ -1282,7 +1282,7 @@ Este equipo no tiene Bluetooth	This device has no Bluetooth
 No se pudo conectar	Couldn't connect
 Motor sobrecalentado: {}	Engine overheating: {}
 Refrigerante alto: {}	Coolant high: {}
-El refrigerante sube rápido: {} °C	Coolant rising fast: {} °C
+El refrigerante sube rápido: {}	Coolant rising fast: {}
 Voltaje alto: {}	Voltage high: {}
 Voltaje bajo: {}	Voltage low: {}
 RPM muy altas: {}	RPM very high: {}
@@ -2474,3 +2474,32 @@ Quedan {} min de prueba · Comprar	{} min of trial left · Buy
 Prueba: el código no coincide	Test: the code doesn't match
 Ver el anuncio en esta pantalla	Watch the ad on this screen
 No se pudo abrir el navegador de esta pantalla.	Couldn't open this screen's browser.
+Consumo instantáneo	Instant consumption
+Consumo promedio	Average consumption
+Nivel de combustible	Fuel level
+Encendida	On
+Datos del motor en la barra	Engine data in the top bar
+Datos del motor arriba	Engine data at the top
+Datos del motor ocultos	Engine data hidden
+En pantalla	On screen
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	Up to 4 live engine readings at the top, in any theme
+Para los datos del escáner, los gráficos y las alertas	For the scanner data, charts and alerts
+Automáticas	Automatic
+Automáticas: como el resto de StradaOS	Automatic: like the rest of StradaOS
+Métricas	Metric
+EE. UU.	US
+Reino Unido	UK
+Esperando datos del escáner	Waiting for scanner data
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	In the top bar of any theme. Tap them to open the vehicle panel
+Botón en la barra	Button in the bar
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Next to Wi-Fi: tap it to show or hide the data; hold it to come here
+Datos (hasta 4)	Readings (up to 4)
+Lugar {}	Position {}
+Ya hay {}: quita uno para elegir este	There are already {}: remove one to pick this
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	They appear in the order you pick them. If they don't all fit on your screen at once, they take turns every few seconds
+Reiniciar el consumo promedio	Reset average consumption
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	It also starts from zero on its own when you start the car after it was off for more than 30 minutes
+Consumo promedio en cero	Average consumption reset
+Reiniciar el escáner al conectar	Reset the scanner when connecting
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Your scanner disconnected when reset: StradaOS connects without resetting it. Turn it on to try again
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	The usual. Turn it off if your scanner keeps connecting and disconnecting

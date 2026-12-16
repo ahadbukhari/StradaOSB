@@ -583,6 +583,25 @@ if part 3; then
   step obd-demo-otra-vez obd-addr:demo 15
   step obd-vel obd-vel-demo:1 4
   step obd-vel-off obd-vel-demo:0 3
+  # ── 2.52 (#105, #115): datos del motor en la barra de arriba de cada tema, su página, el botón y las unidades ──
+  step obd-barra obd-barra:1 4
+  for t in aurora cobalto faro carbono cards cockpit mirage; do step "obd-barra-$t" "tema-premium:$t" 7; done
+  step obd-barra-sin-premium tema-premium: 6
+  step obd-barra-clasico tema-gratis:1 6
+  step obd-barra-ajustes obd-ajustes:obd_bar 5; scroll; scroll
+  step obd-barra-ajustes-fin obd-ajustes:obd_bar 3
+  step obd-barra-boton obd-barra-boton 3
+  step obd-barra-boton-2 obd-barra-boton 3
+  step obd-barra-viaje obd-viaje-cero 3
+  step obd-unidades-us pref:obd_units=us 5
+  step obd-unidades-panel obd-panel 4 1
+  step obd-unidades-alertas obd-ajustes:obd_alerts 4
+  step obd-unidades-datos obd-ajustes:obd_live 4
+  step obd-unidades-uk pref:obd_units=uk 5
+  step obd-unidades-auto pref:obd_units= 5
+  step obd-barra-items pref:obd_bar_items=rpm,speed,fuel,load 5
+  step obd-barra-items-fin pref:obd_bar_items= 4
+  step obd-barra-off obd-barra:0 3
   step obd-off obd-off 4
   # ── 2.44: pantalla del celular (StradaOS Link) con un Link simulado que manda video H.264 de verdad ──
   step celular-sin-ajuste celular-panel 4 1

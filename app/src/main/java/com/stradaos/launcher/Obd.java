@@ -154,12 +154,30 @@ public class Obd {
             return OK;
         }
 
-        String text() {
-            if (!has()) return "—";
-            if (oneDecimal || "V".equals(unit) || pid == -2 || pid == -3) return String.format(I18n.num, "%.1f", value);
-            if (!Float.isNaN(abs1)) return String.format(I18n.num, "%+.0f", value);
-            return I18n.integer(Math.round(value));
+        /** true si es un dato calculado por StradaOS (consumo, consumo por hora, consumo promedio): no se le pide al auto. */
+        boolean calc() { return pid == -2 || pid == -3 || pid == -4; }
+
+        /** 2.52 (#115): la unidad que se ve (°F, mph, psi, mpg… según Ajustes); el valor se guarda siempre en métricas. */
+        String dunit() { return Units.unit(unit); }
+
+        /** Un valor de este dato (en métricas) pasado a la unidad que se ve. */
+        float disp(float v) { return Units.to(unit, v); }
+
+        /** Con un decimal (voltaje, consumo, psi, avance…). */
+        boolean decimals() { return oneDecimal || "V".equals(unit) || calc() || Units.oneDecimal(unit); }
+
+        String text() { return has() ? fmt(value) : "—"; }
+
+        /** Un valor (en métricas) como se ve, sin la unidad. */
+        String fmt(float v) {
+            float d = disp(v);
+            if (decimals()) return String.format(I18n.num, "%.1f", d);
+            if (!Float.isNaN(abs1)) return String.format(I18n.num, "%+.0f", d);
+            return I18n.integer(Math.round(d));
         }
+
+        /** «88 °C», «14,1 V», «mph»… o «—» sin dato. */
+        String full() { return has() ? text() + (dunit().length() > 0 ? " " + dunit() : "") : "—"; }
     }
 
     static final Sensor COOLANT = new Sensor("coolant", "Refrigerante", "°C", 0x05, true, 0, 130).high(100, 106).hold(3);
@@ -212,7 +230,12 @@ public class Obd {
      * kilometraje exacto para los mantenimientos. Cambia despacio: se lee cada ~15 s.
      */
     static final Sensor ODO = new Sensor("odo", "Odómetro", "km", 0xA6, false, 0, 2000000);
-    static final Sensor[] ALL = {COOLANT, VOLT, RPM, SPEED, LOAD, THROTTLE, INTAKE, FUEL, STFT, LTFT, MAF, MAP, CONSUMPTION, FUEL_H, OILT, AMBIENT, FUEL_RATE,
+    /**
+     * 2.52 (#105): consumo promedio del viaje, calculado con el consumo por hora y la distancia del escáner. El viaje
+     * empieza de nuevo si el auto estuvo apagado (sin datos) más de {@link #TRIP_GAP_MS}, o a mano desde Ajustes.
+     */
+    static final Sensor AVG = new Sensor("avg_cons", "Consumo promedio", "L/100 km", -4, true, 0, 30);
+    static final Sensor[] ALL = {COOLANT, VOLT, RPM, SPEED, LOAD, THROTTLE, INTAKE, FUEL, STFT, LTFT, MAF, MAP, CONSUMPTION, FUEL_H, AVG, OILT, AMBIENT, FUEL_RATE,
         TIMING, O2_1, O2_2, RUN_TIME, MIL_DIST, EGR, WARMUPS, CLEAR_DIST, BARO, CAT1, CAT2, ABS_LOAD, LAMBDA, THROTTLE_REL, THROTTLE_B, PEDAL_D, PEDAL_E,
         THROTTLE_CMD, MIL_TIME, CLEAR_TIME, O2_TRIM_1, O2_TRIM_2, ODO};
 
@@ -230,6 +253,7 @@ public class Obd {
     static void reloadPrefs(Context c) {
         SharedPreferences p = prefs(c);
         for (Sensor s : ALL) s.load(p);
+        Units.load(p);
     }
 
     /** Alerta activa o reciente, para la lista de la pantalla. */
@@ -304,6 +328,7 @@ public class Obd {
     }
 
     static void log(String m) {
+        try { android.util.Log.i("StradaOBD", m); } catch (Throwable ignored) { }
         synchronized (LOG) {
             LOG.add(new java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date()) + " " + m);
             while (LOG.size() > 40) LOG.remove(0);
@@ -324,6 +349,7 @@ public class Obd {
         synchronized (extra) { extra.clear(); }
         status01 = null; freeze = null; freezeCode = null; freezeDone = false;
         reloadPrefs(app);
+        tripLoad();
         initVoice();
         // 2.41: pila propia de 512 KB. En Android 4.x los hilos nacen con una pila muy chica y la regresión en 4.2 vio
         // una vez «double-overflow of stack» en este hilo al volver a la demo (cierre de la app); no cambia nada más.
@@ -333,6 +359,7 @@ public class Obd {
 
     static synchronized void stop() {
         running = false;
+        if (android.os.Build.VERSION.SDK_INT >= 21 && app != null) try { WifiNet.release(app); } catch (Throwable ignored) { }
         if (thread != null) thread.interrupt();
         thread = null;
         Elm e = elm;
@@ -407,14 +434,18 @@ public class Obd {
 
     private static void loop() {
         String addr = prefs(app).getString("obd_addr", "demo");
-        int fails = 0;
+        int fails = 0, resetFails = 0, quickDrops = 0;
         boolean wasLive = false;
+        long liveAt = 0;
+        // 2.52 (#137): con un escáner Wi-Fi se le pide a Android que no suelte su red (no tiene internet)
+        if (addr.startsWith("tcp:") && android.os.Build.VERSION.SDK_INT >= 21) try { WifiNet.hold(app); } catch (Throwable ignored) { }
         while (running) {
             status = CONNECTING;
             statusMsg = "Conectando con el escáner…";
             changed();
             elm = new Elm();
             elm.protocol(prefs(app).getString("obd_protocol", "auto"));
+            elm.noReset = addr.equals(prefs(app).getString("obd_noreset", ""));
             try {
                 elm.open(addr);
                 adapterInfo = elm.version + " · " + elm.protocol;
@@ -433,15 +464,34 @@ public class Obd {
                 status = LIVE;
                 statusMsg = "Conectado";
                 fails = 0;
+                resetFails = 0;
                 if (!wasLive) say("obd", OK, I18n.t("Escáner conectado. Vigilando el motor."));
                 wasLive = true;
+                liveAt = android.os.SystemClock.elapsedRealtime();
                 changed();
                 try { vin = elm.vin(); } catch (Throwable ignored) { }
                 poll();
             } catch (Throwable t) {
                 if (!running) break;
-                log("error: " + t.getMessage());
+                log("error: " + t.getMessage() + (elm.step.length() > 0 ? " (paso: " + elm.step + ")" : ""));
                 fails++;
+                // 2.52 (#137): escáneres que se cortan siempre en el mismo punto. Se recuerda para este escáner y la
+                // próxima conexión lo evita (antes se conectaba y se desconectaba sin parar):
+                // 1) se cortó en una consulta de varios datos antes de 90 s de conectado → de ahí en adelante, de a un dato
+                // 2) se cortó dos veces en menos de 90 s de lectura agrupada → lo mismo
+                // 3) se cortó dos veces seguidas en el reinicio ATZ → se conecta sin reiniciarlo (ATD)
+                // (un corte después de un buen rato, como al desenchufar el escáner, no cuenta)
+                boolean quick = liveAt > 0 && android.os.SystemClock.elapsedRealtime() - liveAt < 90000;
+                if (elm.multi && quick && !"demo".equals(addr) && (elm.groupDied || ++quickDrops >= 2)) {
+                    prefs(app).edit().putString("obd_multi_bad", addr).apply();
+                    log("el escáner se corta con varios datos por consulta: se leerán de a uno (queda recordado)");
+                    quickDrops = 0;
+                }
+                if (!wasLive && "ATZ".equals(elm.step) && !elm.noReset && ++resetFails >= 2) {
+                    prefs(app).edit().putString("obd_noreset", addr).apply();
+                    log("el escáner se corta al reiniciarlo (ATZ): se conectará sin reiniciarlo (queda recordado)");
+                }
+                liveAt = 0;
                 status = wasLive ? ERROR : fails > 1 ? ERROR : CONNECTING;
                 statusMsg = t.getMessage() != null ? t.getMessage() : t.toString();
                 if (wasLive) {
@@ -478,12 +528,14 @@ public class Obd {
                 FUEL_H.push(lph);
                 if (SPEED.has() && SPEED.value > 3)
                     CONSUMPTION.push(Math.min(99, lph / SPEED.value * 100f));
+                tripFuel(lph);
             }
             // de a dos por vuelta, el resto de los datos que el auto entrega (para «Todos los datos»); con la lectura
             // agrupada, de a seis una de cada cuatro vueltas
             if (!grouped) readExtra(round);
             else if (round % 4 == 0) readExtraGrouped();
             trackDistance();
+            tripUpdate();
             round++;
             if (got <= 1) {                       // solo responde el voltaje: contacto apagado
                 if (++empty == 3) { status = WAITING; statusMsg = "Esperando al auto (¿contacto apagado?)"; changed(); }
@@ -532,11 +584,88 @@ public class Obd {
         if (distAt != 0) {
             float dt = (at - distAt) / 1000f, max = DIST_GAP_MS / 1000f;
             if (dt > 0 && v >= 0 && v < 300 && distV >= 0 && distV < 300) synchronized (DIST) {
-                distPending += dt <= max ? (distV + v) / 2f * dt / 3.6f : distV * max / 3.6f;
+                double m = dt <= max ? (distV + v) / 2f * dt / 3.6f : distV * max / 3.6f;
+                distPending += m;
+                synchronized (TRIP) { tripTouch(); tripKm += m / 1000.0; }
             }
         }
         distAt = at;
         distV = v;
+    }
+
+    // ── 2.52 (#105): consumo promedio del viaje ──
+    /** Sin datos del auto más de este tiempo (auto apagado), el viaje siguiente empieza de cero. */
+    static final long TRIP_GAP_MS = 30 * 60000L;
+    private static final Object TRIP = new Object();
+    private static double tripL, tripKm;
+    private static long tripFuelAt, tripLast, tripSaved;
+
+    /** El viaje que iba (si el auto se apagó hace menos de {@link #TRIP_GAP_MS}, sigue; si no, empieza de cero). */
+    private static void tripLoad() {
+        synchronized (TRIP) {
+            SharedPreferences p = prefs(app);
+            long t = p.getLong("obd_trip_t", 0), now = System.currentTimeMillis();
+            boolean keep = t > 0 && now - t >= 0 && now - t < TRIP_GAP_MS;
+            tripL = keep ? p.getFloat("obd_trip_l", 0) : 0;
+            tripKm = keep ? p.getFloat("obd_trip_km", 0) : 0;
+            tripLast = keep ? t : 0;
+            tripFuelAt = 0;
+            tripSaved = android.os.SystemClock.elapsedRealtime();
+        }
+    }
+
+    /** Llegó un dato del viaje: si el auto estuvo apagado mucho rato, el viaje empieza de nuevo. Dentro de TRIP. */
+    private static void tripTouch() {
+        long now = System.currentTimeMillis();
+        if (tripLast > 0 && (now - tripLast > TRIP_GAP_MS || now < tripLast)) {
+            tripL = 0; tripKm = 0; tripFuelAt = 0;
+            AVG.value = Float.NaN;
+            AVG.clearHistory();
+            log("viaje nuevo: el consumo promedio empieza de cero");
+        }
+        tripLast = now;
+    }
+
+    /** Suma lo que gastó el motor desde la vuelta anterior (litros por hora × tiempo; huecos de más de 5 s no cuentan). */
+    private static void tripFuel(float lph) {
+        if (lph < 0 || lph > 100) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        synchronized (TRIP) {
+            tripTouch();
+            if (tripFuelAt > 0) {
+                float dt = (now - tripFuelAt) / 1000f;
+                if (dt > 0 && dt <= 5) tripL += lph * dt / 3600f;
+            }
+            tripFuelAt = now;
+        }
+    }
+
+    /** Pone el promedio al día (desde 300 m recorridos) y lo guarda cada 20 s por si la pantalla se apaga. */
+    private static void tripUpdate() {
+        synchronized (TRIP) {
+            if (tripKm >= 0.3 && tripL > 0) AVG.push((float) Math.min(99, tripL / tripKm * 100.0));
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - tripSaved > 20000 && tripLast > 0 && app != null) {
+                tripSaved = now;
+                prefs(app).edit().putFloat("obd_trip_l", (float) tripL).putFloat("obd_trip_km", (float) tripKm)
+                    .putLong("obd_trip_t", tripLast).apply();
+            }
+        }
+    }
+
+    /** Kilómetros del viaje (para Ajustes). */
+    static double tripKm() { synchronized (TRIP) { return tripKm; } }
+
+    /** «Reiniciar el promedio» (Ajustes). */
+    static void tripReset(Context c) {
+        synchronized (TRIP) {
+            tripL = 0; tripKm = 0; tripFuelAt = 0; tripLast = 0;
+            AVG.value = Float.NaN;
+            AVG.clearHistory();
+            AVG.pushes++;
+            prefs(c).edit().remove("obd_trip_l").remove("obd_trip_km").remove("obd_trip_t").apply();
+        }
+        changed();
     }
 
     /** Metros recorridos según el escáner desde la última vez que se pidieron. */
@@ -577,7 +706,7 @@ public class Obd {
         List<Sensor> fast = new ArrayList<Sensor>(), slow = new ArrayList<Sensor>();
         int got = 0;
         for (Sensor s : ALL) {
-            if (s.pid == -2 || s.pid == -3) continue;
+            if (s.calc()) continue;
             if (s == ODO) {                       // no se agrupa (PID A6) y cambia despacio: cada ~40 vueltas
                 if (round % 40 == 0) { Float v = read(s); if (v != null) { s.push(v); got++; } }
                 continue;
@@ -699,7 +828,7 @@ public class Obd {
     }
 
     private static Float read(Sensor s) throws java.io.IOException {
-        if (s.pid == -2 || s.pid == -3) return null;          // calculados, no se le piden al auto
+        if (s.calc()) return null;                            // calculados, no se le piden al auto
         if (s.pid < 0) {
             // voltaje: el que mide el computador del motor (PID 42) si lo entrega; el del escáner (ATRV) solo si no.
             // Los ELM327 clon suelen medir casi 1 V de menos (Kia Sorento: ATRV 11,3 V con el computador en 12,2 V).
@@ -743,14 +872,14 @@ public class Obd {
             float perMin = (COOLANT.value - before) * 60000f / (now - when[0]);
             // desde 99 °C: el Sorento sano, detenido, sube de 90 a 96 °C a ~5 °C/min hasta que entra el ventilador
             if (perMin >= 4 && COOLANT.value >= 99 && COOLANT.level == OK && prefs(app).getBoolean("obd_alert_coolant_rise", true))
-                raise("coolant_rise", WARN, "El refrigerante sube rápido: " + I18n.integer(Math.round(COOLANT.value)) + " °C",
+                raise("coolant_rise", WARN, "El refrigerante sube rápido: " + COOLANT.full(),
                     "Baja la exigencia: usa una marcha más baja, apaga el aire acondicionado y vigila que el electroventilador encienda.");
         }
     }
 
     /** Título de la alerta, en español (se traduce al mostrarlo). */
     private static String title(Sensor s, int lvl) {
-        String v = s.text() + " " + s.unit;
+        String v = s.full();
         if (s == COOLANT) return (lvl == CRIT ? "Motor sobrecalentado: " : "Refrigerante alto: ") + v;
         if (s == VOLT) return (s.value >= s.hi1 ? "Voltaje alto: " : "Voltaje bajo: ") + v;
         if (s == RPM) return "RPM muy altas: " + I18n.integer(Math.round(s.value));

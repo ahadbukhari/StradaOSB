@@ -1497,7 +1497,7 @@ El escáner cerró la conexión	O scanner fechou a conexão
 No se pudo conectar	Não foi possível conectar
 Motor sobrecalentado: {}	Motor superaquecido: {}
 Refrigerante alto: {}	Motor esquentando: {}
-El refrigerante sube rápido: {} °C	A temperatura sobe rápido: {} °C
+El refrigerante sube rápido: {}	A temperatura sobe rápido: {}
 Voltaje alto: {}	Tensão alta: {}
 Voltaje bajo: {}	Tensão baixa: {}
 RPM muy altas: {}	RPM muito altas: {}
@@ -2378,3 +2378,32 @@ Quedan {} min de prueba · Comprar	Faltam {} min de teste · Comprar
 Prueba: el código no coincide	Teste: o código não confere
 Ver el anuncio en esta pantalla	Ver o anúncio nesta tela
 No se pudo abrir el navegador de esta pantalla.	Não foi possível abrir o navegador desta tela.
+Consumo instantáneo	Consumo instantâneo
+Consumo promedio	Consumo médio
+Nivel de combustible	Nível de combustível
+Encendida	Ligada
+Datos del motor en la barra	Dados do motor na barra
+Datos del motor arriba	Dados do motor no topo
+Datos del motor ocultos	Dados do motor ocultos
+En pantalla	Na tela
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	Até 4 dados do motor ao vivo no topo, em qualquer tema
+Para los datos del escáner, los gráficos y las alertas	Para os dados do scanner, os gráficos e os alertas
+Automáticas	Automáticas
+Automáticas: como el resto de StradaOS	Automáticas: como o resto do StradaOS
+Métricas	Métricas
+EE. UU.	EUA
+Reino Unido	Reino Unido
+Esperando datos del escáner	Aguardando dados do scanner
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	Na barra superior de qualquer tema. Toque neles para abrir o painel do veículo
+Botón en la barra	Botão na barra
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Ao lado do Wi-Fi: toque para mostrar ou ocultar os dados; segure para vir aqui
+Datos (hasta 4)	Dados (até 4)
+Lugar {}	Posição {}
+Ya hay {}: quita uno para elegir este	Já há {}: tire um para escolher este
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	Aparecem na ordem em que você os escolhe. Se não couberem todos juntos na sua tela, eles se alternam a cada poucos segundos
+Reiniciar el consumo promedio	Zerar o consumo médio
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	Também recomeça do zero sozinho ao ligar o carro se ele ficou desligado mais de 30 minutos
+Consumo promedio en cero	Consumo médio zerado
+Reiniciar el escáner al conectar	Reiniciar o scanner ao conectar
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Seu scanner desconectava ao ser reiniciado: o StradaOS conecta sem reiniciá-lo. Ative para tentar de novo
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	O normal. Desative se seu scanner conecta e desconecta sem parar

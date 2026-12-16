@@ -1261,7 +1261,7 @@ Este equipo no tiene Bluetooth	В этом устройстве нет Bluetooth
 No se pudo conectar	Не удалось подключиться
 Motor sobrecalentado: {}	Перегрев двигателя: {}
 Refrigerante alto: {}	Высокая температура охлаждающей жидкости: {}
-El refrigerante sube rápido: {} °C	Охлаждающая жидкость быстро нагревается: {} °C
+El refrigerante sube rápido: {}	Охлаждающая жидкость быстро нагревается: {}
 Voltaje alto: {}	Высокое напряжение: {}
 Voltaje bajo: {}	Низкое напряжение: {}
 RPM muy altas: {}	Очень высокие обороты: {}
@@ -2376,3 +2376,32 @@ Quedan {} min de prueba · Comprar	Осталось {} мин пробы · Ку
 Prueba: el código no coincide	Тест: код не совпадает
 Ver el anuncio en esta pantalla	Смотреть рекламу на этом экране
 No se pudo abrir el navegador de esta pantalla.	Не удалось открыть браузер этого экрана.
+Consumo instantáneo	Мгновенный расход
+Consumo promedio	Средний расход
+Nivel de combustible	Уровень топлива
+Encendida	Включена
+Datos del motor en la barra	Данные двигателя на панели
+Datos del motor arriba	Данные двигателя вверху
+Datos del motor ocultos	Данные двигателя скрыты
+En pantalla	На экране
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	До 4 данных двигателя в реальном времени вверху, в любой теме
+Para los datos del escáner, los gráficos y las alertas	Для данных сканера, графиков и предупреждений
+Automáticas	Автоматически
+Automáticas: como el resto de StradaOS	Автоматически: как во всём StradaOS
+Métricas	Метрические
+EE. UU.	США
+Reino Unido	Великобритания
+Esperando datos del escáner	Ожидание данных сканера
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	На верхней панели любой темы. Нажмите, чтобы открыть панель автомобиля
+Botón en la barra	Кнопка на панели
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Рядом с Wi-Fi: нажмите, чтобы показать или скрыть данные; удерживайте, чтобы открыть эту страницу
+Datos (hasta 4)	Данные (до 4)
+Lugar {}	Место {}
+Ya hay {}: quita uno para elegir este	Уже выбрано {}: уберите один, чтобы выбрать этот
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	Показываются в порядке выбора. Если на вашем экране не помещаются все сразу, они сменяют друг друга каждые несколько секунд
+Reiniciar el consumo promedio	Сбросить средний расход
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	Также сам начинается с нуля при запуске, если машина была выключена больше 30 минут
+Consumo promedio en cero	Средний расход сброшен
+Reiniciar el escáner al conectar	Перезапускать сканер при подключении
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Ваш сканер отключался при перезапуске: StradaOS подключается без перезапуска. Включите, чтобы попробовать снова
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	Обычный режим. Выключите, если сканер постоянно подключается и отключается

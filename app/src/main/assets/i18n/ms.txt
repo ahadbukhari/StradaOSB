@@ -1338,7 +1338,7 @@ Este equipo no tiene Bluetooth	Peranti ini tiada Bluetooth
 No se pudo conectar	Tidak dapat menyambung
 Motor sobrecalentado: {}	Enjin terlalu panas: {}
 Refrigerante alto: {}	Penyejuk tinggi: {}
-El refrigerante sube rápido: {} °C	Penyejuk naik dengan cepat: {} °C
+El refrigerante sube rápido: {}	Penyejuk naik dengan cepat: {}
 Voltaje alto: {}	Voltan tinggi: {}
 Voltaje bajo: {}	Voltan rendah: {}
 RPM muy altas: {}	RPM sangat tinggi: {}
@@ -2375,3 +2375,32 @@ Quedan {} min de prueba · Comprar	Tinggal {} min percubaan · Beli
 Prueba: el código no coincide	Ujian: kod tidak sepadan
 Ver el anuncio en esta pantalla	Tonton iklan pada skrin ini
 No se pudo abrir el navegador de esta pantalla.	Tidak dapat membuka pelayar skrin ini.
+Consumo instantáneo	Penggunaan semasa
+Consumo promedio	Purata penggunaan
+Nivel de combustible	Paras bahan api
+Encendida	Hidup
+Datos del motor en la barra	Data enjin di bar
+Datos del motor arriba	Data enjin di atas
+Datos del motor ocultos	Data enjin disembunyikan
+En pantalla	Pada skrin
+Hasta 4 datos del motor en vivo arriba, en cualquier tema	Sehingga 4 data enjin langsung di atas, dalam mana-mana tema
+Para los datos del escáner, los gráficos y las alertas	Untuk data pengimbas, graf dan amaran
+Automáticas	Automatik
+Automáticas: como el resto de StradaOS	Automatik: sama seperti StradaOS yang lain
+Métricas	Metrik
+EE. UU.	AS
+Reino Unido	UK
+Esperando datos del escáner	Menunggu data pengimbas
+En la barra de arriba de cualquier tema. Tócalos para abrir el panel del vehículo	Di bar atas mana-mana tema. Ketik untuk membuka panel kenderaan
+Botón en la barra	Butang di bar
+Al lado del Wi-Fi: tócalo para mostrar u ocultar los datos; sostenlo para venir aquí	Di sebelah Wi-Fi: ketik untuk tunjuk atau sembunyi data; tekan lama untuk datang ke sini
+Datos (hasta 4)	Data (sehingga 4)
+Lugar {}	Kedudukan {}
+Ya hay {}: quita uno para elegir este	Sudah ada {}: buang satu untuk memilih ini
+Se muestran en el orden en que los eliges. Si en tu pantalla no caben todos juntos, se turnan cada pocos segundos	Ia dipaparkan mengikut susunan yang anda pilih. Jika tidak muat semua sekali gus pada skrin anda, ia bergilir setiap beberapa saat
+Reiniciar el consumo promedio	Set semula purata penggunaan
+También vuelve a cero solo al encender el auto si estuvo apagado más de 30 minutos	Ia juga bermula semula dari sifar apabila kereta dihidupkan selepas dimatikan lebih 30 minit
+Consumo promedio en cero	Purata penggunaan diset semula
+Reiniciar el escáner al conectar	Set semula pengimbas semasa menyambung
+Tu escáner se desconectaba al reiniciarlo: StradaOS se conecta sin reiniciarlo. Actívalo para volver a probar	Pengimbas anda terputus apabila diset semula: StradaOS menyambung tanpa set semula. Hidupkan untuk cuba lagi
+Lo normal. Apágalo si tu escáner se conecta y se desconecta sin parar	Biasa. Matikan jika pengimbas anda asyik menyambung dan terputus

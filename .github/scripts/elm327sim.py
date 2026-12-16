@@ -11,6 +11,8 @@ Modo (se lee en cada comando del archivo MODE_FILE, así el guion lo cambia sin 
   lose     como multi, pero se «traga» una de cada 15 respuestas (no manda nada, ni el «>»)
   noodo    como multi, pero el auto no tiene odómetro (PID A6); se aplica al conectar (lee los PIDs disponibles)
   hang     nunca contesta una consulta de más de un PID (ni el «>»), como el ELM327 v1.5 clon del #77
+  dropmulti  corta la conexión TCP con una consulta de más de un PID (2.52, #137: Wi-Fi que se desconecta sin parar)
+  dropz    corta la conexión TCP al recibir ATZ (2.52, #137: Wi-Fi que se reinicia entero); ATI/ATD sí contesta
 
 Cada comando recibido queda en LOG_FILE como una línea JSON: {"t": segundos, "c": comando, "m": modo}.
 La velocidad sube y baja entre 0 y 80 km/h (o fija con SPEED_FILE); el odómetro suma lo recorrido.
@@ -124,7 +126,12 @@ def frames(payload):
     return out
 
 
+CLOSE = "CLOSE"
+
+
 def answer(c, m, counter):
+    if c == "ATZ" and m == "dropz":
+        return CLOSE
     if c.startswith("AT"):
         if c in ("ATZ", "ATI", "ATWS"): return ["ELM327 v1.5"]
         if c == "ATDPN": return ["A6"]
@@ -148,6 +155,8 @@ def answer(c, m, counter):
         return ["?"]
     if len(pids) > 1 and m == "hang":
         return None                                   # se queda callado con la consulta agrupada
+    if len(pids) > 1 and m == "dropmulti":
+        return CLOSE                                  # se corta con la consulta agrupada
     if m == "lose" and counter % 15 == 14:
         return None                                   # respuesta perdida: ni el «>»
     sup = supported(m)
@@ -195,6 +204,13 @@ def client(conn):
                     counter += 1
                 if r is None:
                     continue
+                if r == CLOSE:
+                    log("CORTA", m)
+                    try:
+                        conn.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                    return
                 time.sleep(0.03 if c.startswith("01") else 0.005)
                 try:
                     conn.sendall(("\r".join(r) + "\r\r>").encode("ascii"))

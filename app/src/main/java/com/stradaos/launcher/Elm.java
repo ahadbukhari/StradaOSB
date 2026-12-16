@@ -168,15 +168,33 @@ public class Elm {
      */
     private void openTcp(String host, int port) throws IOException {
         IOException last = null;
-        Socket s = new Socket();
-        try {
-            s.connect(new InetSocketAddress(host, port), 6000);
-            use(s);
-            return;
-        } catch (IOException e) {
-            last = e;
-            try { s.close(); } catch (Throwable ignored) { }
+        // 2.52 (#137): Android 5+ con la Wi-Fi del escáner que no es la red por defecto (pantallas con chip 4G o con otra
+        // red con internet): primero por la red Wi-Fi misma; así Android no manda los datos por la otra red ni la cambia
+        android.content.Context ctx = Obd.ctx();
+        boolean wifiFirst = false;
+        if (android.os.Build.VERSION.SDK_INT >= 21 && ctx != null) {
+            try { wifiFirst = WifiNet.wifiNotDefault(ctx); } catch (Throwable ignored) { }
         }
+        // si la Wi-Fi ya es la red por defecto, salir «por la Wi-Fi» es lo mismo que lo normal: un solo intento
+        for (int attempt = wifiFirst ? 0 : 1; attempt < 2; attempt++) {
+            boolean viaWifi = attempt == 0;
+            Socket s = null;
+            try {
+                if (viaWifi) {
+                    if (android.os.Build.VERSION.SDK_INT < 21 || ctx == null) continue;
+                    s = WifiNet.socket(ctx);
+                    if (s == null) continue;
+                } else s = new Socket();
+                s.connect(new InetSocketAddress(host, port), 6000);
+                use(s);
+                if (viaWifi) Obd.log("conectado por la red Wi-Fi del escáner");
+                return;
+            } catch (Throwable e) {
+                last = e instanceof IOException ? (IOException) e : new IOException(e.toString());
+                try { if (s != null) s.close(); } catch (Throwable ignored) { }
+            }
+        }
+        Socket s;
         InetAddress target = null;
         try { target = InetAddress.getByName(host); } catch (Throwable ignored) { }
         for (InetAddress local : localAddresses(target)) {
@@ -199,6 +217,9 @@ public class Elm {
     private void use(Socket s) throws IOException {
         tcp = s;
         s.setSoTimeout(8000);
+        // 2.52 (#137): cada consulta es un mensaje corto; sin esperas de Nagle y con aviso si la conexión se cae
+        try { s.setTcpNoDelay(true); } catch (Throwable ignored) { }
+        try { s.setKeepAlive(true); } catch (Throwable ignored) { }
         in = s.getInputStream();
         out = s.getOutputStream();
     }
@@ -230,9 +251,22 @@ public class Elm {
 
     void protocol(String p) { protocolPref = p != null ? p : "auto"; }
 
+    /** Paso de la conexión en el que va (para el registro: dice dónde se cortó). */
+    volatile String step = "";
+    /**
+     * 2.52 (#137): no reiniciar el escáner con ATZ. Hay escáneres Wi-Fi que con ATZ se reinician enteros y cortan la
+     * conexión (se conectaba y se desconectaba sin parar); con estos se usa ATD (valores de fábrica, sin reiniciar).
+     */
+    boolean noReset;
+    /** La conexión se cortó justo en una consulta de varios datos (el escáner no la aguanta). */
+    volatile boolean groupDied;
+
     private void init() throws IOException {
-        String z = cmd("ATZ", 4000);          // reinicio: responde «ELM327 v1.5»
-        version = z.replace("ATZ", "").trim();
+        step = noReset ? "ATI" : "ATZ";
+        String z = noReset ? cmd("ATI", 2000) : cmd("ATZ", 4000);   // reinicio: responde «ELM327 v1.5»
+        version = z.replace("ATZ", "").replace("ATI", "").trim();
+        step = "ATE0";
+        if (noReset) cmd("ATD", 1500);
         cmd("ATE0", 1500);                    // sin eco
         cmd("ATL0", 1500);                    // sin saltos de línea extra
         cmd("ATS0", 1500);                    // sin espacios
@@ -243,6 +277,7 @@ public class Elm {
             : "8".equals(protocolPref) ? "ATSP8" : "9".equals(protocolPref) ? "ATSP9" : "ATSP0";
         cmd(sp, 1500);
         // la primera consulta busca el protocolo del auto (puede tardar varios segundos)
+        step = "0100";
         String r = cmd("0100", 15000);
         if (r.contains("UNABLETOCONNECT") || r.contains("NODATA") || r.contains("ERROR"))
             throw new IOException("El escáner no logra hablar con el auto. ¿Está el contacto puesto?");
@@ -258,6 +293,7 @@ public class Elm {
         }
         multi = can;
         counted = true;
+        step = "lectura";
     }
 
     /**
@@ -343,12 +379,18 @@ public class Elm {
     private synchronized String soft(String c, int timeoutMs) throws IOException {
         if (demo != null) return demo.answer(c);
         if (out == null) throw new IOException("Sin conexión");
-        while (in.available() > 0) in.read();
-        out.write((c + "\r").getBytes("US-ASCII"));
-        out.flush();
-        String r = readPrompt(timeoutMs);
+        String r;
+        try {
+            while (in.available() > 0) in.read();
+            out.write((c + "\r").getBytes("US-ASCII"));
+            out.flush();
+            r = readPrompt(timeoutMs);
+        } catch (IOException e) {
+            groupDied = true;                      // 2.52 (#137): el escáner cortó la conexión con la consulta agrupada
+            throw e;
+        }
         if (r == null) {
-            if (!resync()) throw new IOException("El escáner no responde");
+            if (!resync()) { groupDied = true; throw new IOException("El escáner no responde"); }
             return null;
         }
         String s = r.toUpperCase(Locale.US).replace("SEARCHING...", "").replace(" ", "");
