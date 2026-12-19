@@ -14361,16 +14361,9 @@ public class Main extends Activity {
 
     // ───────────────────────── configuración ─────────────────────────
 
-    /** Tap opens settings; long press switches day/night without adding a permanent control to the dashboard. */
     private void settingsButton(View button) {
-        button.setContentDescription("Ajustes · mantén pulsado para cambiar el modo día/noche");
+        button.setContentDescription(I18n.t("Ajustes"));
         button.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
-        button.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) {
-            prefs.edit().putString("theme", LIGHT ? "dark" : "light").apply();
-            applyThemeNow(); applyAccent(); rebuild();
-            toast(LIGHT ? "Modo claro" : "Modo oscuro");
-            return true;
-        }});
     }
 
     private void openSettings() { showSettings(C_VEHICLE); }
@@ -15748,9 +15741,7 @@ public class Main extends Activity {
         settingsCat = cat;
         if (settingsView != null) root.removeView(settingsView);
         settingsView = new FrameLayout(this);
-        int background = CarTheme.background(this, LIGHT);
-        int settingsColor = background;
-        settingsView.setBackground(CarTheme.surface(settingsColor, 255, 0));
+        settingsView.setBackgroundColor(BG);
         settingsView.setClickable(true);
         root.addView(settingsView, new FrameLayout.LayoutParams(-1, -1));
         // la pantalla de inicio no se dibuja detrás de los Ajustes: en algunas pantallas (Picanto, Android 4.2) se
@@ -15770,7 +15761,7 @@ public class Main extends Activity {
         side.setPadding((int) (10 * s), (int) (12 * s), (int) (10 * s), (int) (12 * s));
         android.widget.ScrollView sideSc = new android.widget.ScrollView(this);
         sideSc.setVerticalScrollBarEnabled(false);
-        sideSc.setBackground(settingsSurface(CARD, 20));
+        sideSc.setBackground(round(CARD, 20));
         sideSc.addView(side, new FrameLayout.LayoutParams(-1, -2));
         place(panel, sideSc, 16, 16, 240, 568);
         LinearLayout brand = new LinearLayout(this);
@@ -15797,7 +15788,7 @@ public class Main extends Activity {
             LinearLayout it = new LinearLayout(this);
             it.setGravity(Gravity.CENTER_VERTICAL);
             it.setPadding((int) (12 * s), 0, (int) (8 * s), 0);
-            if (sel) it.setBackground(settingsSurface(RED_DARK, 12));
+            if (sel) it.setBackground(round(RED_DARK, 12));
             ImageView ic = icon(CAT_ICONS[i], 20);
             if (sel) ic.setColorFilter(RED);
             else if (ICON == 0xFFFFFFFF) ic.setAlpha(0.7f);
@@ -15879,7 +15870,7 @@ public class Main extends Activity {
             LinearLayout it = new LinearLayout(this);
             it.setGravity(Gravity.CENTER_VERTICAL);
             it.setPadding((int) (14 * s), 0, (int) (16 * s), 0);
-            it.setBackground(settingsSurface(sel ? RED_DARK : CARD, 16));
+            it.setBackground(round(sel ? RED_DARK : CARD, 16));
             ImageView ic = icon(CAT_ICONS[i], 20);
             if (sel) ic.setColorFilter(RED);
             else if (ICON == 0xFFFFFFFF) ic.setAlpha(0.7f);
@@ -16131,18 +16122,13 @@ public class Main extends Activity {
         v.setEllipsize(null);
     }
 
-    private Drawable settingsSurface(int color, float radius) {
-        int tinted = CarTheme.mix(color, CarTheme.background(this, LIGHT), LIGHT ? 0.42f : 0.38f);
-        return CarTheme.surface(tinted, 255, radius * s);
-    }
-
     private LinearLayout section(LinearLayout body, String name) {
         TextView h2 = tv(I18n.t(name).toUpperCase(I18n.loc), 11, MUTED, true);
         h2.setPadding((int) (6 * s), (int) (10 * s), 0, (int) (8 * s));
         body.addView(h2);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(settingsSurface(CARD, 16));
+        card.setBackground(round(CARD, 16));
         card.setPadding((int) (18 * s), (int) (4 * s), (int) (18 * s), (int) (4 * s));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.bottomMargin = (int) (10 * s);
