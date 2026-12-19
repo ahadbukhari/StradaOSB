@@ -166,7 +166,7 @@ if part 1; then
   step premium-cards-rep-barra-abajo pref:cards_dock= 4
   step premium-cards-rep-izquierda pref:cards_player= 4
   # ── 2.42: Ajustes según el tema (opciones atenuadas) y Personalización con pestañas ──
-  for t in aurora cobalto faro carbono cards cockpit mirage; do
+  for t in aurora cobalto faro carbono cards cockpit mirage cristal; do
     step "tema-$t" "tema-premium:$t" 6
     step "ajustes-inicio-$t" ajustes:3 4
     scroll; scroll; shot "$(printf %03d $N)-ajustes-inicio-$t-medio"
@@ -247,7 +247,7 @@ if part 1; then
   # ── 2.47.2 (#124, #104): «Abajo» también sin ruta (3D, flecha acostada) ──
   step mapa-3d-abajo-sin-ruta calle-demo:Avenida_Carrera_68 4
   step mapa-3d-centro carro:centro 2
-  for t in faro carbono cards cockpit mirage aurora cobalto; do step "mapa-3d-$t" "tema-premium:$t" 6; done
+  for t in faro carbono cards cockpit mirage cristal aurora cobalto; do step "mapa-3d-$t" "tema-premium:$t" 6; done
   step mapa-3d-cockpit-mapa cabina:1 4
   step mapa-3d-cockpit-cabina cabina:0 3
   step mapa-3d-claro tema:claro 5
@@ -278,7 +278,7 @@ if part 1; then
   step cruces-centro carro:centro 2
   step cruces-2d mapa-3d:0 3
   step cruces-norte rumbo:0 3
-  for t in faro carbono cards cockpit mirage; do step "cruces-$t" "tema-premium:$t" 6; step "cruces-$t-inicio" inicio 3; done
+  for t in faro carbono cards cockpit mirage cristal; do step "cruces-$t" "tema-premium:$t" 6; step "cruces-$t-inicio" inicio 3; done
   step cruces-sin-premium tema-premium: 6
   step cruces-demo-fin cruces-demo:0 2
   step cruces-calle-fin calle-demo: 2
@@ -368,7 +368,7 @@ if part 1; then
   adb shell input swipe 330 200 700 200 250; sleep 3
   shot "$(printf %03d $N)-deslizar-mapa"
   # el carrusel en cada tema (página del video y del mapa)
-  for t in tema-premium:aurora tema-premium:cobalto tema-premium:faro tema-premium:carbono tema-premium:cards tema-premium:cockpit tema-premium:mirage tema-premium: ; do
+  for t in tema-premium:aurora tema-premium:cobalto tema-premium:faro tema-premium:carbono tema-premium:cards tema-premium:cockpit tema-premium:mirage tema-premium:cristal tema-premium: ; do
     n=${t#tema-premium:}; [ -z "$n" ] && n=clasico
     step "centro-$n" "$t" 6
     step "centro-$n-video" centro:video 6
@@ -393,7 +393,13 @@ fi
 if part 2; then
   # ── diálogos y pantallas sueltas ──
   for d in diag-reproductor diag-mapa clima cajon ocultas musica demo-aceite reposo; do step "$d" "$d" 5 1; done
-  step inicio inicio 3
+  # ── 2.54: tamaño de la caja de apps, ventana que se pide con StradaOS ya cerrada ──
+  step cajon-tamano cajon-tamano 4 1
+  step cajon-8 pref:drawer_cols=8 3; step cajon-8-grande pref:drawer_icon=2 3; step cajon-8-abierto cajon 4 1
+  step cajon-4 pref:drawer_cols=4 3; step cajon-4-abierto cajon 4 1
+  step cajon-auto pref:drawer_cols= 3; step cajon-auto-normal pref:drawer_icon= 3
+  step ventana-tarde obd-ventana-tarde 7
+  step inicio inicio 6
   # ── 2.47.2 (#121): alerta de velocidad (aviso rojo arriba), su ajuste y quitarla ──
   step vel-alerta vel-alerta:100:112 3
   step vel-alerta-ajuste ajustes:1 4
@@ -508,6 +514,81 @@ if part 2; then
   step musica-tw diag-reproductor 5 1
   adb shell am broadcast -a com.unisound.intent.action.SEND_ID3_INFO --ei musicProgress 0 >/dev/null 2>&1; sleep 1
   step musica-tw-fin diag-reproductor 5 1
+  # ── 2.54: Bluetooth de fábrica NWD (com.bt) y avisos de Z-Link para el diagnóstico ──
+  adb shell am broadcast -a com.bt.ACTION_AVRCP_MUSIC_ID3 --es extra_avrcp_id3_title Cancion_NWD --es extra_avrcp_id3_artist Artista_NWD >/dev/null 2>&1
+  adb shell am broadcast -a com.zjinnova.zlink --es status CONNECTED >/dev/null 2>&1; sleep 1
+  step musica-nwd diag-reproductor 5 1
+  adb shell am broadcast -a com.bt.ACTION_AVRCP_RELEASE >/dev/null 2>&1; sleep 1
+  step musica-nwd-fin inicio 3
+  # ── 2.54 r2: Z-Link con la sesión multimedia VACÍA (app falsa com.falso.zlink, como la de Javier): el reproductor dice
+  # «CarPlay · Z-Link» / «Música del celular» mientras suene; los botones siguen yendo por la tecla multimedia ──
+  if [ "$API" -ge 21 ]; then
+    ZT=$OUT/zlink.txt
+    { bash .github/scripts/zlink-falso/build.sh /tmp/zlink-falso.apk && adb install -r /tmp/zlink-falso.apk; } > $ZT 2>&1
+    LC=$PKG/com.stradaos.launcher.MediaListener
+    ZOLD=$(adb shell settings get secure enabled_notification_listeners | tr -d '\r')
+    if [ "$API" -ge 27 ]; then adb shell cmd notification allow_listener $LC; else adb shell settings put secure enabled_notification_listeners $LC; fi
+    sleep 4
+    # la app Music del emulador (Android 6) se queda con una sesión con datos de pasos anteriores, y una sesión con datos
+    # le gana a la vacía de Z-Link (así debe ser): se cierra para que la de Z-Link sea la que se muestra, como en la NWD
+    adb shell am force-stop com.android.music >/dev/null 2>&1; sleep 2
+    adb shell am start -n com.falso.zlink/.Z --es sonido 1 >/dev/null 2>&1; sleep 5
+    zl_visto() {   # ¿se ve «Música del celular» en el inicio?
+      adb shell uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1; adb pull /data/local/tmp/ui.xml /tmp/ui.xml >/dev/null 2>&1
+      if grep -qE "M(ú|&#250;)sica del celular" /tmp/ui.xml 2>/dev/null; then echo "$1: VISTO «Música del celular»" >> $ZT; else echo "$1: NO se ve «Música del celular»" >> $ZT; fi
+    }
+    step zlink-real inicio 4; zl_visto "sonido real del emulador"
+    step zlink-real-diag diag-reproductor 5 1
+    # el emulador va con -noaudio: si el silencio no cuenta como música, se fuerza para probar lo demás
+    step zlink-forzado zlink-sonido:1 4
+    step zlink-inicio inicio 3; zl_visto "sonido forzado"
+    step zlink-diag diag-reproductor 5 1
+    step zlink-siguiente boton-musica:1 3
+    step zlink-anterior boton-musica:-1 3
+    step zlink-play boton-musica:0 3
+    # en pausa sigue diciendo «CarPlay · Z-Link» (hasta 10 min sin sonido)
+    step zlink-pausa zlink-sonido:0 4
+    step zlink-pausa-inicio inicio 3; zl_visto "en pausa"
+    # Z-Link se cierra: vuelve «Nada sonando»
+    adb shell am start -n com.falso.zlink/.Z --es fin 1 >/dev/null 2>&1; sleep 4
+    step zlink-fin zlink-sonido:real 4
+    step zlink-fin-inicio inicio 3; zl_visto "Z-Link cerrada (debe decir NO)"
+    step zlink-fin-diag diag-reproductor 5 1
+    # ── 2.54.1 (Phil Gable): la app que SUENA tiene la sesión vacía (com.falso.musica) y otra app tiene una canción vieja
+    # en pausa (com.falso.vieja). En la 2.54.0 el reproductor se pasaba a la vieja y «siguiente» le llegaba a ella.
+    # Primero con el arreglo (debe llegarle a la que suena) y luego como la 2.54.0 («ANTES», le llega a la vieja).
+    MT=$OUT/musica254.txt
+    { bash .github/scripts/zlink-falso/build.sh /tmp/vieja.apk com.falso.vieja && adb install -r /tmp/vieja.apk \
+      && bash .github/scripts/zlink-falso/build.sh /tmp/musica.apk com.falso.musica && adb install -r /tmp/musica.apk; } > $MT 2>&1
+    # primero suena la de la sesión vacía (queda como la que se muestra) y después aparece la vieja en pausa
+    adb shell am start -n com.falso.musica/com.falso.zlink.Z --es sonido 1 >/dev/null 2>&1; sleep 5
+    adb shell am start -n com.falso.vieja/com.falso.zlink.Z --es estado pausa >/dev/null 2>&1; sleep 5
+    for MODO in 0 1; do
+      adb shell log -p i -t ZLINKFALSO "== modo $MODO =="   # marca: solo cuenta lo que llega después (no se borra el registro)
+      adb shell log -p i -t StradaMusica "== modo $MODO =="
+      step musica254-modo$MODO musica-254:$MODO 4
+      step musica254-inicio$MODO inicio 3
+      step musica254-siguiente$MODO boton-musica:1 3
+      step musica254-diag$MODO diag-reproductor 5 1
+      L=$(adb logcat -d -s ZLINKFALSO:I | tr -d '\r' | awk -v m="== modo $MODO ==" 'index($0,m){f=1;next} f' | grep -E "(tecla|control)" | sed 's/.*ZLINKFALSO[^:]*: //' | tr '\n' ';')
+      quien=$(echo "$L" | grep -oE "com\.falso\.[a-z]+" | sort -u | tr '\n' ' ')
+      # qué sesión muestra StradaOS: la última «se muestra» desde la marca (si no cambió, la de antes de la marca)
+      SM=$(adb logcat -d -s StradaMusica:I | tr -d '\r' | grep -E "se muestra|== modo $MODO ==" | awk -v m="== modo $MODO ==" 'index($0,m){f=1;next} {last=$0} END{print last}' | sed 's/.*se muestra //')
+      SM2=$(adb logcat -d -s StradaMusica:I | tr -d '\r' | awk -v m="== modo $MODO ==" 'index($0,m){f=1;next} f && /se muestra/' | tail -1 | sed 's/.*se muestra //')
+      SM=${SM2:-$SM}
+      if [ "$MODO" = 1 ]; then echo "ANTES (2.54.0): se muestra $SM | siguiente le llegó a: ${quien:-nadie} | $L" >> $MT
+      else v=FALLA; [ "$SM" = com.falso.musica ] && v=BIEN
+        echo "$v | ARREGLO (2.54.1): se muestra $SM | siguiente le llegó a: ${quien:-nadie} | $L" >> $MT; fi
+    done
+    step musica254-fin musica-254:0 3
+    for P in vieja musica; do adb shell am start -n com.falso.$P/com.falso.zlink.Z --es fin 1 >/dev/null 2>&1; done; sleep 3
+    adb uninstall com.falso.vieja >/dev/null 2>&1; adb uninstall com.falso.musica >/dev/null 2>&1
+    adb logcat -d -s ZLINKFALSO:I >> $ZT 2>&1
+    if [ "$API" -ge 27 ]; then adb shell cmd notification disallow_listener $LC
+    elif [ -z "$ZOLD" ] || [ "$ZOLD" = "null" ]; then adb shell settings delete secure enabled_notification_listeners
+    else adb shell settings put secure enabled_notification_listeners "$ZOLD"; fi
+    adb uninstall com.falso.zlink >/dev/null 2>&1; sleep 2
+  fi
   # ── 2.36 (#76): carátula por internet: ajuste, prueba paso a paso (con red real del emulador) y búsqueda con una pista ──
   step caratulas-on pref:cover_online=true 3
   step ajustes-musica-caratulas ajustes:8 4
@@ -581,11 +662,17 @@ if part 3; then
   step obd-usb-sin-cable obd-addr:usb:1A86:7523 12
   step obd-usb-estado obd-ajustes:obd_conn 4
   step obd-demo-otra-vez obd-addr:demo 15
+  # 2.54: la radio cierra el servicio y al volver se enciende solo; conexión colgada y reinicio
+  step obd-matar obd-matar 3
+  step obd-vuelve inicio 4
+  step obd-colgar obd-colgar 3
+  step obd-colgada-reinicia obd-viejo 6
+  step obd-panel-tras-reinicio obd-panel 4 1
   step obd-vel obd-vel-demo:1 4
   step obd-vel-off obd-vel-demo:0 3
   # ── 2.52 (#105, #115): datos del motor en la barra de arriba de cada tema, su página, el botón y las unidades ──
   step obd-barra obd-barra:1 4
-  for t in aurora cobalto faro carbono cards cockpit mirage; do step "obd-barra-$t" "tema-premium:$t" 7; done
+  for t in aurora cobalto faro carbono cards cockpit mirage cristal; do step "obd-barra-$t" "tema-premium:$t" 7; done
   step obd-barra-sin-premium tema-premium: 6
   step obd-barra-clasico tema-gratis:1 6
   step obd-barra-ajustes obd-ajustes:obd_bar 5; scroll; scroll
@@ -736,6 +823,50 @@ if part 3; then
   step premium-mirage-normal pref:mg_glass= 4
   step premium-mirage-dim-normal pref:mg_dim= 4
   step premium-mirage-wall-normal pref:mg_wall= 5
+  # ── 2.53: Cristal (las cinco pestañas, el panel de lado y escondido con su animación, claro, modos de mapa cruzados, guía,
+  # datos del motor, sin barra / reproductor / clima / velocidad, muchos botones, letra grande, vertical y pantallas anchas) ──
+  step premium-cristal tema-premium:cristal 8
+  step premium-cristal-pista pista-demo:Night_Drive 3
+  for p in maint wx apps car music; do step "premium-cristal-$p" "cristal:$p+" 3; done
+  step premium-cristal-derecha cristal:der+ 3
+  step premium-cristal-ocultar cristal:ocultar+ 3
+  step premium-cristal-mostrar cristal:mostrar+ 3
+  step premium-cristal-izquierda cristal:izq+ 3
+  step premium-cristal-claro tema:claro 6
+  step premium-cristal-mapa-oscuro pref:map_theme=dark 5
+  step premium-cristal-mapa-igual pref:map_theme= 5
+  step premium-cristal-oscuro tema:oscuro 6
+  step premium-cristal-sin-barra pref:dock_mode=s:none 5
+  step premium-cristal-con-barra pref:dock_mode= 5
+  step premium-cristal-diez pref:dock_count=10 5
+  step premium-cristal-siete pref:dock_count= 5
+  step premium-cristal-sin-rep pref:show_player=false 5
+  step premium-cristal-con-rep pref:show_player=true 5
+  step premium-cristal-sin-clima pref:weather_on=false 5
+  step premium-cristal-con-clima pref:weather_on=true 5
+  step premium-cristal-sin-vel pref:car_speed=false 5
+  step premium-cristal-con-vel pref:car_speed=true 5
+  step premium-cristal-letra pref:font_size=3 5
+  step premium-cristal-letra-normal pref:font_size= 5
+  step premium-cristal-sin-mapa pref:map_live=false 5
+  step premium-cristal-con-mapa pref:map_live=true 6
+  step premium-cristal-foto pref:cr_live=false 5
+  step premium-cristal-vivo pref:cr_live= 5
+  step premium-cristal-ancha sim:5 6
+  step premium-cristal-vertical sim:6 7
+  step premium-cristal-vertical-oculto cristal:ocultar+ 3
+  step premium-cristal-vertical-mostrar cristal:wx+ 3
+  step premium-cristal-horizontal sim:0 7
+  step premium-cristal-ajustes ajustes:11 4
+  # ── 2.53: Waze o Maps en el lugar del mapa. En este emulador no hay ventanas libres: se revisa que nada cambie, el
+  # selector, la ayuda y los ajustes, que solo salen con Cristal (la ventana de verdad se prueba en ventana.yml) ──
+  step ventana-cristal tema-premium:cristal 8
+  step ventana-ajustes ajustes:7 4
+  step ventana-elegir ventana:elegir 4 1
+  step ventana-ayuda ventana:ayuda 4 1
+  step ventana-ajustes-clasico tema-premium: 6
+  step ventana-ajustes-mapa ajustes:7 4
+  step ventana-inicio inicio 3
   # ── temas de pago: desbloqueo, código y paquete ──
   step lic-prueba lic-prueba:1 3
   step desbloquear desbloquear:faro 5 1
@@ -749,6 +880,7 @@ if part 3; then
   adb shell input keyevent 4; sleep 2
   step probar-previa probar-previa:faro 4 1
   step probar-qr probar-qr:mirage 6 1
+  step probar-qr-cristal probar-qr:cristal 6 1
   step probar-codigo probar-codigo:faro 4 1
   step probar-activar probar-activar:faro 7
   step probar-galeria-activa pestana-temas:1 4

@@ -67,6 +67,45 @@ class Dlg extends AlertDialog {
         w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
+    /**
+     * 2.54: una ventana que se pide tarde (la búsqueda de fotos que termina cuando StradaOS ya se cerró o se volvió a
+     * crear) no se abre. Antes Android lanzaba BadTokenException y StradaOS se cerraba (visto en una NWD K2001).
+     */
+    @Override public void show() {
+        if (gone(getContext())) { Guard.note("ventana que no se abrió: la pantalla ya estaba cerrada"); return; }
+        try { super.show(); }
+        catch (android.view.WindowManager.BadTokenException e) { Guard.note("ventana que no se abrió: " + e.getMessage()); }
+    }
+
+    /** La actividad dueña de la ventana ya terminó (el contexto viene envuelto en el tema de la ventana). */
+    private static boolean gone(Context c) {
+        for (int i = 0; i < 10 && c != null; i++) {
+            if (c instanceof android.app.Activity) {
+                android.app.Activity a = (android.app.Activity) c;
+                return a.isFinishing() || (android.os.Build.VERSION.SDK_INT >= 17 && a.isDestroyed());
+            }
+            c = c instanceof android.content.ContextWrapper ? ((android.content.ContextWrapper) c).getBaseContext() : null;
+        }
+        return false;
+    }
+
+    /** Cuántas ventanas de StradaOS hay abiertas (2.53): con alguna, la de Waze o Maps se esconde (Android la pinta por encima). */
+    static int open;
+    static Runnable onChange;
+    private boolean counted;
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (!counted) { counted = true; open++; changed(); }
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        if (counted) { counted = false; open = Math.max(0, open - 1); changed(); }
+    }
+
+    private static void changed() { Runnable r = onChange; if (r != null) r.run(); }
+
     private int px(float v) { return (int) (v * S); }
 
     private TextView text(CharSequence t, float size, int color, boolean bold) {
