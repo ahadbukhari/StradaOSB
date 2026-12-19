@@ -84,11 +84,11 @@ jobs:
           {
             echo ""
             echo "---"
-            echo "**Cómo instalar:** descarga \`StradaOS-$VERSION.apk\`, cópialo a una memoria USB, pásalo a la memoria interna de la pantalla e instálalo. Guía completa: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY#-instalación"
+            echo "**Cómo instalar:** descarga \`StradaOSB-$VERSION.apk\`, cópialo a una memoria USB, pásalo a la memoria interna de la pantalla e instálalo. Guía completa: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY#-instalación"
             echo ""
             echo "**StradaOS Link** (\`StradaOS-Link.apk\`) va en el **celular**, no en la pantalla. / goes on the **phone**, not on the car screen."
             echo ""
-            echo "**How to install:** download \`StradaOS-$VERSION.apk\`, copy it to a USB stick, move it to the screen's internal storage and install it. Full guide: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY#-instalación"
+            echo "**How to install:** download \`StradaOSB-$VERSION.apk\`, copy it to a USB stick, move it to the screen's internal storage and install it. Full guide: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY#-instalación"
           } >> "$RUNNER_TEMP/notes.md"
 
       - name: Crear el Release
@@ -97,10 +97,11 @@ jobs:
         with:
           tag_name: ${{ env.TAG }}
           target_commitish: ${{ github.sha }}
-          name: StradaOS ${{ env.VERSION }}
+          name: B Launcher ${{ env.VERSION }}
+          fail_on_unmatched_files: true
           body_path: ${{ runner.temp }}/notes.md
           files: |
-            app/build/outputs/apk/release/StradaOS-*.apk
+            app/build/outputs/apk/release/StradaOSB-${{ env.VERSION }}.apk
             link/StradaOS-Link.apk
 
       - name: Actualizar update.json (aviso dentro de la app)
@@ -109,10 +110,10 @@ jobs:
           REPO_URL="https://github.com/${GITHUB_REPOSITORY}"
           jq -n --arg v "$VERSION" --rawfile n "changelogs/$VERSION.md" \
                 --arg url "$REPO_URL/releases/tag/$TAG" \
-                --arg apk "$REPO_URL/releases/download/$TAG/StradaOS-$VERSION.apk" \
+                --arg apk "$REPO_URL/releases/download/$TAG/StradaOSB-$VERSION.apk" \
                 --arg donate "$(jq -r '.donate_url // empty' update.json 2>/dev/null)" \
                 '{version:$v, notes:$n, url:$url, apk:$apk} + (if $donate != "" then {donate_url:$donate} else {} end)' > "$RUNNER_TEMP/update.json" \
-            || jq -n --arg v "$VERSION" --arg url "$REPO_URL/releases/tag/$TAG" --arg apk "$REPO_URL/releases/download/$TAG/StradaOS-$VERSION.apk" \
+            || jq -n --arg v "$VERSION" --arg url "$REPO_URL/releases/tag/$TAG" --arg apk "$REPO_URL/releases/download/$TAG/StradaOSB-$VERSION.apk" \
                 '{version:$v, notes:"", url:$url, apk:$apk}' > "$RUNNER_TEMP/update.json"
           git fetch origin main
           git checkout -B main origin/main
