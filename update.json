@@ -1,6 +1,6 @@
 {
-  "version": "2.48.2",
-  "notes": "# B Launcher 2.48.2\n\n- Added Car Studio, a vehicle and map dashboard with a shared animated tab bar for Home, Music, Files, and Browser.\n- Car Studio includes a wireframe vehicle display, a full-pane map, and large controls for brightness, Wi-Fi, Bluetooth, and Settings.\n- The Music tab supports Bluetooth and local folders, with a tappable song list and a saved shuffle setting.\n- Files and Browser use the same dark slate styling and blue accents as Car Studio.\n- Updated the launcher notification shade with larger quick controls and animated the app drawer.\n- Merged upstream StradaOS 2.51.0 changes.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.2",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.2/StradaOSB-2.48.2.apk"
+  "version": "2.48.3",
+  "notes": "# B Launcher 2.48.3\n\n- Integrated upstream StradaOS 2.52 through 2.54.1, including the OBD-II top bar, imperial scanner units, the Cristal theme, improved scanner reconnection, and media control fixes.\n- Restored upstream Settings styling and standard gear-button behavior while keeping the fork’s themes and theme controls.\n- Fixed Car theme previews that could hide the card name and Apply button.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.3",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.3/StradaOSB-2.48.3.apk"
 }
