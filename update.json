@@ -1,6 +1,6 @@
 {
-  "version": "2.48.3",
-  "notes": "# B Launcher 2.48.3\n\n- Integrated upstream StradaOS 2.52 through 2.54.1, including the OBD-II top bar, imperial scanner units, the Cristal theme, improved scanner reconnection, and media control fixes.\n- Restored upstream Settings styling and standard gear-button behavior while keeping the fork’s themes and theme controls.\n- Fixed Car theme previews that could hide the card name and Apply button.\n",
-  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.3",
-  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.3/StradaOSB-2.48.3.apk"
+  "version": "2.48.4",
+  "notes": "# B Launcher 2.48.4\n\n- New theme: Golden Gate. A full-screen map with a floating app bar, a glass panel with five tabs (music, maintenance, weather, apps and speed), a speed strip, and Clear, Balanced or Tinted glass.\n- Golden Gate's music tab can play from Bluetooth or from a folder or USB drive, with a song list.\n- The existing Cristal theme is unchanged.\n",
+  "url": "https://github.com/ahadbukhari/StradaOSB/releases/tag/v2.48.4",
+  "apk": "https://github.com/ahadbukhari/StradaOSB/releases/download/v2.48.4/StradaOSB-2.48.4.apk"
 }
