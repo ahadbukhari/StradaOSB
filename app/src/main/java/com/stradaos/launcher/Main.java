@@ -2034,6 +2034,8 @@ public class Main extends Activity {
         // con la barra lateral en pantallas que no son tan bajas (p. ej. 1024x600) las tarjetas crecen hasta llenar
         // el alto, en vez de dejar franjas vacías arriba y abajo
         if (sideDock && H / s > dh + 1) dh = H / s;
+        // GoldenGate: the map reaches the screen edges
+        if (GoldenGate.ID.equals(prefs.getString("premium_theme", null)) && H / s > dh + 1) dh = H / s;
         uiS = Math.min(W / 1024f, H / 600f);
         boardH = dh;
         ox = sideDock && railLeft ? RAIL + 8 : 0;   // la barra lateral, por defecto del lado del reproductor (el del conductor)
@@ -2085,6 +2087,9 @@ public class Main extends Activity {
         cardsClock = false; cdMaintBox = null; cdPlayerOuter = null; cdPlayerTab = null; cdPosTv = null; cdDurTv = null;
         cdVolTv = null; cdCityTv = null; cdTopWxTv = null; cdWxIc = null; cdMapShadow = null;
         if (cdAnim != null) { cdAnim.cancel(); cdAnim = null; }
+        ggClock = false; ggStripes = null; ggWave = null; ggBtChip = null; ggFolderChip = null; ggBars = null; ggMini = null; ggMaintBox = null; ggWxIc = null; ggWxTv = null;
+        ggWxDesc = null; ggWxDays = null; ggTopWx = null; ggTopIc = null;
+        if (ggAnim != null) { ggAnim.cancel(); ggAnim = null; }
         mgClock = false; mgGauge = null; mgStatusTv = null; mgMapCorners = null; mgWinCard = null; mgNavRow = null; mgWxIc = null; mgWxTv = null;
         mgWxDesc = null; mgWxHiLo = null; mgMaintTv = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
         if (mgLink != null) { mgLink.removeSurface(); mgLink = null; }
@@ -3828,7 +3833,7 @@ public class Main extends Activity {
         // Mirage Glass: la ventana muestra el mapa o el celular (sin el carrusel de video)
         // Cristal: el mapa llena la pantalla debajo de todo (tampoco va en el carrusel)
         final boolean crT = premium && Prem.cristal();
-        final boolean carousel = !(premium && (Prem.mirage() || Prem.prius())) && !crT && "both".equals(prefs.getString("center_card", "map"));
+        final boolean carousel = !(premium && (Prem.mirage() || Prem.goldenGate() || Prem.prius())) && !crT && "both".equals(prefs.getString("center_card", "map"));
         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
         final boolean ckPager = premium && Prem.cockpit();
         if (carousel || ckPager) {
@@ -3880,14 +3885,14 @@ public class Main extends Activity {
             card = crStage;
         }
         // fondo decorativo mientras no hay GPS; encima, el mapa en vivo (Faro: sin dibujo de relleno, el área queda limpia)
-        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));
+        if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, crT || (premium && Prem.goldenGate()) ? 0 : 20 * s), new FrameLayout.LayoutParams(-1, -1));
         if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); if (crT) return; buildAaCardRest(card); startCenterPager(); return; }
-        liveMap = new LiveMapView(this, s, (crT || Prem.studio()) ? 0 : 20 * s);
+        liveMap = new LiveMapView(this, s, (crT || Prem.studio() || (premium && Prem.goldenGate())) ? 0 : 20 * s);
         liveMap.soft = crT && SDK >= 21;
         card.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
         // Aurora: esquinas redondas de verdad sobre el fondo y el mapa un poco translúcido
         // (Mirage Glass: el mapa va nítido dentro del vidrio; sus esquinas las tapa Mirage.Corners)
-        if (premium && premBg != null && !Prem.mirage() && !crT && !Prem.studio()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
+        if (premium && premBg != null && !Prem.mirage() && !crT && !Prem.goldenGate() && !Prem.studio()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
         if (premium && Prem.faroFam()) { liveMap.setAttribution(14 * s, (Prem.cards() ? 82 : 70) * s); liveMap.setTone(Faro.mapTone(Prem.studio() ? false : MAP_LIGHT)); }
         // Cobalto: el mapa se difumina hasta donde empieza el reproductor (abajo, hacia las tarjetas, en vertical)
         if (premium && Prem.cob() && !mapOnly && premBg != null) liveMap.setFade(vertical ? 2 : 1, (vertical ? 150 : Math.max(260, mapW * 0.5f)) * s);
@@ -4051,7 +4056,7 @@ public class Main extends Activity {
         // 2.18: qué botones de conexión se ven (Reinaldo, MIGSGx #12). Con uno o ninguno, el clima usa el espacio libre.
         String cm = prefs.getString("conn_buttons", "both");
         // Carbono: Android Auto y CarPlay van en la barra de arriba (el reproductor y el clima flotan abajo del mapa)
-        boolean carbT = premium && (Prem.carb() || Prem.cards() || Prem.cockpit() || Prem.mirage() || Prem.prius());
+        boolean carbT = premium && (Prem.carb() || Prem.cards() || Prem.cockpit() || Prem.mirage() || Prem.goldenGate() || Prem.prius());
         boolean showAa = !carbT && ("both".equals(cm) || "aa".equals(cm)), showCp = !carbT && ("both".equals(cm) || "cp".equals(cm));
         int nBtn = (showAa ? 1 : 0) + (showCp ? 1 : 0);
         // Aurora con su cabecera: el clima ya tiene su tarjeta arriba (con «Solo mapa» vuelve al panel)
@@ -4072,7 +4077,7 @@ public class Main extends Activity {
         final View navBtn = circleIcon("map", nb, nb / 2, (CARD & 0x00FFFFFF) | 0xEB000000);
         place(card, navBtn, nbLeft ? 12 + insL : mapW - 12 - nb - insR, panelY - 12 - nb, nb, nb);
         clAdd(navBtn, nbLeft ? -1 : 1, true);
-        if (nbSize == 3 || faroT || appPanel != null || (premium && Prem.mirage())) navBtn.setVisibility(View.GONE);   // Faro / Panel: la tarjeta lleva su propio control
+        if (nbSize == 3 || faroT || appPanel != null || (premium && (Prem.mirage() || Prem.goldenGate()))) navBtn.setVisibility(View.GONE);   // Faro / Panel: la tarjeta lleva su propio control
         // 2.20 (Daniel): mini velocímetro sobre el mapa cuando la tarjeta del vehículo está oculta
         mapGauge = null;
         ctlTopEdge = 0; ctlBottomEdge = 9999;
@@ -4315,6 +4320,7 @@ public class Main extends Activity {
         renderCockpitWx();
         renderMirageWx();
         crRenderWx();
+        renderGoldenGateWx();
         if (panelWx == null) return;
         Weather.Now n = weatherNow;
         if (n == null) {
@@ -5673,6 +5679,7 @@ public class Main extends Activity {
         premHeadY = 60;
         if (Prem.cristal()) { cristalMetrics(); return; }
         if (Prem.mirage()) { mirageMetrics(); return; }
+        if (Prem.goldenGate()) { goldenGateMetrics(); return; }
         if (Prem.cockpit()) { cockpitMetrics(); return; }
         if (Prem.cards()) { cardsMetrics(); return; }
         if (Prem.carb()) { carbMetrics(); return; }
@@ -5749,6 +5756,7 @@ public class Main extends Activity {
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; carbMaintBox = null; carbRpm = null;
         if (Prem.cristal()) { buildCristal(); setGps(false, 0); return; }
         if (Prem.mirage()) { buildMirage(); setGps(false, 0); return; }
+        if (Prem.goldenGate()) { buildGoldenGate(); setGps(false, 0); return; }
         if (Prem.cockpit()) { buildCockpit(); setGps(false, 0); return; }
         if (Prem.cards()) { buildCards(); setGps(false, 0); return; }
         if (Prem.carb()) { buildCarbono(); setGps(false, 0); return; }
@@ -5761,6 +5769,651 @@ public class Main extends Activity {
         if (clActive && premWide && !mapOnly) buildAuroraRail();
         if (!noDock) buildPremiumDock();
         setGps(false, 0);
+    }
+
+    // ───────────────────────── "Golden Gate" theme ─────────────────────────
+    // Full-screen map, app rail on the driver's side (bottom bar in portrait) and a glass panel with five tabs that
+    // slides off screen. Views and colors: GoldenGate.java.
+
+    private static final float GG_RAIL = 92, GG_GAP = 12, GG_TABS = 56;
+    private static final float GG_R = 20, GG_R_IN = 12;
+    private static final int[] GG_TAB_ICONS = {-1, -2, Faro.I_CLOUD, Faro.I_APPS, -3};
+    private static final String[] GG_TAB_ASSETS = {"music_note", "build", null, null, "speed"};
+    private static final String[] GG_TAB_NAMES = {"Música", "Mantenimientos", "Clima", "Apps", "Velocidad"};
+
+    private boolean ggClock;
+    private GoldenGate.Stripes ggStripes;
+    private GoldenGate.Wave ggWave;
+    private TextView ggBtChip, ggFolderChip;
+    private GoldenGate.Bars ggBars;
+    private ImageView ggMini;
+    private LinearLayout ggMaintBox, ggWxDays;
+    private Faro.Icon ggWxIc, ggTopIc;
+    private TextView ggWxTv, ggWxDesc, ggTopWx;
+    private android.animation.ValueAnimator ggAnim;
+    private GoldenGate.Panel ggPanel;
+    private final List<View> ggPages = new ArrayList<View>();
+    private final List<View> ggTabBtns = new ArrayList<View>();
+    private View ggHandle, ggChip, ggRailGlass;
+    private int ggTab;
+    private float ggX, ggY, ggW, ggH, ggShown = 1;
+
+    private boolean ggRight() { return !vertical && "right".equals(prefs.getString("gg_side", "left")); }
+
+    private void goldenGateMetrics() {
+        float W0 = premW(), H = boardH;
+        premHeadH = 0;
+        premWide = false;
+        premPillH = 0;
+        dockTop = H;
+        mapX = 0; mapY = 0; mapW = W0; mapH = H;
+        cardH = H; rowY = 0; insL = insR = 0;
+        carX = audX = 16; audW = 248;
+        if (vertical) {
+            ggW = W0 - 2 * GG_GAP;
+            ggH = Math.min(shortVertical ? 470 : 600, H * 0.56f);
+            ggX = GG_GAP;
+            ggY = H - GG_RAIL - GG_GAP - ggH;
+        } else {
+            ggW = 360 + Math.min(70, ex / 5f);
+            ggH = H - 2 * GG_GAP;
+            ggX = ggRight() ? W0 - GG_RAIL - GG_GAP - ggW : GG_RAIL + GG_GAP;
+            ggY = GG_GAP;
+        }
+    }
+
+    private void buildGoldenGate() {
+        premHeadViews.clear();
+        faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; faroPillIc = null;
+        carbMaintBox = null; carbSetOpen = null;
+        cdMaintBox = null; cdPlayerOuter = null; cdPlayerTab = null; cdMapShadow = null;
+        cdPosTv = null; cdDurTv = null; cdVolTv = null; cdCityTv = null; cdTopWxTv = null; cdTopWxIc = null; cdTopWx = null;
+        cdWxIc = null; cdWxDays = null;
+        ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null; ckMapUi = null;
+        ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
+        topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
+        topNavPill = null; topNavIc = null; topNavDistTv = null;
+        aaBtnTv = null; aaSubTv = null; cpSubTv = null;
+        wifiIc = null; btIc = null; premTopRow = null; chipTv = null;
+        oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
+        greetTv = tv("", 13, MUTED, false);
+        speedTv = tv("0", 12, TEXT, true);
+        gpsDot = new View(this);
+        gpsTv = tv("GPS", 11, MUTED, false);
+        carTv = tv(prefs.getString("car_name", "Mi vehículo"), 13, MUTED, true);
+        float W0 = premW(), H = boardH;
+        GoldenGate.forget();
+        GoldenGate.level = Math.max(0, Math.min(2, prefs.getInt("gg_glass", 1)));
+        buildAaCard();
+        buildGoldenGateRail(W0, H);
+        buildGoldenGatePanel();
+        buildGoldenGateHandle(H);
+        buildGoldenGateOverMap(H);
+        board.setClipChildren(false);   // the glass shadows fall outside each sheet
+        ggShown = prefs.getBoolean("gg_hidden", false) ? 0 : 1;
+        applyGoldenGate();
+        updateOilBadge();
+        renderGoldenGateWx();
+        h.removeCallbacks(ggFrost);
+        h.postDelayed(ggFrost, 300);
+    }
+
+    /** Keeps the glass showing what is really behind it. Ends by itself when another theme is built. */
+    private final Runnable ggFrost = new Runnable() {
+        public void run() {
+            if (!(premium && Prem.goldenGate()) || ggPanel == null) return;
+            if (hasWindowFocus() && ggPanel.getRootView() != null && board != null && board.isShown()) {
+                View src = liveMap != null && liveMap.getVisibility() == View.VISIBLE ? liveMap : null;
+                if (src == null && mapCardView instanceof ViewGroup && ((ViewGroup) mapCardView).getChildCount() > 0)
+                    src = ((ViewGroup) mapCardView).getChildAt(0);
+                if (src != null && GoldenGate.capture(src, GoldenGate.base(LIGHT))) ggRepaintGlass();
+            }
+            h.postDelayed(this, SDK >= 24 ? 300 : 900);   // slower on old head units
+        }
+    };
+
+    private void ggRepaintGlass() {
+        for (View v : new View[]{ggRailGlass, ggPanel, ggHandle, ggChip, ggStripes}) if (v != null) v.invalidate();
+    }
+
+    private TextView ggTv(String t, float size, boolean muted, boolean medium) {
+        TextView v = tv(t, size, muted ? GoldenGate.muted(LIGHT) : GoldenGate.text(LIGHT), medium);
+        return v;
+    }
+
+    private void ggGlyph(FrameLayout box, View glyph, float size) {
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (size * s), (int) (size * s));
+        lp.gravity = Gravity.CENTER;
+        box.addView(glyph, lp);
+    }
+
+    /** One launcher slot as a colored circle (or the app's own icon). */
+    private View ggApp(final int i, float size) {
+        FrameLayout cell = new FrameLayout(this);
+        String t = dockTarget(i);
+        boolean appStyle = "apps".equals(prefs.getString("dock_style", "circle"));
+        Drawable appIc = t.startsWith("app:") ? appIcon(t.substring(4)) : appStyle ? fnAppIcon(t.substring(3)) : null;
+        FrameLayout dot = new FrameLayout(this);
+        if (appIc != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(appIc);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ggGlyph(dot, iv, size);
+        } else {
+            String id = t.startsWith("fn:") ? t.substring(3) : dockDefault(i);
+            dot.setBackground(round(GoldenGate.APP_COLORS[i % GoldenGate.APP_COLORS.length], size / 2));
+            if ("apps".equals(id)) { Faro.Icon fi = new Faro.Icon(this, Faro.I_APPS, 0xFFFFFFFF); fi.setStroke(2f); ggGlyph(dot, fi, size * 0.55f); }
+            else { ImageView iv = icon(dockFn(id)[2], size * 0.55f); iv.setColorFilter(0xFFFFFFFF); ggGlyph(dot, iv, size * 0.55f); }
+        }
+        ggGlyph(cell, dot, size);
+        cell.setContentDescription(dockName(i));
+        cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { runDock(i); } });
+        cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { dockMenu(i, null); return true; } });
+        return cell;
+    }
+
+    private void buildGoldenGateRail(float W0, float H) {
+        // a floating bar, lined up with the panel and the speed strip
+        float edge = 10;
+        float x = vertical ? GG_GAP : ggRight() ? W0 - GG_RAIL : edge, y = vertical ? H - GG_RAIL : GG_GAP;
+        float w = vertical ? W0 - 2 * GG_GAP : GG_RAIL - edge, hh = vertical ? GG_RAIL - edge : H - 2 * GG_GAP;
+        GoldenGate.Glass rail = new GoldenGate.Glass(this, s, GG_R, LIGHT);
+        ggRailGlass = rail;
+        place(board, rail, x, y, w, hh);
+        timeTv = ggTv("", 22, false, true);
+        timeTv.setGravity(Gravity.CENTER);
+        timeTv.setEllipsize(null);
+        dateTv = ggTv("", 11, true, false);
+        dateTv.setGravity(Gravity.CENTER);
+        ggClock = true;
+
+        FrameLayout apps = new FrameLayout(this);
+        Faro.Icon ai = new Faro.Icon(this, Faro.I_APPS, GoldenGate.text(LIGHT));
+        ai.setStroke(2f);
+        ggGlyph(apps, ai, 28);
+        apps.setContentDescription(I18n.t("Apps"));
+        apps.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openDrawer(); } });
+        FrameLayout gear = new FrameLayout(this);
+        ImageView gi = icon("settings", 26);
+        gi.setColorFilter(GoldenGate.text(LIGHT));
+        ggGlyph(gear, gi, 26);
+        gear.setContentDescription(I18n.t("Ajustes"));
+        settingsButton(gear);
+
+        float cell = 62;
+        if (vertical) {
+            place(rail, timeTv, 8, 20, 128, 32);
+            place(rail, dateTv, 8, 54, 128, 18);
+            float x0 = 144, room = w - x0 - 2 * cell - 8;
+            List<Integer> slots = ggRailSlots((int) (room / cell));
+            int n = slots.size();
+            for (int i = 0; i < n; i++) place(rail, ggApp(slots.get(i), 50), x0 + i * room / n, (hh - cell) / 2, room / n, cell);
+            place(rail, apps, w - 2 * cell - 4, (hh - cell) / 2, cell, cell);
+            place(rail, gear, w - cell - 4, (hh - cell) / 2, cell, cell);
+        } else {
+            place(rail, timeTv, 0, 16, w, 30);
+            place(rail, dateTv, 0, 48, w, 16);
+            float top = 76, bottom = hh - 2 * 56 - 8, room = bottom - top;
+            List<Integer> slots = ggRailSlots((int) (room / 60));
+            int n = slots.size();
+            for (int i = 0; i < n; i++) place(rail, ggApp(slots.get(i), 50), 0, top + i * room / n, w, room / n);
+            place(rail, apps, 0, hh - 2 * 56 - 4, w, 56);
+            place(rail, gear, 0, hh - 56 - 4, w, 56);
+        }
+    }
+
+    private List<Integer> ggRailSlots(int max) {
+        List<Integer> out = new ArrayList<Integer>();
+        for (int i = 0; !noDock && i < dockCount && out.size() < max; i++) {
+            String t = dockTarget(i);
+            if (t.startsWith("app:") || !"apps".equals(t.startsWith("fn:") ? t.substring(3) : dockDefault(i))) out.add(i);
+        }
+        return out;
+    }
+
+    private View ggTabGlyph(int i, int color) {
+        if (GG_TAB_ASSETS[i] != null) {
+            ImageView iv = icon(GG_TAB_ASSETS[i], 26);
+            iv.setColorFilter(color);
+            return iv;
+        }
+        Faro.Icon fi = new Faro.Icon(this, GG_TAB_ICONS[i], color);
+        fi.setStroke(2f);
+        return fi;
+    }
+
+    private void buildGoldenGatePanel() {
+        ggPages.clear();
+        ggTabBtns.clear();
+        ggPanel = new GoldenGate.Panel(this, s, GG_R, LIGHT, new GoldenGate.Swipe() {
+            public void onSwipe(int d) { goldenGateTab(ggTab + d, true); }
+        });
+        place(board, ggPanel, ggX, ggY, ggW, ggH);
+        float bw = (ggW - 16) / (GG_TAB_ICONS.length + 1);
+        for (int i = 0; i < GG_TAB_ICONS.length; i++) {
+            final int tab = i;
+            FrameLayout b = new FrameLayout(this);
+            ggGlyph(b, ggTabGlyph(i, GoldenGate.text(LIGHT)), 26);
+            b.setContentDescription(I18n.t(GG_TAB_NAMES[i]));
+            b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goldenGateTab(tab, true); } });
+            place(ggPanel, b, 8 + i * bw, 8, bw, GG_TABS - 8);
+            ggTabBtns.add(b);
+        }
+        FrameLayout hide = new FrameLayout(this);
+        TextView chevron = ggTv(vertical ? "⌄" : ggRight() ? "›" : "‹", 30, true, false);
+        chevron.setGravity(Gravity.CENTER);
+        hide.addView(chevron, new FrameLayout.LayoutParams(-1, -1));
+        hide.setContentDescription(I18n.t("Ocultar"));
+        hide.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goldenGateShow(false); } });
+        place(ggPanel, hide, 8 + GG_TAB_ICONS.length * bw, 8, bw, GG_TABS - 8);
+
+        float pw = ggW - 2 * GG_GAP, ph = ggH - GG_TABS - 8 - GG_GAP;
+        for (int i = 0; i < GG_TAB_ICONS.length; i++) {
+            FrameLayout page = new FrameLayout(this);
+            place(ggPanel, page, GG_GAP, GG_TABS + 8, pw, ph);
+            if (i == 0) buildGoldenGatePlayer(page, pw, ph);
+            else if (i == 1) buildGoldenGateMaintPage(page, pw, ph);
+            else if (i == 2) buildGoldenGateWeatherPage(page, pw, ph);
+            else if (i == 3) buildGoldenGateAppsPage(page, pw, ph);
+            else buildGoldenGateSpeedPage(page, pw, ph);
+            ggPages.add(page);
+        }
+        goldenGateTab(prefs.getInt("gg_tab", 0), false);
+    }
+
+    private void goldenGateTab(int tab, boolean animate) {
+        int n = ggPages.size();
+        if (n == 0) return;
+        int to = ((tab % n) + n) % n;
+        int dir = tab >= ggTab ? 1 : -1;
+        ggTab = to;
+        prefs.edit().putInt("gg_tab", to).apply();
+        for (int i = 0; i < n; i++) {
+            View page = ggPages.get(i);
+            page.animate().cancel();
+            page.setVisibility(i == to ? View.VISIBLE : View.INVISIBLE);
+            page.setTranslationX(0);
+            page.setAlpha(1);
+            View btn = ggTabBtns.get(i);
+            btn.setBackground(i == to ? round((RED & 0x00FFFFFF) | 0x66000000, GG_R_IN) : null);
+            btn.setSelected(i == to);
+        }
+        if (animate) {
+            View page = ggPages.get(to);
+            page.setTranslationX(dir * 60 * s);
+            page.setAlpha(0);
+            page.animate().translationX(0).alpha(1).setDuration(320).setInterpolator(new android.view.animation.OvershootInterpolator(1.4f));
+            ggPanel.setShine(to / (float) (n - 1));
+        }
+    }
+
+    private void buildGoldenGatePlayer(FrameLayout page, float w, float hh) {
+        if (!showPlayer) { clearPlayerViews(); ggEmpty(page, w, hh, "Reproductor oculto"); return; }
+        Mirage.Cover cov = new Mirage.Cover(this, s, asset("ic/music_note.png"), false, GG_R_IN, RED);
+        page.addView(cov, new FrameLayout.LayoutParams(-1, -1));
+        playerArt = cov;
+        int white = 0xFFFFFFFF;
+        trackTv = tv("Nada sonando", 23, white, true);
+        trackTv.setShadowLayer(4 * s, 0, s, 0xB0000000);
+        artistTv = tv("Radio, Bluetooth o USB", 15, 0xE6FFFFFF, false);
+        artistTv.setShadowLayer(4 * s, 0, s, 0xB0000000);
+        sourceTv = tv("", 11, 0xB3FFFFFF, true);
+        timePosTv = tv("", 12, 0xDBFFFFFF, false);
+        ggWave = new GoldenGate.Wave(this, s, RED);
+        faroBar = ggWave;
+        cdPosTv = tv("", 12, 0xE6FFFFFF, false);
+        cdDurTv = tv("", 12, 0xE6FFFFFF, false);
+        cdDurTv.setGravity(Gravity.RIGHT);
+        float big = 72, side = 60, ctlY = hh - 14 - big, lineY = ctlY - 14 - 16 - 22;
+        place(page, trackTv, 18, lineY - 6 - 20 - 30, w - 36, 30);
+        place(page, artistTv, 18, lineY - 6 - 20, w - 36, 20);
+        place(page, ggWave, 14, lineY, w - 28, 22);
+        place(page, cdPosTv, 18, lineY + 22, 70, 16);
+        place(page, cdDurTv, w - 18 - 70, lineY + 22, 70, 16);
+        FrameLayout prev = mgCtlBtn(Faro.I_PREV, side, 34, true), next = mgCtlBtn(Faro.I_NEXT, side, 34, true);
+        FrameLayout play = new FrameLayout(this);
+        play.setBackground(round(RED, big / 2));
+        playIc = new ImageView(this);
+        playIc.setImageBitmap(asset("ic/play_arrow.png"));
+        playIc.setColorFilter(white);
+        ggGlyph(play, playIc, 38);
+        prev.setContentDescription(I18n.t("Anterior"));
+        play.setContentDescription(I18n.t("Reproducir o pausar"));
+        next.setContentDescription(I18n.t("Siguiente"));
+        prev.setOnClickListener(ggMedia(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        play.setOnClickListener(ggMedia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        next.setOnClickListener(ggMedia(KeyEvent.KEYCODE_MEDIA_NEXT));
+        buildGoldenGateSources(page, w);
+        place(page, prev, w / 2 - big / 2 - 26 - side, ctlY + (big - side) / 2, side, side);
+        place(page, play, w / 2 - big / 2, ctlY, big, big);
+        place(page, next, w / 2 + big / 2 + 26, ctlY + (big - side) / 2, side, side);
+        cov.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+        cov.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
+        renderTrack();
+    }
+
+    /** Where the music comes from: Bluetooth, or a folder on the unit or a USB drive; plus its song list. */
+    private void buildGoldenGateSources(FrameLayout page, float w) {
+        float side = 46, gap = 8, x = 12, y = 12, chip = (w - 2 * x - 2 * side - 3 * gap) / 2;
+        ggBtChip = ggChip("Bluetooth");
+        ggBtChip.setOnClickListener(v -> useBluetoothMusic());
+        place(page, ggBtChip, x, y, chip, side);
+        ggFolderChip = ggChip("USB / Folder");
+        ggFolderChip.setOnClickListener(v -> useFolderMusic());
+        place(page, ggFolderChip, x + chip + gap, y, chip, side);
+        FrameLayout songs = ggRound("dehaze", "Folder songs");
+        songs.setOnClickListener(v -> browsePriusSongs());
+        place(page, songs, w - x - 2 * side - gap, y, side, side);
+        FrameLayout change = ggRound("folder", "Choose another folder");
+        change.setOnClickListener(v -> pickPriusFolder());
+        place(page, change, w - x - side, y, side, side);
+    }
+
+    private TextView ggChip(String label) {
+        TextView t = tv(label, 14, 0xFFFFFFFF, true);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine();
+        return t;
+    }
+
+    private FrameLayout ggRound(String asset, String description) {
+        FrameLayout box = new FrameLayout(this);
+        box.setBackground(round(0x66000000, GG_R_IN));
+        ImageView iv = icon(asset, 22);
+        iv.setColorFilter(0xFFFFFFFF);
+        ggGlyph(box, iv, 22);
+        box.setContentDescription(description);
+        return box;
+    }
+
+    private void ggSourceButtons() {
+        if (ggBtChip == null) return;
+        ggBtChip.setBackground(round(priusFolderSource ? 0x66000000 : RED, GG_R_IN));
+        ggFolderChip.setBackground(round(priusFolderSource ? RED : 0x66000000, GG_R_IN));
+        ggBtChip.setSelected(!priusFolderSource);
+        ggFolderChip.setSelected(priusFolderSource);
+    }
+
+    private View.OnClickListener ggMedia(final int code) {
+        final View.OnClickListener external = mediaClick(code);
+        return v -> {
+            if (!priusFolderSource) external.onClick(v);
+            else if (priusLoadedFolder == null || priusFolderMusic == null) useFolderMusic();
+            else if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) priusFolderMusic.toggle();
+            else priusFolderMusic.skip(code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 1);
+        };
+    }
+
+    private void renderGoldenGateFolder() {
+        boolean loaded = priusLoadedFolder != null && priusFolderMusic != null;
+        boolean on = loaded && priusFolderMusic.playing();
+        trackTv.setText(loaded ? priusFolderMusic.title() : priusFolderStatus);
+        artistTv.setText(loaded ? priusFolderMusic.state() : "USB / Folder");
+        sourceTv.setText("");
+        playerArt.setArt(null);
+        playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+        ggWave.setPlaying(on);
+        if (ggBars != null) ggBars.setPlaying(on);
+        if (ggMini != null) ggMini.setImageBitmap(null);
+        updateGoldenGateFolderProgress();
+    }
+
+    private void updateGoldenGateFolderProgress() {
+        int at = priusFolderMusic != null ? priusFolderMusic.position() : -1;
+        int total = priusFolderMusic != null ? priusFolderMusic.duration() : -1;
+        ggWave.set(at >= 0 && total > 0 ? at / (float) total : -1);
+        cdPosTv.setText(at >= 0 && total > 0 ? fmt(at) : "");
+        cdDurTv.setText(total > 0 ? fmt(total) : "");
+    }
+
+    private void ggEmpty(FrameLayout page, float w, float hh, String text) {
+        TextView t = ggTv(text, 16, true, false);
+        t.setGravity(Gravity.CENTER);
+        place(page, t, 0, hh / 2 - 20, w, 40);
+    }
+
+    private void buildGoldenGateMaintPage(FrameLayout page, float w, float hh) {
+        TextView head = ggTv("Mantenimientos", 18, false, true);
+        place(page, head, 6, 8, w - 12, 26);
+        ggMaintBox = new LinearLayout(this);
+        ggMaintBox.setOrientation(LinearLayout.VERTICAL);
+        place(page, ggMaintBox, 0, 42, w, hh - 42);
+        renderGoldenGateMaint();
+    }
+
+    private void renderGoldenGateMaint() {
+        if (ggMaintBox == null) return;
+        ggMaintBox.removeAllViews();
+        List<String[]> rows = new ArrayList<String[]>();
+        if (oilOn()) {
+            float left = oilNextKm() - odoKm();
+            rows.add(new String[]{"water_drop", I18n.t("Cambio de aceite"), Math.round(toUnit(left)) <= 0 ? I18n.t("¡Ya toca!") : fmtDist(left)});
+        }
+        for (org.json.JSONObject o : maint()) {
+            if (rows.size() >= 5) break;
+            rows.add(new String[]{taskIcon(o), taskName(o), taskFrac(o) <= 0 ? I18n.t("¡Ya toca!") : taskLeftText(o)});
+        }
+        if (rows.isEmpty()) rows.add(new String[]{"build", I18n.t("Sin mantenimientos programados"), ""});
+        for (String[] r : rows) {
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(round(GoldenGate.soft(LIGHT), GG_R_IN));
+            row.setPadding((int) (14 * s), 0, (int) (14 * s), 0);
+            ImageView iv = icon(r[0], 22);
+            iv.setColorFilter(GoldenGate.text(LIGHT));
+            row.addView(iv, new LinearLayout.LayoutParams((int) (22 * s), (int) (22 * s)));
+            TextView name = ggTv(r[1], 15, false, false);
+            name.setPadding((int) (12 * s), 0, (int) (8 * s), 0);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView left = ggTv(r[2], 15, false, true);
+            if (I18n.t("¡Ya toca!").equals(r[2])) left.setTextColor(0xFFFF6B5A);
+            row.addView(left);
+            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_MAINT); } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, (int) (58 * s));
+            lp.bottomMargin = (int) (8 * s);
+            ggMaintBox.addView(row, lp);
+        }
+    }
+
+    private void buildGoldenGateWeatherPage(FrameLayout page, float w, float hh) {
+        ggWxIc = new Faro.Icon(this, Faro.I_CLOUD, GoldenGate.text(LIGHT));
+        ggWxIc.setStroke(1.5f);
+        place(page, ggWxIc, w - 104, 14, 88, 88);
+        ggWxTv = ggTv("--°", 58, false, true);
+        place(page, ggWxTv, 8, 12, w - 120, 70);
+        ggWxDesc = ggTv("", 16, true, false);
+        place(page, ggWxDesc, 10, 84, w - 20, 24);
+        ggWxDays = new LinearLayout(this);
+        ggWxDays.setOrientation(LinearLayout.VERTICAL);
+        place(page, ggWxDays, 0, 122, w, hh - 122);
+        page.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+    }
+
+    private void renderGoldenGateWx() {
+        if (!(premium && Prem.goldenGate())) return;
+        Weather.Now n = prefs.getBoolean("weather_on", true) ? weatherNow : null;
+        if (ggTopWx != null) {
+            ggTopWx.setText(n != null ? deg(n.temp) : "--°");
+            ggTopIc.set(n != null ? Faro.weatherIcon(n.code, n.day) : Faro.I_CLOUD);
+        }
+        if (ggWxTv == null) return;
+        ggWxIc.set(n != null ? Faro.weatherIcon(n.code, n.day) : Faro.I_CLOUD);
+        ggWxDays.removeAllViews();
+        if (n == null) {
+            ggWxTv.setText("--°");
+            ggWxDesc.setText(I18n.t(!prefs.getBoolean("weather_on", true) ? "Clima apagado" : Double.isNaN(wLat) ? "Esperando la ubicación…" : "Cargando…"));
+            return;
+        }
+        ggWxTv.setText(deg(n.temp));
+        ggWxDesc.setText((n.city != null ? n.city + " · " : "") + I18n.t(Weather.describe(n.code)));
+        for (int i = 0; i < n.days.size() && i < 4; i++) {
+            Weather.Day d = n.days.get(i);
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding((int) (10 * s), 0, (int) (10 * s), 0);
+            String day = d.date;
+            try {
+                day = I18n.sdf("EEEE").format(new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).parse(d.date));
+                day = day.substring(0, 1).toUpperCase(I18n.loc) + day.substring(1);
+            } catch (Exception e) { Guard.log("Golden Gate: forecast date " + d.date + ": " + e); }
+            row.addView(ggTv(day, 15, false, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            Faro.Icon ic = new Faro.Icon(this, Faro.weatherIcon(d.code, true), GoldenGate.text(LIGHT));
+            row.addView(ic, new LinearLayout.LayoutParams((int) (24 * s), (int) (24 * s)));
+            TextView t = ggTv(deg(d.hi) + " / " + deg(d.lo), 15, false, true);
+            t.setGravity(Gravity.RIGHT);
+            row.addView(t, new LinearLayout.LayoutParams((int) (92 * s), -2));
+            ggWxDays.addView(row, new LinearLayout.LayoutParams(-1, (int) (44 * s)));
+        }
+    }
+
+    private void buildGoldenGateAppsPage(FrameLayout page, float w, float hh) {
+        int n = dockCount, cols = 3, rows = (n + cols - 1) / cols;
+        float cw = w / cols, ch = Math.min(116, hh / rows);
+        for (int i = 0; i < n; i++) {
+            float x = cw * (i % cols), y = 6 + ch * (i / cols);
+            place(page, ggApp(i, Math.min(64, ch - 30)), x, y, cw, ch - 22);
+            TextView name = ggTv(dockName(i), 12.5f, false, false);
+            name.setGravity(Gravity.CENTER);
+            place(page, name, x + 2, y + ch - 24, cw - 4, 18);
+        }
+    }
+
+    private void buildGoldenGateSpeedPage(FrameLayout page, float w, float hh) {
+        float gh = Math.min(w, hh - 130);
+        mgSpeedHead = ggTv(I18n.t("Velocidad") + " · GPS", 15, true, true);
+        place(page, mgSpeedHead, 8, 8, w - 16, 20);
+        mgGauge = new Mirage.Speed(this, s);
+        mgGauge.setTheme(LIGHT, RED, GoldenGate.text(LIGHT), GoldenGate.muted(LIGHT));
+        mgGauge.setUnit(useMph());
+        int mode = prefs.getInt("speedo", 2);
+        mgGauge.setMode(mode < 0 || mode > 2 ? 2 : mode);
+        if (!carSpeed) mgGauge.setAlpha(0.35f);
+        place(page, mgGauge, 0, 32, w, gh);
+        LinearLayout tools = new LinearLayout(this);
+        tools.setGravity(Gravity.CENTER);
+        addObdBtn(tools);
+        if (obdBtnIc != null) {
+            obdBtnIc.setColorFilter(GoldenGate.text(LIGHT));
+            place(page, tools, w - 52, 0, 48, 34);
+        }
+        obdBarAttach(page, new View[0], null, w, hh - 92, 88, true);
+        if (obdBar != null) obdBar.setColors(GoldenGate.text(LIGHT), GoldenGate.muted(LIGHT));
+    }
+
+    /** What stays on screen while the panel is hidden: cover, equalizer and an arrow to bring it back. */
+    private void buildGoldenGateHandle(float H) {
+        GoldenGate.Glass tab = new GoldenGate.Glass(this, s, GG_R, LIGHT);
+        float w = vertical ? 172 : 62, hh = vertical ? 56 : 160;
+        ggMini = new ImageView(this);
+        ggMini.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        ggMini.setBackground(round(GoldenGate.soft(LIGHT), 10));
+        ggMini.setImageBitmap(curArt);
+        ggBars = new GoldenGate.Bars(this, RED);
+        TextView chevron = ggTv(vertical ? "⌃" : ggRight() ? "‹" : "›", 28, false, false);
+        chevron.setGravity(Gravity.CENTER);
+        if (vertical) {
+            place(tab, ggMini, 12, 8, 40, 40);
+            place(tab, ggBars, 66, 18, 28, 22);
+            place(tab, chevron, 108, 4, 52, 48);
+            place(board, tab, (premW() - w) / 2, H - GG_RAIL - hh - 8, w, hh);
+        } else {
+            place(tab, ggMini, 9, 10, 44, 44);
+            place(tab, ggBars, 17, 68, 28, 24);
+            place(tab, chevron, 0, 104, w, 48);
+            place(board, tab, ggRight() ? premW() - GG_RAIL - 8 - w : GG_RAIL + 8, (H - hh) / 2, w, hh);
+        }
+        tab.setContentDescription(I18n.t("Mostrar el panel"));
+        tab.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { goldenGateShow(true); } });
+        ggHandle = tab;
+    }
+
+    /** Weather and connectivity at the top of the map, speed ticks at the bottom. */
+    private void buildGoldenGateOverMap(float H) {
+        LinearLayout chip = new GoldenGate.Chip(this, s, GG_R, LIGHT);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setPadding((int) (12 * s), 0, (int) (6 * s), 0);
+        ggTopIc = new Faro.Icon(this, Faro.I_CLOUD, GoldenGate.text(LIGHT));
+        chip.addView(ggTopIc, new LinearLayout.LayoutParams((int) (24 * s), (int) (24 * s)));
+        ggTopWx = ggTv("--°", 18, false, true);
+        ggTopWx.setPadding((int) (8 * s), 0, (int) (10 * s), 0);
+        chip.addView(ggTopWx);
+        if (prefs.getBoolean("status_icons", true)) {
+            wifiIc = statusIcon(chip, "wifi", new Runnable() { public void run() { toggleWifi(); } },
+                new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
+            btIc = statusIcon(chip, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
+                new Runnable() { public void run() {
+                    openSettingsPage(Settings.ACTION_BLUETOOTH_SETTINGS, new Runnable() { public void run() { openSlot(1); } });
+                } });
+            if (LIGHT) { wifiIc.setColorFilter(GoldenGate.text(true)); btIc.setColorFilter(GoldenGate.text(true)); }
+        }
+        ggTopWx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, (int) (48 * s));
+        lp.gravity = Gravity.TOP | Gravity.RIGHT;
+        lp.topMargin = (int) (GG_GAP * s);
+        board.addView(chip, lp);
+        ggChip = chip;
+        ggStripes = new GoldenGate.Stripes(this, s, LIGHT, RED);
+        place(board, ggStripes, 0, 0, 200, 78);
+        if (!carSpeed) ggStripes.setVisibility(View.GONE);
+    }
+
+    /** Places everything that depends on how much of the map the panel leaves free (ggShown: 0 hidden … 1 open). */
+    private void applyGoldenGate() {
+        if (ggPanel == null) return;
+        float W0 = premW(), H = boardH, k = ggShown;
+        float away = vertical ? H - ggY : ggRight() ? W0 - ggX : -(ggX + ggW);
+        if (vertical) ggPanel.setTranslationY((1 - k) * away * s);
+        else ggPanel.setTranslationX((1 - k) * away * s);
+        ggPanel.setVisibility(k <= 0.001f ? View.INVISIBLE : View.VISIBLE);
+        ggHandle.setAlpha(Math.max(0, Math.min(1, 1 - k * 3)));
+        ggHandle.setVisibility(k < 0.3f ? View.VISIBLE : View.GONE);
+
+        float q = Math.max(0, Math.min(1, k));
+        float left = 0, right = W0, bottom = H;
+        if (vertical) bottom = H - GG_RAIL - GG_GAP - q * (ggH + GG_GAP) - (1 - q) * 64;
+        else {
+            float closed = GG_RAIL + 8 + 62, open = GG_RAIL + GG_GAP + ggW;
+            float used = closed + (open - closed) * q;
+            if (ggRight()) right = W0 - used;
+            else left = used;
+            bottom = H - GG_GAP;
+        }
+        float sw = Math.min(520, right - left - 2 * GG_GAP), sh = 78;
+        FrameLayout.LayoutParams slp = (FrameLayout.LayoutParams) ggStripes.getLayoutParams();
+        slp.width = (int) (sw * s);
+        slp.height = (int) (sh * s);
+        slp.leftMargin = (int) ((left + (right - left - sw) / 2) * s);
+        slp.topMargin = (int) ((bottom - sh) * s);
+        ggStripes.setLayoutParams(slp);
+        FrameLayout.LayoutParams clp = (FrameLayout.LayoutParams) ggChip.getLayoutParams();
+        clp.rightMargin = (int) ((W0 - right + GG_GAP) * s);
+        ggChip.setLayoutParams(clp);
+        if (mapTagBox != null) mapTagBox.setTranslationX((left + GG_GAP - 16) * s);
+        if (navHud != null) {
+            FrameLayout.LayoutParams nlp = (FrameLayout.LayoutParams) navHud.getLayoutParams();
+            nlp.leftMargin = (int) ((left + GG_GAP) * s);
+            nlp.topMargin = (int) (72 * s);
+            nlp.width = (int) (Math.min(520, right - left - 2 * GG_GAP) * s);
+            navHud.setLayoutParams(nlp);
+        }
+        ggRepaintGlass();
+        if (liveMap != null) liveMap.setHoleFocus(left * s, 0, right * s, (bottom - (carSpeed ? sh : 0)) * s);
+    }
+
+    private void goldenGateShow(boolean show) {
+        prefs.edit().putBoolean("gg_hidden", !show).apply();
+        if (ggAnim != null) ggAnim.cancel();
+        ggAnim = android.animation.ValueAnimator.ofFloat(ggShown, show ? 1 : 0);
+        ggAnim.setDuration(show ? 420 : 300);
+        ggAnim.setInterpolator(show ? new android.view.animation.OvershootInterpolator(0.8f) : new android.view.animation.AccelerateDecelerateInterpolator());
+        ggAnim.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+            public void onAnimationUpdate(android.animation.ValueAnimator a) {
+                ggShown = (Float) a.getAnimatedValue();
+                if (ggPanel != null) ggPanel.setShine(Math.max(0, Math.min(1, ggShown)));
+                applyGoldenGate();
+            }
+        });
+        ggAnim.start();
     }
 
     // ───────────────────────── tema premium «Cobalto» (2.24) ─────────────────────────
@@ -6696,34 +7349,13 @@ public class Main extends Activity {
         setPriusButtonIcon(priusBluetoothButton, "bluetooth", expanded ? 26 : 13);
         place(card, priusBluetoothButton, expanded ? inset : w - 2 * source - 16,
             sourceY, source, sourceHeight);
-        priusBluetoothButton.setOnClickListener(v -> {
-            final int request = ++priusFolderRequest;
-            if (priusFolderScan != null) priusFolderScan.interrupt();
-            priusFolderSource = false;
-            if (priusFolderMusic != null) priusFolderMusic.stop();
-            renderPriusMusic();
-            if (priusHasBluetoothMetadata()) {
-                if (!Boolean.TRUE.equals(playingState)) {
-                    if (!Boolean.FALSE.equals(playingState) || !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
-                        sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
-                }
-            }
-            else if (openBtAudioApp(true)) h.postDelayed(() -> {
-                if (request == priusFolderRequest && !priusFolderSource)
-                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
-            }, 800);
-        });
+        priusBluetoothButton.setOnClickListener(v -> useBluetoothMusic());
 
         priusFolderButton = priusSourceButton("Folder");
         setPriusButtonIcon(priusFolderButton, "folder", expanded ? 26 : 14);
         place(card, priusFolderButton, expanded ? w - inset - source : w - source - 10,
             sourceY, source, sourceHeight);
-        priusFolderButton.setOnClickListener(v -> {
-            Uri saved = priusSelectedFolder();
-            if (saved == null) pickPriusFolder();
-            else if (priusFolderSource && saved.equals(priusLoadedFolder)) priusFolderMusic.resume();
-            else loadPriusFolder(saved);
-        });
+        priusFolderButton.setOnClickListener(v -> useFolderMusic());
         if (Prem.studio()) {
             float actionWidth = expanded ? source : (w - 26) / 2;
             TextView songs = priusSourceButton("Folder songs");
@@ -6748,6 +7380,37 @@ public class Main extends Activity {
             });
         }
         renderPriusMusic();
+    }
+
+    private void useBluetoothMusic() {
+        final int request = ++priusFolderRequest;
+        if (priusFolderScan != null) priusFolderScan.interrupt();
+        priusFolderSource = false;
+        if (priusFolderMusic != null) priusFolderMusic.stop();
+        folderMusicChanged();
+        if (priusHasBluetoothMetadata()) {
+            if (!Boolean.TRUE.equals(playingState)) {
+                if (!Boolean.FALSE.equals(playingState) || !sendBtCommand(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, true))
+                    sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+            }
+        }
+        else if (openBtAudioApp(true)) h.postDelayed(() -> {
+            if (request == priusFolderRequest && !priusFolderSource)
+                sendMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY);
+        }, 800);
+    }
+
+    private void useFolderMusic() {
+        Uri saved = priusSelectedFolder();
+        if (saved == null) pickPriusFolder();
+        else if (priusFolderSource && saved.equals(priusLoadedFolder)) priusFolderMusic.resume();
+        else loadPriusFolder(saved);
+    }
+
+    /** The folder player or its loading state changed: repaint whichever player is on screen. */
+    private void folderMusicChanged() {
+        renderPriusMusic();
+        if (premium && Prem.goldenGate()) renderTrack();
     }
 
     private void styleStudioGlyph(TextView button, boolean active, float diameter) {
@@ -6928,7 +7591,7 @@ public class Main extends Activity {
         priusLoadedFolder = null;
         priusFolderStatus = "Loading folder";
         if (priusFolderMusic != null) priusFolderMusic.stop();
-        renderPriusMusic();
+        folderMusicChanged();
         if (priusFolderScan != null) priusFolderScan.interrupt();
         priusFolderScan = new Thread(() -> {
             List<FolderMusic.Song> songs;
@@ -6937,7 +7600,7 @@ public class Main extends Activity {
                 h.post(() -> {
                     if (request != priusFolderRequest || isFinishing()) return;
                     priusFolderStatus = "Folder access lost";
-                    renderPriusMusic();
+                    folderMusicChanged();
                     toast("Choose the folder again to restore access");
                 });
                 return;
@@ -6947,16 +7610,16 @@ public class Main extends Activity {
                 if (request != priusFolderRequest || isFinishing()) return;
                 if (found.isEmpty()) {
                     priusFolderStatus = "No readable audio files";
-                    renderPriusMusic();
+                    folderMusicChanged();
                     toast("No readable audio files in this folder");
                     return;
                 }
-                if (priusFolderMusic == null) priusFolderMusic = new FolderMusic(this, this::renderPriusMusic);
+                if (priusFolderMusic == null) priusFolderMusic = new FolderMusic(this, this::folderMusicChanged);
                 priusFolderMusic.setSongs(found, prefs.getBoolean(FOLDER_SHUFFLE_PREF, false));
                 priusLoadedFolder = uri;
                 if (browse) {
-                    renderPriusMusic();
-                    if (Prem.studio() && studioTab == CarStudioTabs.Tab.MUSIC) showPriusSongs();
+                    folderMusicChanged();
+                    if ((Prem.studio() && studioTab == CarStudioTabs.Tab.MUSIC) || (premium && Prem.goldenGate())) showPriusSongs();
                 } else {
                     pauseBluetoothForFolder();
                     priusFolderMusic.play();
@@ -7350,6 +8013,7 @@ public class Main extends Activity {
     private void renderFaroMaint() {
         if (crMaintBox != null) { crRenderMaint(); return; }
         if (mgMaintTv != null) { renderMirageMaint(); return; }
+        if (ggMaintBox != null) { renderGoldenGateMaint(); return; }
         if (ckMaintBox != null) { renderCockpitMaint(); return; }
         if (cdMaintBox != null) { renderCardsMaint(); return; }
         if (carbMaintBox != null) { renderCarbMaint(); return; }
@@ -13364,6 +14028,7 @@ public class Main extends Activity {
         if (Cards.ID.equals(id)) { Cards.Thumb t = new Cards.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Cockpit.ID.equals(id)) { Cockpit.Thumb t = new Cockpit.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (LiteTheme.byId(id) != null) { LiteTheme.Thumb t = new LiteTheme.Thumb(this, s, portrait, light, LiteTheme.byId(id)); t.selected = sel; return t; }
+        if (GoldenGate.ID.equals(id)) { GoldenGate.Thumb t = new GoldenGate.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Mirage.ID.equals(id)) { Mirage.Thumb t = new Mirage.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Cristal.ID.equals(id)) { Cristal.Thumb t = new Cristal.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         Aurora.Thumb t = new Aurora.Thumb(this, s, portrait, light); t.selected = sel; return t;
@@ -15308,13 +15973,13 @@ public class Main extends Activity {
         String fmt = prefs.getString("clock", "auto");
         boolean h24 = "24".equals(fmt) || ("auto".equals(fmt) && android.text.format.DateFormat.is24HourFormat(this));
         timeTv.setText(I18n.sdf(h24 ? "HH:mm" : "h:mm a").format(now));
-        if ((cardsClock || ckClock || mgClock) && !h24) {
+        if ((cardsClock || ckClock || mgClock || ggClock) && !h24) {
             // Premium Cards: la hora llena la tarjeta; «a. m.»/«PM» en pequeño para que quepa (Sport Cockpit: un poco)
             String tt = timeTv.getText().toString();
             int sp = tt.indexOf(' ');
             if (sp > 0) {
                 android.text.SpannableString ss = new android.text.SpannableString(tt);
-                ss.setSpan(new android.text.style.RelativeSizeSpan(cardsClock ? 0.34f : mgClock ? 0.37f : 0.75f), sp, tt.length(), 0);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(cardsClock ? 0.34f : mgClock || ggClock ? 0.37f : 0.75f), sp, tt.length(), 0);
                 timeTv.setText(ss);
             }
         }
@@ -15325,7 +15990,7 @@ public class Main extends Activity {
             if (!h24 && sp > 0) { timeTv.setText(tt.substring(0, sp)); crAmTv.setText(tt.substring(sp + 1)); }
             else crAmTv.setText(I18n.sdf("EEE d").format(now));
         }
-        String d = I18n.sdf(ckClock || mgClock || (vertical && !(premium && !mapOnly)) || (obdShortDate && obdBarOn()) ? "EEE d MMM" : I18n.datePattern()).format(now);
+        String d = I18n.sdf(ckClock || mgClock || ggClock || (vertical && !(premium && !mapOnly)) || (obdShortDate && obdBarOn()) ? "EEE d MMM" : I18n.datePattern()).format(now);
         dateTv.setText(d.substring(0, 1).toUpperCase(I18n.loc) + d.substring(1));
         greetTv.setText(greetingText());
     }
@@ -15665,6 +16330,7 @@ public class Main extends Activity {
         if (crStripV != null) crStripV.setSpeed(kmh < 2 ? 0 : v, ok);
         if (crBig != null) crBig.setSpeed(kmh < 2 ? 0 : v, ok);
         crLimit();
+        if (ggStripes != null) ggStripes.set(kmh < 2 ? 0 : v, ok, useMph(), limitShown());
         if (mgSpeedHead != null) mgSpeedHead.setText(I18n.t("Velocidad") + " · " + (fromObd ? "OBD" : "GPS"));
         if (ckGauge != null) {
             ckGauge.setSpeed(kmh < 2 ? 0 : v, ok);
@@ -16329,6 +16995,10 @@ public class Main extends Activity {
     private void renderTrack() {
         renderPriusMusic();
         if (trackTv == null) return;
+        if (ggWave != null) {
+            ggSourceButtons();
+            if (priusFolderSource) { renderGoldenGateFolder(); return; }
+        }
         if (curTitle == null && curArtist == null) {
             notifHint = wantsNotifAccess();
             trackTv.setText(I18n.t(notifHint ? "Música sonando" : "Nada sonando"));
@@ -16355,6 +17025,9 @@ public class Main extends Activity {
             playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
             if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
             crPlaying();
+            if (ggWave != null) ggWave.setPlaying(on);
+            if (ggBars != null) ggBars.setPlaying(on);
+            if (ggMini != null) ggMini.setImageBitmap(curArt);
         }
     }
 
@@ -16416,6 +17089,7 @@ public class Main extends Activity {
 
     private void updateProgress() {
         updateCardsVol();
+        if (ggWave != null && priusFolderSource) { updateGoldenGateFolderProgress(); return; }
         if (cdPosTv != null) {
             boolean has = playerArt != null && (curTitle != null || curArtist != null) && durMs > 0;
             cdPosTv.setText(has && posKnown ? fmt(currentPos()) : "");
@@ -18354,6 +19028,8 @@ public class Main extends Activity {
             else if ("center_card".equals(opt)) r = "Con {} la ventana muestra el mapa o tu celular";
             return r == null ? null : r.replace("{}", Prem.name(id));
         }
+        if (GoldenGate.ID.equals(id) && ("player_side".equals(opt) || "nav_btn".equals(opt)))
+            return ("nav_btn".equals(opt) ? "Con {} se navega con «Ir a…» del mapa" : "Con {} las tarjetas tienen un lugar fijo").replace("{}", Prem.name(id));
         if ("player_side".equals(opt)) r = cb ? "Con {} el reproductor va sobre el mapa" : au || cob || fa ? "Con {} las tarjetas tienen un lugar fijo" : null;
         else if ("show_player".equals(opt)) r = au || cob ? "Con {} las tarjetas tienen un lugar fijo" : null;
         else if ("show_car".equals(opt)) r = au || cob ? "Con {} las tarjetas tienen un lugar fijo" : fa || cb ? "{} siempre muestra tu vehículo" : "{} no tiene tarjeta del vehículo";
@@ -19031,6 +19707,18 @@ public class Main extends Activity {
             if (SDK >= 31) toggle(pn, "Vidrio en vivo", "El mapa se desenfoca cuadro a cuadro detrás del vidrio. Apágalo si tu pantalla va lenta",
                 prefs.getBoolean("cr_live", true), new IntCb() { public void on(int i) {
                     prefs.edit().putBoolean("cr_live", i == 1).apply(); rebuild(); showSettings(settingsCat);
+                }});
+            return;
+        }
+        if (GoldenGate.ID.equals(pid)) {
+            LinearLayout pn = section(body, "Ajustes de " + Prem.name(pid));
+            segmented(pn, "Barra de apps", "En pantallas horizontales: del lado del conductor", new String[]{"Izquierda", "Derecha"},
+                "right".equals(prefs.getString("gg_side", "left")) ? 1 : 0, new IntCb() { public void on(int i) {
+                    prefs.edit().putString("gg_side", i == 1 ? "right" : "left").apply(); rebuild(); showSettings(settingsCat);
+                }});
+            segmented(pn, "Glass", "How much of the map shows through", new String[]{"Clear", "Balanced", "Tinted"},
+                Math.max(0, Math.min(2, prefs.getInt("gg_glass", 1))), new IntCb() { public void on(int i) {
+                    prefs.edit().putInt("gg_glass", i).apply(); rebuild(); showSettings(settingsCat);
                 }});
             return;
         }
