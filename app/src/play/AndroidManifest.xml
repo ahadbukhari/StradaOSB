@@ -40,6 +40,8 @@
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.HOME"/>
         </intent>
+        <!-- 2.56 (#155): apps que crean accesos (MacroDroid…) -->
+        <intent><action android:name="android.intent.action.CREATE_SHORTCUT"/></intent>
         <!-- paquetes de íconos -->
         <intent><action android:name="org.adw.launcher.THEMES"/></intent>
         <intent><action android:name="com.gau.go.launcherex.theme"/></intent>
@@ -59,6 +61,9 @@
         <package android:name="com.syu.ms"/>
         <package android:name="com.syu.ms.toolkit"/>
         <package android:name="net.easyconn.carman"/>
+        <!-- 2.55.1 (#157): Bluetooth de fábrica NWD (servicio de los botones) y su app «Musica BT» -->
+        <package android:name="com.bt.bc03"/>
+        <package android:name="com.nwd.bt.music"/>
     </queries>
 
     <!-- requestLegacyExternalStorage: Android 10 sigue leyendo la memoria como antes (los .map, la copia de seguridad).
