@@ -55,6 +55,7 @@ Todos vienen en versión clara y oscura. Los de pago son opcionales: ayudan a so
 <tr><td width="50%" align="center"><img src="docs/readme/es/tema-faro.webp" alt="Faro"><br><b>Faro</b> · de pago<br><sub>Tu carro desde arriba, con los faros encendidos</sub></td><td width="50%" align="center"><img src="docs/readme/es/tema-carbono.webp" alt="Carbono"><br><b>Carbono</b> · de pago<br><sub>Tu carro en grande y tarjetas limpias</sub></td></tr>
 <tr><td width="50%" align="center"><img src="docs/readme/es/tema-cards.webp" alt="Premium Cards"><br><b>Premium Cards</b> · de pago<br><sub>Tarjetas sobrias y un reproductor que se esconde</sub></td><td width="50%" align="center"><img src="docs/readme/es/tema-cockpit.webp" alt="Sport Cockpit"><br><b>Sport Cockpit</b> · de pago<br><sub>Tablero deportivo con el mapa redondo</sub></td></tr>
 <tr><td width="50%" align="center"><img src="docs/readme/es/tema-mirage.webp" alt="Mirage Glass"><br><b>Mirage Glass</b> · de pago<br><sub>Tarjetas de vidrio y el celular al costado</sub></td><td width="50%" align="center"><img src="docs/readme/es/tema-cristal.webp" alt="Cristal"><br><b>Cristal</b> · de pago<br><sub>El mapa a pantalla completa bajo paneles de vidrio</sub></td></tr>
+<tr><td colspan="2" align="center"><img src="docs/readme/es/tema-halo.webp" alt="Halo" width="50%"><br><b>Halo</b> · de pago<br><sub>Velocímetro al centro y dos tarjetas para el mapa, videos o apps</sub></td></tr>
 </table>
 
 **Cómo desbloquear los de pago:** en **Google Play** se compran dentro de la app, uno por uno. En la **versión de GitHub**, con una donación en [Ko-fi](https://ko-fi.com/stradaos) o un aporte único en [GitHub Sponsors](https://github.com/sponsors/lordnordic-debug): 1 tema por 5 USD o 2 por 8 USD.
@@ -69,7 +70,10 @@ Lleva la pantalla de tu celular Android a la del carro **por Wi-Fi, sin cables y
 2. Conecta la pantalla del carro al punto de acceso Wi-Fi del celular.
 3. En StradaOS Link desliza **Comenzar** y elige tu pantalla.
 
-**[⬇️ Descargar StradaOS Link](https://github.com/lordnordic-debug/StradaOS/releases/latest/download/StradaOS-Link.apk)** · Muy pronto también en Google Play. Es gratis y sin anuncios; su código es cerrado (ver [`link/`](link/)). Mientras manejas, úsala solo para mapas, música y llamadas.
+<a href="https://play.google.com/store/apps/details?id=com.stradaos.link"><img src="docs/readme/google-play-es.svg" height="60" alt="Descargar StradaOS Link en Google Play"></a>&nbsp;&nbsp;
+<a href="https://github.com/lordnordic-debug/StradaOS/releases/latest/download/StradaOS-Link.apk"><img src="docs/readme/es/apk.png" height="60" alt="Descargar el APK de StradaOS Link"></a>
+
+Es gratis y sin anuncios; su código es cerrado (ver [`link/`](link/)). Mientras manejas, úsala solo para mapas, música y llamadas.
 
 <sub>En la imagen, el tema de pago Mirage Glass. El panel del celular también funciona con los temas gratis.</sub>
 

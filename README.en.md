@@ -55,6 +55,7 @@ Every theme comes in light and dark. Paid themes are optional: they help keep St
 <tr><td width="50%" align="center"><img src="docs/readme/en/tema-faro.webp" alt="Faro"><br><b>Faro</b> · paid<br><sub>Your car from above, headlights on</sub></td><td width="50%" align="center"><img src="docs/readme/en/tema-carbono.webp" alt="Carbono"><br><b>Carbono</b> · paid<br><sub>Your car up close and clean cards</sub></td></tr>
 <tr><td width="50%" align="center"><img src="docs/readme/en/tema-cards.webp" alt="Premium Cards"><br><b>Premium Cards</b> · paid<br><sub>Quiet cards and a player that hides away</sub></td><td width="50%" align="center"><img src="docs/readme/en/tema-cockpit.webp" alt="Sport Cockpit"><br><b>Sport Cockpit</b> · paid<br><sub>Sport gauges with a round map</sub></td></tr>
 <tr><td width="50%" align="center"><img src="docs/readme/en/tema-mirage.webp" alt="Mirage Glass"><br><b>Mirage Glass</b> · paid<br><sub>Glass cards with your phone on the side</sub></td><td width="50%" align="center"><img src="docs/readme/en/tema-cristal.webp" alt="Cristal"><br><b>Cristal</b> · paid<br><sub>Full-screen map under glass panels</sub></td></tr>
+<tr><td colspan="2" align="center"><img src="docs/readme/en/tema-halo.webp" alt="Halo" width="50%"><br><b>Halo</b> · paid<br><sub>Centered speedometer and two cards for the map, videos or apps</sub></td></tr>
 </table>
 
 **How to unlock the paid ones:** on **Google Play**, buy them inside the app, one at a time. On the **GitHub version**, with a donation on [Ko-fi](https://ko-fi.com/stradaos) or a one-time contribution on [GitHub Sponsors](https://github.com/sponsors/lordnordic-debug): 1 theme for 5 USD or 2 for 8 USD.
@@ -69,7 +70,10 @@ Brings your Android phone's screen to the car **over Wi-Fi, with no cables and w
 2. Connect the car screen to your phone's Wi-Fi hotspot.
 3. In StradaOS Link slide **Get started** and choose your screen.
 
-**[⬇️ Download StradaOS Link](https://github.com/lordnordic-debug/StradaOS/releases/latest/download/StradaOS-Link.apk)** · Coming soon to Google Play too. Free and ad-free; its code is closed (see [`link/`](link/)). While driving, use it only for maps, music and calls.
+<a href="https://play.google.com/store/apps/details?id=com.stradaos.link"><img src="docs/readme/google-play-en.svg" height="60" alt="Get StradaOS Link on Google Play"></a>&nbsp;&nbsp;
+<a href="https://github.com/lordnordic-debug/StradaOS/releases/latest/download/StradaOS-Link.apk"><img src="docs/readme/en/apk.png" height="60" alt="Download the StradaOS Link APK"></a>
+
+Free and ad-free; its code is closed (see [`link/`](link/)). While driving, use it only for maps, music and calls.
 
 <sub>Shown with the paid Mirage Glass theme. The phone panel also works with the free themes.</sub>
 
