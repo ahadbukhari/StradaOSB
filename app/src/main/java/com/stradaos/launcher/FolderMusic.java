@@ -122,6 +122,9 @@ final class FolderMusic {
     String title() { return songs.isEmpty() ? "" : songs.get(index).name; }
     String state() { return ready ? (player.isPlaying() ? "Playing" : "Paused") : state; }
     boolean playing() { return ready && player.isPlaying(); }
+    /** Milliseconds, or -1 while nothing is loaded. */
+    int position() { return ready ? player.getCurrentPosition() : -1; }
+    int duration() { return ready ? player.getDuration() : -1; }
 
     void resume() {
         if (player == null) play();

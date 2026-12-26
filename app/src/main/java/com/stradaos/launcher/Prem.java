@@ -13,7 +13,7 @@ final class Prem {
     static final String[] IDS = ids();
     /** Upstream's themes plus StradaOSB's own (see LiteTheme). */
     private static String[] ids() {
-        String[] base = {Aurora.ID, Cobalto.ID, Arco.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, CarTheme.ID, CarTheme.NIGHTFALL_ID, CarTheme.MERIDIAN_ID, CarTheme.STUDIO_ID, Mirage.ID, Cristal.ID};
+        String[] base = {Aurora.ID, Cobalto.ID, Arco.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, CarTheme.ID, CarTheme.NIGHTFALL_ID, CarTheme.MERIDIAN_ID, CarTheme.STUDIO_ID, Mirage.ID, Cristal.ID, GoldenGate.ID, Halo.ID};
         String[] all = new String[base.length + LiteTheme.ALL.length];
         System.arraycopy(base, 0, all, 0, base.length);
         for (int i = 0; i < LiteTheme.ALL.length; i++) all[base.length + i] = LiteTheme.ALL[i].id();
@@ -21,10 +21,10 @@ final class Prem {
     }
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Arco.ID.equals(id) || Faro.ID.equals(id) || CarTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Cristal.ID.equals(id) || LiteTheme.byId(id) != null; }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || CarTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Cristal.ID.equals(id) || Arco.ID.equals(id) || GoldenGate.ID.equals(id) || Halo.ID.equals(id) || LiteTheme.byId(id) != null; }
 
     /** Temas premium que se regalan a todos (lanzamiento de la 2.24). Los que vengan después se desbloquean con una donación (Fase 3). */
-    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Arco.ID.equals(id) || Faro.ID.equals(id) || CarTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || LiteTheme.byId(id) != null; }   // fork: all themes are free (as in midoibrahim/StradaOS), no licence or donation
+    static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Arco.ID.equals(id) || Faro.ID.equals(id) || CarTheme.matches(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || GoldenGate.ID.equals(id) || LiteTheme.byId(id) != null; }   // fork: all themes are free (as in midoibrahim/StradaOS), no licence or donation
     /** Cuántos temas se desbloquean con donación. Con dos o más, la app ofrece sola el paquete de 8 USD por dos temas. */
     static int paidCount() {
         int n = 0;
@@ -53,25 +53,33 @@ final class Prem {
     static boolean mirage() { return Mirage.ID.equals(style); }
     /** Cristal (2.53): el mapa a pantalla completa con vidrio líquido encima; también arma todo con sus piezas. */
     static boolean cristal() { return Cristal.ID.equals(style); }
+    static boolean goldenGate() { return GoldenGate.ID.equals(style); }
+    /** Halo (2.57): fondo de degradado, velocímetro de aro y dos apps a la vez; también arma todo con sus piezas. */
+    static boolean halo() { return Halo.ID.equals(style); }
     /** Faro, Carbono, Premium Cards y Sport Cockpit comparten el mapa limpio y las piezas de las tarjetas. */
-    static boolean faroFam() { return faro() || carb() || cards() || cockpit() || arco(); }
+    static boolean faroFam() { return Faro.ID.equals(style) || prius() || carb() || cards() || cockpit() || arco(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
     static boolean mapOnlyOk() { return Aurora.ID.equals(style) || (lite() != null && !lite().usesCobalto()); }
 
     static String name(String id) {
+        if (Halo.ID.equals(id)) return "Halo";
         if (Arco.ID.equals(id)) return "Arco";
         if (Cristal.ID.equals(id)) return "Cristal";
+        if (GoldenGate.ID.equals(id)) return "Golden Gate";
         if (CarTheme.STUDIO_ID.equals(id)) return "Car Studio";
         if (CarTheme.MERIDIAN_ID.equals(id)) return "Car Meridian";
         return LiteTheme.byId(id) != null ? LiteTheme.byId(id).name() : CarTheme.NIGHTFALL_ID.equals(id) ? "Car Nightfall" : CarTheme.ID.equals(id) ? "Car" : Cobalto.ID.equals(id) ? "Cobalto" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
     static String desc(String id) {
+        if (Halo.ID.equals(id))
+            return "Dos apps a la vez, cada una en su tarjeta: desde la barra eliges cuál va en cada lado, las muestras, las escondes, las cambias de lado o las pones una sobre otra. En una tarjeta también puedes poner el mapa de StradaOS o los videos de tu memoria. Sin tarjetas queda un tablero limpio: el velocímetro de aro iluminado con tu color, la hora en puntos, los datos de tu viaje o del motor, tus mantenimientos y la música, sobre un degradado que cambia de día, de tarde y de noche. Las apps en tarjetas necesitan Android 9 o más nuevo con ventanas libres; en las demás pantallas, las tarjetas muestran el mapa y los videos de StradaOS.";
+        if (Arco.ID.equals(id))
+            return "Un velocímetro grande en arco con tu color de acento: al acelerar deja una estela de luz y cada 20 km/h suelta un anillo. Deslízalo a un lado y el mapa se abre en círculo; el velocímetro queda chico encima, en la esquina que quieras y del tamaño que quieras. Debajo, tus mantenimientos (los más próximos primero, con flechas) y el reproductor con la carátula y la línea de tiempo en ola. A la derecha, Android Auto y CarPlay, el volumen y la foto de tu vehículo. Una sola barra de apps a un costado.";
+        if (GoldenGate.ID.equals(id)) return "A full-screen map with a colorful app bar and a glass panel with five tabs: music, maintenance, weather, shortcuts and speed. Swipe to change tabs, hide the panel to see the whole map.";
         if (LiteTheme.byId(id) != null) return LiteTheme.byId(id).desc();
         if (CarTheme.STUDIO_ID.equals(id)) return "A split vehicle and map dashboard with Music, Files, and Browser tabs.";
         if (CarTheme.MERIDIAN_ID.equals(id)) return "A graphite cockpit with amber instruments, a wide map, and a compact vehicle and maintenance display.";
         if (CarTheme.NIGHTFALL_ID.equals(id)) return "A midnight-blue cockpit with mint instrumentation, a framed vehicle display, and a dedicated music source row.";
         if (CarTheme.ID.equals(id)) return "An open dashboard with a vehicle display, live speedometer, map, music, and maintenance.";
-        if (Arco.ID.equals(id))
-            return "Un velocímetro grande en arco con tu color de acento: al acelerar deja una estela de luz y cada 20 km/h suelta un anillo. Deslízalo a un lado y el mapa se abre en círculo; el velocímetro queda chico encima, en la esquina que quieras y del tamaño que quieras. Debajo, tus mantenimientos (los más próximos primero, con flechas) y el reproductor con la carátula y la línea de tiempo en ola. A la derecha, Android Auto y CarPlay, el volumen y la foto de tu vehículo. Una sola barra de apps a un costado.";
         if (Cristal.ID.equals(id))
             return "El mapa a pantalla completa con vidrio líquido encima. Un panel grande con cinco pestañas: el reproductor con la carátula grande y la línea de tiempo en ola, tus mantenimientos, el clima, doce accesos a tus apps y la velocidad con los datos del motor. Pásalo de lado o escóndelo con el dedo y todo se reacomoda. Abajo, un velocímetro de rayas con el límite de la vía, y a un costado la barra de apps con la hora. En Android 9 o más nuevo también puedes ver Waze, Google Maps u otra app en el lugar del mapa.";
         if (Mirage.ID.equals(id))
@@ -89,13 +97,13 @@ final class Prem {
             : "Fondo con un arco de color difuminado y granulado, tarjetas translúcidas, la hora en grande con música, vehículo y clima arriba, el mapa a lo ancho y una barra tipo píldora. El botón «Solo mapa» agranda el mapa.";
     }
 
-    static int base(boolean l) { return lite() != null ? lite().base(l) : cristal() ? Cristal.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
-    static int glass(boolean l) { return lite() != null ? lite().glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
-    static int glassEdge(boolean l) { return lite() != null ? lite().glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
-    static int pill(boolean l) { return lite() != null ? lite().pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
-    static int pillEdge(boolean l) { return lite() != null ? lite().pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
-    static int pillIcon(boolean l) { return lite() != null ? lite().pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
-    static int soft(boolean l) { return lite() != null ? lite().soft(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
+    static int base(boolean l) { return halo() ? Halo.base(l) : goldenGate() ? GoldenGate.base(l) : lite() != null ? lite().base(l) : cristal() ? Cristal.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
+    static int glass(boolean l) { return goldenGate() ? GoldenGate.glass(l) : lite() != null ? lite().glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
+    static int glassEdge(boolean l) { return goldenGate() ? GoldenGate.glassEdge(l) : lite() != null ? lite().glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
+    static int pill(boolean l) { return goldenGate() ? GoldenGate.glass(l) : lite() != null ? lite().pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
+    static int pillEdge(boolean l) { return goldenGate() ? GoldenGate.glassEdge(l) : lite() != null ? lite().pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
+    static int pillIcon(boolean l) { return goldenGate() ? GoldenGate.text(l) : lite() != null ? lite().pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
+    static int soft(boolean l) { return goldenGate() ? GoldenGate.soft(l) : lite() != null ? lite().soft(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
     static float mapAlpha(boolean l) { return lite() != null ? lite().mapAlpha(l) : faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
 
     private static Bitmap cache;
@@ -124,7 +132,7 @@ final class Prem {
         android.content.SharedPreferences prefs = context.getSharedPreferences("launcher", 0);
         int wallpaper = prius() && prefs.getBoolean(CarTheme.WALLPAPER_ENABLED, true) ? CarTheme.wallpaperIndex(prefs) : -1;
         int background = prius() ? CarTheme.background(context, light) : 0;
-        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + ":" + wallpaper + ":" + background + ":" + Cobalto.acc;
+        String key = style + (halo() ? Halo.tod : 0) + ":" + bw + "x" + bh + ":" + light + ":" + accent + ":" + wallpaper + ":" + background + ":" + Cobalto.acc;
         if (cache != null && !cache.isRecycled() && key.equals(cacheKey)) return cache;
         Bitmap b;
         try {
@@ -135,8 +143,10 @@ final class Prem {
             return b;
         }
         Canvas c = new Canvas(b);
-        if (lite() != null) lite().paint(c, bw, bh, light, accent);
+        if (halo()) Halo.paint(c, bw, bh, light);
         else if (arco()) Arco.paint(c, bw, bh, light, accent);
+        else if (goldenGate()) GoldenGate.paint(c, bw, bh, light, accent);
+        else if (lite() != null) lite().paint(c, bw, bh, light, accent);
         else if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
         else if (cards()) Cards.paint(c, bw, bh, light, accent);
         else if (carb()) Carbono.paint(c, bw, bh, light, accent);
@@ -144,8 +154,8 @@ final class Prem {
         else if (faro()) Faro.paint(c, bw, bh, light, accent);
         else if (cob()) Cobalto.paint(c, bw, bh, light, accent);
         else Aurora.paint(c, bw, bh, light, accent);
-        if (lite() != null) Aurora.grain(b, lite().grain(light));
-        else if (arco()) { /* liso */ }
+        if (arco()) { /* liso */ }
+        else if (lite() != null) Aurora.grain(b, lite().grain(light));
         else if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
         else if (cards()) Aurora.grain(b, Cards.grain(light));
         else if (carb()) Carbono.texture(b, light);

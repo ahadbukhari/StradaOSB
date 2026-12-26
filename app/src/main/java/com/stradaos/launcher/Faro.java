@@ -620,7 +620,7 @@ final class Faro {
     // ── línea de tiempo del reproductor ──
 
     /** Barra fina con el avance y un puntito; sin tiempo (radio) no se ve. Solo muestra: no adelanta la canción. */
-    static final class Timeline extends View {
+    static class Timeline extends View {
         private float progress = -1;
         private final int track, fill;
         private final float k;
