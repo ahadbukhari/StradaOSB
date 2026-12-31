@@ -346,7 +346,10 @@ final class MusicTabs extends FrameLayout {
         try {
             if (msm == null) msm = (MediaSessionManager) getContext().getSystemService(Context.MEDIA_SESSION_SERVICE);
             List<MediaController> l = msm.getActiveSessions(listener);
-            return l != null ? l : new ArrayList<MediaController>();
+            List<MediaController> others = new ArrayList<MediaController>();
+            if (l != null) for (MediaController m : l)
+                if (!getContext().getPackageName().equals(m.getPackageName())) others.add(m);
+            return others;
         } catch (SecurityException e) {
             denied = true;   // notification access is off
             return new ArrayList<MediaController>();

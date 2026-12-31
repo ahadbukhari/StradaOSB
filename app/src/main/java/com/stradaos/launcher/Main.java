@@ -601,7 +601,10 @@ public class Main extends Activity {
             }
             int i = cardPageNow - 1;
             AppPanelView v = cardPagePanels != null && i >= 0 && i < cardPagePanels.length ? cardPagePanels[i] : null;
-            if (v != null && v.displayAlive()) {
+            boolean folderKey = priusFolderMusic != null && priusFolderMusic.active()
+                    && (e.getKeyCode() == KeyEvent.KEYCODE_MEDIA_NEXT || e.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    || e.getKeyCode() == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            if (v != null && v.displayAlive() && !folderKey) {
                 if (e.getAction() == KeyEvent.ACTION_DOWN) v.injectKey(e.getKeyCode());
                 return true;
             }
@@ -613,7 +616,7 @@ public class Main extends Activity {
     protected void onDestroy() {
         priusFolderRequest++;
         if (priusFolderScan != null) priusFolderScan.interrupt();
-        if (priusFolderMusic != null) priusFolderMusic.stop();
+        if (priusFolderMusic != null) priusFolderMusic.release();
         if (winSeen != null) winSeen.stop();
         try { stopGps(); } catch (Throwable ignored) { }   // 2.47.2: onPause ya no lo apaga al instante
         if (Canal.PLAY) Pay.end();

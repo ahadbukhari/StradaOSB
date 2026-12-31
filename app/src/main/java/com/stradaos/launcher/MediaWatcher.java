@@ -218,6 +218,11 @@ public class MediaWatcher {
     };
 
     private void pick(List<MediaController> list) {
+        if (list != null) {   // the launcher's folder music draws itself
+            List<MediaController> others = new ArrayList<MediaController>();
+            for (MediaController m : list) if (!ctx.getPackageName().equals(m.getPackageName())) others.add(m);
+            list = others;
+        }
         watchAll(list);
         MediaController best = fixedIn(list);
         if (best == null && list != null) {
