@@ -58,10 +58,10 @@ def p4(L,f,t):
 def p5(L,f,t):
     W,Hh,_=SZ[f]; l=f=="land"; s=f=="story"; cap=f"{C}/{L}-mapa-musica-tarde.webp"
     b='<div style="position:absolute;inset:0;background:#FE3211"></div>'+CURVA(W,Hh*(.8 if l else .56))
-    h=f'<h1 style="font-size:{170 if l else 184}px;margin:22px 0 20px;letter-spacing:-.045em;line-height:.92">{t["h5"]}</h1><p style="font-size:{31 if l else 42}px;font-weight:700;max-width:{520 if l else 940}px">{t["p5"]}</p>'
+    h=f'<h1 style="font-size:{170 if l else 172 if L=="en" else 184}px;margin:22px 0 20px;letter-spacing:-.045em;line-height:.92">{t["h5"]}</h1><p style="font-size:{31 if l else 42}px;font-weight:700;max-width:{520 if l else 940}px">{t["p5"]}</p>'
     if l: return b+f'<div class="t" style="left:70px;top:64px;right:70px">{marca(62)}{h}</div>'+dev(cap,720,372,800)
     return b+f'<div class="t" style="left:64px;right:64px;top:{180 if s else 66}px">{marca(74)}{h}</div>'+dev(cap,70,(840 if s else 650),940)
-J=[("facebook-es","es","port"),("reddit-es","es","land"),("en","en","land"),("tiktok-es","es","story")]
+J=[("facebook-es","es","port"),("facebook-en","en","port"),("reddit-es","es","land"),("en","en","land"),("tiktok-es","es","story")]
 ESC={};XC={};YC={};Y0={}
 if __name__=="__main__":
     fl=sys.argv[1] if len(sys.argv)>1 else ""
@@ -73,7 +73,7 @@ if __name__=="__main__":
         for x in ("_p.html","_mano.jpg","_tel-es.png","_tel-en.png"): os.path.exists(f"{lk.H}/{x}") and os.remove(f"{lk.H}/{x}")
         for k,L,f in J:
             for i,fn in enumerate((p1,p2,p3,p4,p5),1):
-                nm=f"{k}-{i}"
+                nm=f"{k}-{(1,2,4,5,6)[i-1]}"   # la 3 (prueba gratis, 2.61) la hace prueba.py
                 if fl not in nm: continue
                 W,Hh,q=SZ[f]; pg=b.new_page(viewport={"width":W,"height":Hh},device_scale_factor=q)
                 open(H+"/_p.html","w",encoding="utf8").write(f"<meta charset=utf8><style>{CSS}</style>"+fn(L,f,T[L])); pg.goto(f"file://{H}/_p.html"); pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(300)

@@ -118,6 +118,64 @@ public class MediaWatcher {
         return a != null && b != null && a.getSessionToken().equals(b.getSessionToken());
     }
 
+    // ── 2.60 (sashabeep, Reddit): «Fuente del reproductor». Con una app elegida, la tarjeta se queda con la canción de esa app
+    // aunque el celular mande otra por Bluetooth o suene otra cosa. Sin elegir (null, de fábrica) nada de esto corre: todo sigue
+    // como siempre. Mientras la app elegida no tenga una canción (cerrada, recién abierta) también es como siempre.
+    /** Paquete de la app elegida, o null = automática. */
+    static volatile String fixed;
+    /** Última vez (elapsedRealtime) que la app elegida tenía canción: entre una y otra a veces se queda sin datos un momento. */
+    private static long fixedAt;
+
+    private static boolean hasSong(MediaController m) {
+        try {
+            MediaMetadata md = m.getMetadata();
+            if (md == null) return false;
+            for (String k : new String[]{MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE, MediaMetadata.METADATA_KEY_ARTIST}) {
+                String v = md.getString(k);
+                if (v != null && v.trim().length() > 0 && !blank(v, tw(m))) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    private static boolean mine(MediaController m) {
+        try { return m != null && fixed != null && fixed.equals(m.getPackageName()); } catch (Throwable e) { return false; }
+    }
+
+    /** La sesión de la app elegida: la que suena; si no, la que ya se mostraba; si no, la primera con canción. */
+    private MediaController fixedIn(List<MediaController> list) {
+        if (fixed == null || list == null) return null;
+        MediaController first = null;
+        for (MediaController m : list) if (mine(m) && hasSong(m)) {
+            if (playing(m) || first == null || same(m, current) && !playing(first)) first = m;
+            if (playing(m)) break;
+        }
+        return first;
+    }
+
+    /** La tarjeta es de la app elegida: los avisos de las demás fuentes no la cambian. */
+    static boolean holds() {
+        if (fixed == null) return false;
+        MediaWatcher w = instance;
+        if (w == null || !mine(w.current)) return false;
+        long now = SystemClock.elapsedRealtime();
+        if (hasSong(w.current)) { fixedAt = now; return true; }
+        return fixedAt > 0 && now - fixedAt < 5000;
+    }
+
+    /** Cambió algo en una sesión. true = la regla de la app elegida ya decidió (las reglas de siempre no corren). */
+    private boolean fixedStep(MediaController m) {
+        if (fixed == null) return false;
+        if (mine(m)) {
+            if (hasSong(m) && !same(current, m) && (!holds() || playing(m) && !playing(current))) { switchTo(m); return true; }
+            return holds();
+        }
+        return holds();
+    }
+
+    /** La tarjeta mostraba otra cosa: vuelve a mandar la canción de la app elegida. */
+    void showNow() { emit(); }
+
     /** Escucha el estado de todas las sesiones (no solo la que se muestra). */
     private void watchAll(List<MediaController> list) {
         for (int i = 0; i < all.size(); i++) try { all.get(i).unregisterCallback(allCb.get(i)); } catch (Throwable ignored) { }
@@ -129,6 +187,7 @@ public class MediaWatcher {
             MediaController.Callback c = new MediaController.Callback() {
                 public void onPlaybackStateChanged(PlaybackState st) {
                     if (Tw.present) noteScreenApp(m);   // 2.55.2: solo pantallas TW (solo anota)
+                    if (fixedStep(m)) return;
                     // otra app empezó a sonar y la que se muestra no: pasar a la que suena
                     if (st != null && st.getState() == PlaybackState.STATE_PLAYING
                             && (current == null || (!current.getSessionToken().equals(m.getSessionToken()) && !playing(current)))) {
@@ -136,6 +195,7 @@ public class MediaWatcher {
                     } else if (skipEmpty(current) && !same(current, m) && useful(m)) switchTo(m);
                 }
                 public void onMetadataChanged(MediaMetadata md) {
+                    if (fixedStep(m)) return;
                     if (skipEmpty(current) && !same(current, m) && useful(m)) switchTo(m);
                 }
             };
@@ -159,8 +219,8 @@ public class MediaWatcher {
 
     private void pick(List<MediaController> list) {
         watchAll(list);
-        MediaController best = null;
-        if (list != null) {
+        MediaController best = fixedIn(list);
+        if (best == null && list != null) {
             for (MediaController m : list) if (playing(m)) { best = m; break; }
             // nada suena: se mantiene la que se mostraba si sigue activa; si no, la primera de la lista
             if (best == null && current != null)
@@ -278,9 +338,20 @@ public class MediaWatcher {
         return zlSince != 0;
     }
 
+    /** La sesión del Bluetooth de las pantallas Topway. */
+    private static boolean tw(MediaController m) { return Tw.present && Tw.PKG.equals(m.getPackageName()); }
+
+    private static boolean blank(String v, boolean tw) {
+        if (v == null) return false;
+        v = v.trim();
+        // com.tw.bt (Topway TS10S, en español) manda además «Unavailable» como artista, y «Desconocido» en los dos al volver de la radio
+        return "Not Provided".equalsIgnoreCase(v) || tw && ("Unavailable".equalsIgnoreCase(v) || "Desconocido".equalsIgnoreCase(v));
+    }
+
     private void emit() {
         final NowPlaying.Track t = new NowPlaying.Track();
         t.origin = "ms";
+        boolean noSong = false;
         // 2.54 r2: Z-Link con la sesión vacía
         boolean zl = zlEmpty(current);
         boolean on = zl && musicOn();
@@ -321,6 +392,12 @@ public class MediaWatcher {
                 t.artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST);
                 if (t.artist == null) t.artist = m.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
                 t.album = m.getString(MediaMetadata.METADATA_KEY_ALBUM);
+                // 2.58 (#110): el Bluetooth de Android pone «Not Provided» cuando el celular no dice qué suena; no es una canción
+                boolean tw = tw(current);
+                if (blank(t.title, tw) && (t.artist == null || t.artist.trim().length() == 0 || blank(t.artist, tw))) {
+                    t.title = t.artist = t.album = null;
+                    noSong = true;
+                }
                 long d = m.getLong(MediaMetadata.METADATA_KEY_DURATION);
                 if (d > 0) t.durationMs = d;
                 Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
@@ -340,6 +417,8 @@ public class MediaWatcher {
                 }
             }
         }
+        // en pausa y sin canción: no se muestra nada (si otra fuente puso una canción, showTrack no la borra)
+        if (noSong && !Boolean.TRUE.equals(t.playing)) { t.clear = true; t.artSet = true; }
         listener.onTrack(t);
     }
 
@@ -379,6 +458,7 @@ public class MediaWatcher {
      * Bluetooth de la TW (btMovedAt): así, quien sonó de último es quien recibe ▶.
      */
     private MediaController twTarget(long btMovedAt) {
+        if (holds()) return current;   // 2.60: la app elegida en «Fuente del reproductor»
         for (MediaController m : all) if (playing(m) && screenApp(m)) return m;
         if (twAppToken == null || twAppAt <= btMovedAt || SystemClock.elapsedRealtime() - twAppAt > 10 * 60 * 1000L) return null;
         for (MediaController m : all) {

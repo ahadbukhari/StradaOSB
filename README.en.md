@@ -1,5 +1,5 @@
 <div align="center">
-<a href="https://stradaos.org/en/"><img src="docs/readme/en/banner.jpg" alt="StradaOS: a new life for your car's Android screen" width="100%"></a>
+<a href="https://stradaos.org/?lang=en"><img src="docs/readme/en/banner.jpg" alt="StradaOS: a new life for your car's Android screen" width="100%"></a>
 <br><br>
 <a href="https://play.google.com/store/apps/details?id=com.stradaos.launcher"><img src="docs/readme/google-play-en.svg" height="60" alt="Get it on Google Play"></a>&nbsp;&nbsp;
 <a href="https://github.com/lordnordic-debug/StradaOS/releases/latest"><img src="docs/readme/en/apk.png" height="60" alt="Download the GitHub APK"></a>
@@ -10,7 +10,7 @@
 <img src="https://img.shields.io/badge/Android-4.1%2B-FE3211?labelColor=16181d&logo=android&logoColor=white" alt="Android 4.1+">
 <a href="LICENSE"><img src="https://img.shields.io/github/license/lordnordic-debug/StradaOS?color=FE3211&labelColor=16181d&label=license" alt=""></a>
 <br><br>
-<a href="README.md">Español</a> · <b>English</b> · <a href="README.md#português">Português</a> · <a href="README.md#türkçe">Türkçe</a> &nbsp;|&nbsp; <b><a href="https://stradaos.org/en/">stradaos.org</a></b>
+<a href="README.md">Español</a> · <b>English</b> · <a href="README.md#português">Português</a> · <a href="README.md#türkçe">Türkçe</a> &nbsp;|&nbsp; <b><a href="https://stradaos.org/?lang=en">stradaos.org</a></b>
 </div>
 
 **StradaOS** is a **free, ad-free, open-source** home screen (launcher) for Android car head units. It installs like any other app, **without flashing or touching the system**: if you don't like it, remove it and everything goes back to how it was. It was born to revive head units that claim *“Android 6”* but actually run Android 4, and it works on modern screens too.
@@ -20,7 +20,7 @@
 </table>
 
 > [!WARNING]
-> **StradaOS is free and not for sale.** The only official sources are [Google Play](https://play.google.com/store/apps/details?id=com.stradaos.launcher), this repository and [stradaos.org](https://stradaos.org/en/). **stradaos.com is not ours**, even though it claims to be official and sells a “StradaOS Pro”. If someone charged you for StradaOS, it wasn't us: [let us know](https://github.com/lordnordic-debug/StradaOS/issues).
+> **StradaOS is free and not for sale.** The only official sources are [Google Play](https://play.google.com/store/apps/details?id=com.stradaos.launcher), this repository and [stradaos.org](https://stradaos.org/?lang=en). **stradaos.com is not ours**, even though it claims to be official and sells a “StradaOS Pro”. If someone charged you for StradaOS, it wasn't us: [let us know](https://github.com/lordnordic-debug/StradaOS/issues).
 
 **Contents:** [Features](#-features) · [Themes](#-themes) · [StradaOS Link](#-stradaos-link-your-phone-on-the-car-screen) · [Install](#-install) · [Compatibility](#-compatibility) · [FAQ](#-faq) · [Support](#-support-the-project)
 
@@ -40,7 +40,7 @@
 <tr><td width="30%">🌗 <b>Light or dark</b></td><td>Manual, scheduled, by sunrise and sunset, or following the system.</td></tr>
 <tr><td width="30%">📐 <b>Landscape and portrait</b></td><td>Normal, compact or side bar, with the player on the left or right.</td></tr>
 <tr><td width="30%">💾 <b>Backup</b></td><td>Your settings in a file, on the screen or a USB drive. No cloud.</td></tr>
-<tr><td width="30%">🌍 <b>13 languages</b></td><td>Spanish, English, Portuguese, French, Italian, German, Malay, Arabic, Turkish, Chinese, Hungarian, Polish and Russian.</td></tr>
+<tr><td width="30%">🌍 <b>14 languages</b></td><td>Spanish, English, Portuguese, French, Italian, German, Malay, Arabic, Turkish, Chinese, Hungarian, Polish, Russian and Japanese.</td></tr>
 </table>
 
 👉 See what's new in each version in [Releases](https://github.com/lordnordic-debug/StradaOS/releases).
@@ -144,6 +144,7 @@ StradaOS is created and maintained by [lordnordic-debug](https://github.com/lord
 <tr><td align="center" width="25%"><a href="https://github.com/imccyu"><img src="https://avatars.githubusercontent.com/u/276526105?v=4&s=120" width="72" height="72" alt="imccyu"><br><b>imccyu</b></a><br><sub>Turkish and language checks</sub></td><td align="center" width="25%"><a href="https://github.com/iznDev"><img src="https://avatars.githubusercontent.com/u/121131018?v=4&s=120" width="72" height="72" alt="iznDev"><br><b>iznDev</b></a><br><sub>Online album art</sub></td><td align="center" width="25%"><a href="https://github.com/darlo-Pl"><img src="https://avatars.githubusercontent.com/u/357112707?v=4&s=120" width="72" height="72" alt="darlo-Pl"><br><b>darlo-Pl</b></a><br><sub>Polish</sub></td><td align="center" width="25%"><a href="https://github.com/9M2PJU"><img src="https://avatars.githubusercontent.com/u/991353?v=4&s=120" width="72" height="72" alt="9M2PJU"><br><b>9M2PJU</b></a><br><sub>Malay</sub></td></tr>
 <tr><td align="center" width="25%"><a href="https://github.com/MartinDean07"><img src="https://avatars.githubusercontent.com/u/81487973?v=4&s=120" width="72" height="72" alt="MartinDean07"><br><b>MartinDean07</b></a><br><sub>Arabic</sub></td><td align="center" width="25%"><a href="https://github.com/gugezhushou789-dotcom"><img src="https://avatars.githubusercontent.com/u/304327512?v=4&s=120" width="72" height="72" alt="gugezhushou789-dotcom"><br><b>gugezhushou789-dotcom</b></a><br><sub>Chinese</sub></td><td align="center" width="25%"><a href="https://github.com/solovey1"><img src="https://github.com/solovey1.png?size=120" width="72" height="72" alt="solovey1"><br><b>solovey1</b></a><br><sub>Russian</sub></td><td align="center" width="25%"><a href="https://github.com/jadjer"><img src="https://github.com/jadjer.png?size=120" width="72" height="72" alt="jadjer"><br><b>jadjer</b></a><br><sub>Russian</sub></td></tr>
 <tr><td align="center" width="25%"><a href="https://github.com/vickoc911"><img src="https://github.com/vickoc911.png?size=120" width="72" height="72" alt="vickoc911"><br><b>vickoc911</b></a><br><sub>Steadier map</sub></td><td align="center" width="25%"><a href="https://github.com/small2cats"><img src="https://github.com/small2cats.png?size=120" width="72" height="72" alt="small2cats"><br><b>small2cats</b></a><br><sub>Map labels</sub></td><td align="center" width="25%"><a href="https://github.com/wsx79"><img src="https://avatars.githubusercontent.com/u/68690475?v=4&s=120" width="72" height="72" alt="wsx79"><br><b>wsx79</b></a><br><sub>Full screen and speedometer</sub></td><td align="center" width="25%"><a href="https://github.com/marcellomazzini"><img src="https://github.com/marcellomazzini.png?size=120" width="72" height="72" alt="marcellomazzini"><br><b>marcellomazzini</b></a><br><sub>Arco theme sketch</sub></td></tr>
+<tr><td align="center" width="25%"><a href="https://github.com/4km0k"><img src="https://github.com/4km0k.png?size=120" width="72" height="72" alt="4km0k"><br><b>4km0k</b></a><br><sub>Japanese</sub></td><td align="center" width="25%"><a href="https://github.com/nisrulz"><img src="https://github.com/nisrulz.png?size=120" width="72" height="72" alt="nisrulz"><br><b>nisrulz</b></a><br><sub>Offline weather and automation</sub></td><td align="center" width="25%"><a href="https://github.com/rhaulh"><img src="https://github.com/rhaulh.png?size=120" width="72" height="72" alt="rhaulh"><br><b>rhaulh</b></a><br><sub>OBD alerts in hot weather</sub></td><td align="center" width="25%"><a href="https://github.com/jaheaga"><img src="https://github.com/jaheaga.png?size=120" width="72" height="72" alt="jaheaga"><br><b>jaheaga</b></a><br><sub>TW / Topway support</sub></td></tr>
 </table>
 
 Thanks as well to everyone who reports bugs and tests each version in their car.
@@ -155,4 +156,4 @@ Thanks as well to everyone who reports bugs and tests each version in their car.
 StradaOS is an independent project, not affiliated with Google, Apple or any car maker. *Android Auto* and *Google Play* are trademarks of Google LLC and *CarPlay* of Apple Inc. Don't operate it while driving.
 
 <br>
-<a href="https://stradaos.org/en/"><img src="docs/readme/en/cierre.jpg" alt="StradaOS: a free launcher for the road" width="100%"></a>
+<a href="https://stradaos.org/?lang=en"><img src="docs/readme/en/cierre.jpg" alt="StradaOS: a free launcher for the road" width="100%"></a>
